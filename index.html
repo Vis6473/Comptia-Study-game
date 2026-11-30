@@ -642,6 +642,20 @@ body.crt-scroll>.wrap>footer{display:none}
 .ttable summary{cursor:pointer;color:var(--muted);font-size:12px}
 .ttable table{width:100%;font-size:12px;margin-top:6px}
 .tstat .tcur .cur{display:inline-block;width:.6em;background:var(--accent);animation:crtblink 1s steps(1) infinite}
+
+/* Step Order slots and Firewall Rules table */
+.sslots{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.sslot{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:center;text-align:left;padding:9px 12px;border:1px dashed var(--line);border-radius:4px;background:transparent;color:var(--ink);font:inherit;min-height:42px}
+.sslot:not(:disabled){border-style:solid;cursor:pointer}
+.sslot .sn{font-family:var(--f-mono);color:var(--muted)}
+.crt .sslot{border-color:var(--ph-dim);color:var(--ph)}
+.crt .sslot.right{border:1px solid var(--ph-ok);color:var(--ph-ok);background:rgba(92,255,157,.1)}
+.crt .sslot.wrong{border:1px solid var(--ph-bad);color:var(--ph-bad);background:rgba(255,43,214,.1)}
+.sorder{margin:8px 0 0;padding-left:22px}
+.fwt td,.fwt th{font-family:var(--f-mono);font-size:13px;white-space:nowrap}
+.fwt td.fwa{color:var(--ph-ok,#4DD9A0)}.fwt td.fwd{color:var(--ph-bad,#FF5C8A)}
+.fwt tr.fwhit td{background:rgba(255,176,32,.16);box-shadow:inset 0 0 0 1px rgba(255,176,32,.5)}
+.fwpk{font-family:var(--f-mono);font-size:clamp(15px,2.4vw,20px)}
 </style>
 </head>
 <body>
@@ -1111,7 +1125,7 @@ const KEY = "netplus-patch-bay-v1";
 const EXAM_IDS=["net","sec","a1","a2","cissp"];
 const perExam=f=>Object.fromEntries(EXAM_IDS.map(id=>[id,f(id)]));
 const EX_FIELDS=["qs","dom","review","reviewHits","missedEver","mock","mockLast","mockHistory","best","missedPorts","answered","night","bestNight","rounds"];
-function exFresh(){return {qs:{},dom:{},review:[],reviewHits:{},missedEver:[],mock:null,mockLast:null,mockHistory:[],best:{ports:0,osi:0,subnet:0,quick:0,control:0,attack:0,hardware:0,command:0,wintool:0,concept:0,mock:null},missedPorts:{},answered:0,night:1,bestNight:0,rounds:[]};} // rounds: each finished quick exam {t,c,n}, for the home chart // night: each exam has its own night counter (the owner asked)
+function exFresh(){return {qs:{},dom:{},review:[],reviewHits:{},missedEver:[],mock:null,mockLast:null,mockHistory:[],best:{ports:0,osi:0,subnet:0,quick:0,control:0,attack:0,hardware:0,command:0,wintool:0,concept:0,acro:0,steps:0,fw:0,mock:null},missedPorts:{},answered:0,night:1,bestNight:0,rounds:[]};} // rounds: each finished quick exam {t,c,n}, for the home chart // night: each exam has its own night counter (the owner asked)
 function freshState(){return {xp:0,streak:0,lastDay:null,exam:null,settings:{expandChoices:true,playerName:"",music:true,musicVol:0.5,sfx:true,sfxVol:0.5},ach:{},borrow:{},seen:{},ex:perExam(()=>exFresh()),
   base:{scrap:0,up:perExam(()=>({})),night:1,bestNight:0,xpSpent:0,stock:0,kills:0,bestKills:0}};}
 function mergeEx(src){
@@ -2947,7 +2961,7 @@ function setupScoreCard(){
 
 /* ---------------- Router ---------------- */
 let cleanup = null;
-const VIEWS = {home:viewHome,mock:viewMock,quiz:viewQuizSetup,review:viewReview,ports:viewPorts,osi:viewOsi,subnet:viewSubnet,control:viewControl,attack:viewAttack,hardware:viewHardware,command:viewCommand,wintool:viewWintool,concept:viewConcept,armory:viewArmory};
+const VIEWS = {home:viewHome,mock:viewMock,quiz:viewQuizSetup,review:viewReview,ports:viewPorts,osi:viewOsi,subnet:viewSubnet,control:viewControl,attack:viewAttack,hardware:viewHardware,command:viewCommand,wintool:viewWintool,concept:viewConcept,acro:viewAcro,steps:viewSteps,fw:viewFw,armory:viewArmory};
 const GLOBAL_VIEWS = {menu:viewMenu,scores:viewScores,settings:viewSettings};
 /* ---------------- Music ---------------- */
 // Relaxing 8-bit background music (the owner asked), synthesized live with the Web Audio API: no audio files. Each
@@ -4586,6 +4600,7 @@ const MATCH={
   hardware:{n:"Hardware Match",h:"Name the part. 60 seconds.",d:"Each prompt describes a connector, cable, component or tool. Pick what it is.",rows:()=>HARDWARE,col:["Description you missed","Answer"]},
   command:{n:"Command Match",h:"Name the command. 60 seconds.",d:"Each prompt is a job to do at the Windows or Linux command line. Pick the command that does it.",rows:()=>COMMANDS,col:["Task you missed","Command"],mono:true},
   concept:{n:"Concept Match",h:"Name the concept. 60 seconds.",d:"Each prompt describes a CISSP concept, such as a security model, risk term, access control model or recovery site. Pick its name.",rows:()=>CONCEPTS,col:["Description you missed","Concept"]},
+  acro:{n:"Acronym Decoder",h:"Decode the acronym. 60 seconds.",d:"Each prompt is an abbreviation from this exam's questions. Pick what it stands for.",rows:()=>acroRows(),col:["Acronym","Stands for"],raw:true},
   wintool:{n:"Tool Match",h:"Name the Windows tool. 60 seconds.",d:"Each prompt is a job to do in Windows. Pick the tool or settings page for it.",rows:()=>WINTOOLS,col:["Task you missed","Tool"]}
 };
 // The match games run inside a retro green-screen terminal (the owner asked): a monitor bezel, a curved phosphor screen
@@ -4628,7 +4643,7 @@ function runMatch(k){
     locked=false;const a=pick(ROWS);
     const others=shuffle([...new Set(ROWS.map(x=>x[1]).filter(n=>n!==a[1]))]).slice(0,3);
     cur={a,opts:shuffle([a[1],...others])};
-    document.getElementById("bq").textContent=expand(a[0]);
+    document.getElementById("bq").textContent=M.raw?a[0]:expand(a[0]);
     document.getElementById("bo").innerHTML=cur.opts.map((o,i)=>`<button class="opt" data-v="${esc(o)}"><span class="k">[${i+1}]</span>${esc(o)}</button>`).join("");
     document.querySelectorAll("#bo .opt").forEach(b=>b.onclick=()=>answer(b));
   }
@@ -4653,11 +4668,131 @@ function runMatch(k){
       <div class="crt-line">&gt; Session ended. Time.</div><div class="big">${score}</div>
       <div class="crt-line" style="text-align:center">${best?"&gt;&gt; New personal best":"&gt;&gt; Best: "+P.best[k]}</div>
       <div class="crt-rule">${"=".repeat(60)}</div>
-      ${uniq.length?`<div class="crt-line">&gt; Review these:</div><div class="tbl-wrap" style="text-align:left"><table><thead><tr><th>${M.col[0]}</th><th>${M.col[1]}</th></tr></thead><tbody>${uniq.map(m=>`<tr><td>${esc(expand(m[0]))}</td><td><b>${esc(m[1])}</b></td></tr>`).join("")}</tbody></table></div>`:`<div class="crt-line">&gt; No misses.</div>`}
+      ${uniq.length?`<div class="crt-line">&gt; Review these:</div><div class="tbl-wrap" style="text-align:left"><table><thead><tr><th>${M.col[0]}</th><th>${M.col[1]}</th></tr></thead><tbody>${uniq.map(m=>`<tr><td>${esc(M.raw?m[0]:expand(m[0]))}</td><td><b>${esc(m[1])}</b></td></tr>`).join("")}</tbody></table></div>`:`<div class="crt-line">&gt; No misses.</div>`}
       <div class="row" style="justify-content:center;margin-top:16px"><button class="btn" id="again">&gt; Run it again</button><a class="btn" href="#home">&gt; Home</a></div>`);
     document.getElementById("again").onclick=()=>runMatch(k);
   }
   next();
+}
+
+/* ---------------- New mini-games: Acronym Decoder, Step Order, Firewall Rules (the owner picked these) ---------------- */
+// Acronym Decoder runs on the match engine (MATCH.acro). Its rows are the glossary abbreviations that actually appear in the
+// current exam's question bank, so every exam drills its own vocabulary.
+const acroCache={};
+function acroRows(){if(acroCache[EX.id])return acroCache[EX.id];const seen=new Set(),re=new RegExp(GL_RE.source,"g");
+  Q.forEach(q=>{const t=[q[1],q[2],...q[3],q[4]].join(" ");let m;re.lastIndex=0;while((m=re.exec(t)))seen.add(m[2]);});
+  return acroCache[EX.id]=[...seen].filter(k=>GL[k]).sort().map(k=>[k,GL[k]]);}
+function viewAcro(){viewMatch("acro");}
+
+// Step Order: put a sequence in order (a scavenging mission of 3 sequences). Each step in the right spot pays scrap and XP.
+const VOLATILITY=["CPU registers and cache","Routing table, ARP cache, process table and memory","Temporary files and swap space","Disk","Remote logs and monitoring data","Physical configuration and network topology","Archival media and backups"];
+const CISSP_IR=["Detection","Response","Mitigation","Reporting","Recovery","Remediation","Lessons learned"];
+const NIST_RMF=["Prepare","Categorize","Select","Implement","Assess","Authorize","Monitor"];
+const LASER_PRINT=["Processing","Charging","Exposing","Developing","Transferring","Fusing","Cleaning"];
+const DORA=["Discover","Offer","Request","Acknowledge"],HANDSHAKE=["SYN","SYN-ACK","ACK"];
+const OSI_DOWN=["Application","Presentation","Session","Transport","Network","Data link","Physical"];
+const STEP_SETS={
+  net:[["The CompTIA troubleshooting method",NET_STEPS],["Getting a DHCP lease (DORA)",DORA],["The TCP three-way handshake",HANDSHAKE],["The OSI layers, top to bottom",OSI_DOWN]],
+  sec:[["The incident response process",IR_STEPS],["Order of volatility, most volatile first",VOLATILITY],["The TCP three-way handshake",HANDSHAKE]],
+  a1:[["The CompTIA troubleshooting method",A1_STEPS],["The laser printing process",LASER_PRINT],["Getting a DHCP lease (DORA)",DORA]],
+  a2:[["The malware removal process",MALWARE_STEPS],["The CompTIA troubleshooting method",A1_STEPS]],
+  cissp:[["The incident management steps",CISSP_IR],["The NIST Risk Management Framework steps",NIST_RMF],["Order of volatility, most volatile first",VOLATILITY]]};
+SCAV.steps={scrap:3,xp:2};SCAV.fw={scrap:4,xp:3};
+function viewSteps(){
+  const sets=shuffle((STEP_SETS[EX.id]||STEP_SETS.net).slice()).slice(0,3),haul={scrap:0,xp:0};let i=0,score=0,max=0,placed=[],pool=[],checked=false,loot="";
+  function load(){const seq=sets[i][1];pool=shuffle(seq.map((t,k)=>({t,k})));if(pool.every((p,k)=>p.k===k))pool.reverse();placed=[];checked=false;loot="";}
+  function render(){
+    if(i>=sets.length)return done();
+    const [title,seq]=sets[i],full=placed.length===seq.length;
+    const slots=seq.map((_,k)=>{const p=placed[k];let cls="sslot";if(checked&&p)cls+=p.k===k?" right":" wrong";
+      return `<button class="${cls}" data-slot="${k}"${checked||!p?" disabled":""}><span class="sn">${k+1}</span><span>${p?esc(p.t):"&nbsp;"}</span></button>`;}).join("");
+    const left=pool.filter(p=>!placed.includes(p)).map(p=>`<button class="chip" data-pick="${p.k}">${esc(p.t)}</button>`).join("");
+    $app.innerHTML=crtWrap(crtBar("Step Order")+`<div class="panel">
+      <div class="qhead"><span class="label">Step Order · scavenging mission · ${i+1} of ${sets.length}</span><span class="mono">${score} / ${max} in place · ${haul.scrap} scrap</span></div>
+      <div class="progress"><i style="width:${100*i/sets.length}%"></i></div>
+      <div class="item-card" style="min-height:0"><span class="label">Put these in order</span><div class="it">${esc(title)}</div></div>
+      <div class="sslots">${slots}</div>
+      ${checked?"":`<div class="label" style="margin-top:14px">Steps to place${left?"":": all placed"}</div><div class="cs-g">${left}</div>`}
+      ${checked?`<div class="explain ${placed.every((p,k)=>p.k===k)?"verdict-ok":"verdict-bad"}"><b>${placed.filter((p,k)=>p.k===k).length} of ${seq.length} in the right spot</b><ol class="sorder">${seq.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>${loot?`<div style="margin-top:6px">${loot}</div>`:""}</div>`:""}
+      <div class="row" style="justify-content:flex-end;margin-top:16px">${checked?`<button class="btn primary" id="next">${i+1<sets.length?"Next sequence":"See results"}</button>`:`${placed.length?`<button class="btn" id="undo">Undo</button>`:""}<button class="btn primary" id="check"${full?"":" disabled"}>Check order</button>`}</div>
+      <p class="muted small" style="margin:14px 0 0">Tap the steps in order, or tap a placed step to take it back. Each step in the right spot scavenges ${SCAV.steps.scrap} scrap and ${SCAV.steps.xp} XP.</p>
+    </div>`);
+    $app.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{const p=pool.find(x=>x.k===+b.dataset.pick);if(p&&!placed.includes(p))placed.push(p);render();});
+    $app.querySelectorAll("[data-slot]").forEach(b=>b.onclick=()=>{placed.splice(+b.dataset.slot,1);render();});
+    const u=document.getElementById("undo");if(u)u.onclick=()=>{placed.pop();render();};
+    const c=document.getElementById("check");if(c)c.onclick=()=>{checked=true;const ok=placed.filter((p,k)=>p.k===k).length;score+=ok;max+=seq.length;loot=scavenge("steps",ok,haul);render();const n=document.getElementById("next");if(n)n.focus({preventScroll:true});};
+    const n=document.getElementById("next");if(n)n.onclick=()=>{i++;if(i<sets.length)load();render();};
+  }
+  function done(){cleanup&&cleanup();cleanup=null;
+    const pctv=Math.round(100*score/Math.max(1,max)),best=pctv>(P.best.steps||0);if(best)P.best.steps=pctv;save();
+    $app.innerHTML=crtWrap(crtBar("Step Order")+`<div class="panel result stack"><span class="label">Step Order complete</span><div class="big">${score}<span class="muted" style="font-size:32px"> / ${max}</span></div>
+      <p class="muted" style="margin:0">${best?"New personal best: "+pctv+"%.":"Best: "+P.best.steps+"%"}</p>${haulLine(haul)}
+      <div class="row" style="justify-content:center"><button class="btn primary" id="again">New sequences</button><a class="btn" href="#home">Home</a></div></div>`);
+    document.getElementById("again").onclick=viewSteps;}
+  const onKey=e=>{if(/^[1-9]$/.test(e.key)){const b=$app.querySelectorAll("[data-pick]")[+e.key-1];if(b){e.preventDefault();b.click();}}
+    else if(e.key==="Enter"){const b=document.getElementById("next")||document.getElementById("check");if(b&&!b.disabled){e.preventDefault();b.click();}}
+    else if(e.key==="Backspace"){const u=document.getElementById("undo");if(u){e.preventDefault();u.click();}}};
+  document.addEventListener("keydown",onKey);cleanup=()=>document.removeEventListener("keydown",onKey);
+  load();render();
+}
+
+// Firewall Rules: a rule table and a packet; decide whether it's allowed. Rules are read top-down, the first match wins,
+// and anything that matches nothing hits the implicit deny. Every packet gets a freshly generated table. Addresses are
+// private ranges and documentation ranges (203.0.113.0/24, 198.51.100.0/24).
+const FW_SVC=[["TCP",21,"FTP"],["TCP",22,"SSH"],["TCP",23,"Telnet"],["TCP",25,"SMTP"],["UDP",53,"DNS"],["TCP",80,"HTTP"],["UDP",123,"NTP"],["UDP",161,"SNMP"],["TCP",389,"LDAP"],["TCP",443,"HTTPS"],["TCP",445,"SMB"],["TCP",3389,"RDP"]];
+const fwR=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const FW_SCOPES=[
+  {n:"10.0.0.5",ip:()=>"10.0.0.5",has:ip=>ip==="10.0.0.5"},
+  {n:"10.0.0.0/24",ip:()=>"10.0.0."+fwR(2,254),has:ip=>ip.startsWith("10.0.0.")},
+  {n:"10.0.1.0/24",ip:()=>"10.0.1."+fwR(2,254),has:ip=>ip.startsWith("10.0.1.")},
+  {n:"192.168.1.0/24",ip:()=>"192.168.1."+fwR(2,254),has:ip=>ip.startsWith("192.168.1.")},
+  {n:"203.0.113.0/24",ip:()=>"203.0.113."+fwR(2,254),has:ip=>ip.startsWith("203.0.113.")}];
+const FW_ANY={n:"ANY",ip:()=>Math.random()<0.5?"198.51.100."+fwR(2,254):pick(FW_SCOPES).ip(),has:()=>true};
+function fwPuzzle(){
+  const rules=[];const n=fwR(3,5);
+  for(let k=0;k<n;k++){const s=Math.random()<0.15?null:pick(FW_SVC);
+    rules.push({act:Math.random()<0.55?"ALLOW":"DENY",proto:s?s[0]:pick(["TCP","UDP","ANY"]),port:s?s[1]:"ANY",
+      src:Math.random()<0.5?FW_ANY:pick(FW_SCOPES),dst:Math.random()<0.3?FW_ANY:pick(FW_SCOPES.slice(0,4))});}
+  let pk;
+  if(Math.random()<0.7){const t=pick(rules),proto=t.proto==="ANY"?pick(["TCP","UDP"]):t.proto,svc=t.port==="ANY"?pick(FW_SVC.filter(x=>x[0]===proto)):FW_SVC.find(x=>x[0]===proto&&x[1]===t.port)||[proto,t.port,""];
+    pk={proto,port:svc[1],svc:svc[2],src:t.src.ip(),dst:t.dst.ip()};}
+  else{const s=pick(FW_SVC);pk={proto:s[0],port:s[1],svc:s[2],src:FW_ANY.ip(),dst:pick(FW_SCOPES.slice(0,4)).ip()};}
+  if(pk.src===pk.dst)pk.src="198.51.100."+fwR(2,254);
+  pk.sport=fwR(49152,65535);
+  const hit=rules.findIndex(r=>(r.proto==="ANY"||r.proto===pk.proto)&&(r.port==="ANY"||r.port===pk.port)&&r.src.has(pk.src)&&r.dst.has(pk.dst));
+  return {rules,pk,hit,ans:hit<0?"DENY":rules[hit].act};}
+function viewFw(){
+  const N=8,haul={scrap:0,xp:0};let i=0,score=0,cur=fwPuzzle(),pickd=null;
+  const ruleTxt=r=>`${r.act} ${r.proto} ${r.port==="ANY"?"any port":"port "+r.port} from ${r.src.n} to ${r.dst.n}`;
+  function render(){
+    if(i>=N)return done();
+    const {rules,pk,hit,ans}=cur,done1=pickd!==null;
+    const rows=rules.map((r,k)=>`<tr class="${done1&&k===hit?"fwhit":""}"><td>${k+1}</td><td class="${r.act==="ALLOW"?"fwa":"fwd"}">${r.act}</td><td>${r.proto}</td><td>${r.src.n}</td><td>${r.dst.n}</td><td>${r.port}</td></tr>`).join("")
+      +`<tr class="${done1&&hit<0?"fwhit":""}"><td>*</td><td class="fwd">DENY</td><td>ANY</td><td>ANY</td><td>ANY</td><td>ANY</td></tr>`;
+    const ok=done1&&pickd===ans;
+    $app.innerHTML=crtWrap(crtBar("Firewall Rules")+`<div class="panel">
+      <div class="qhead"><span class="label">Firewall Rules · scavenging mission · ${i+1} of ${N}</span><span class="mono">${score} correct · ${haul.scrap} scrap</span></div>
+      <div class="progress"><i style="width:${100*i/N}%"></i></div>
+      <div class="tbl-wrap"><table class="fwt"><thead><tr><th>#</th><th>Action</th><th>Proto</th><th>Source</th><th>Destination</th><th>Port</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="item-card" style="min-height:0;margin-top:14px"><span class="label">Incoming packet</span><div class="it fwpk">${pk.proto} ${pk.src}:${pk.sport} → ${pk.dst}:${pk.port}${pk.svc?` <span class="muted">(${pk.svc})</span>`:""}</div></div>
+      ${done1?`<div class="explain ${ok?"verdict-ok":"verdict-bad"}"><b>${ok?"Correct":"Not quite"}: the packet is ${ans==="ALLOW"?"allowed":"denied"}.</b>${hit<0?"No rule matches it, so it falls through to the implicit deny at the bottom of the list.":`Rule ${hit+1} is the first match (${esc(ruleTxt(rules[hit]))}). Firewalls read rules from the top and stop at the first match, so any later rules never get a say.`}</div>`:""}
+      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:16px">${done1?`<button class="btn primary" id="next">${i+1<N?"Next packet":"See results"}</button>`:`<button class="btn" data-fw="ALLOW">[A] Allow</button><button class="btn" data-fw="DENY">[D] Deny</button>`}</div>
+      <p class="muted small" style="margin:14px 0 0">Read the rules from the top: the first rule whose protocol, port, source and destination all match decides. A /24 covers every address that starts with its first three numbers. Each right call scavenges ${SCAV.fw.scrap} scrap and ${SCAV.fw.xp} XP.</p>
+    </div>`);
+    $app.querySelectorAll("[data-fw]").forEach(b=>b.onclick=()=>{if(pickd!==null)return;pickd=b.dataset.fw;const ok=pickd===cur.ans;let l="";if(ok){score++;scavenge("fw",1,haul);}render();const n=document.getElementById("next");if(n)n.focus({preventScroll:true});});
+    const n=document.getElementById("next");if(n)n.onclick=()=>{i++;pickd=null;cur=fwPuzzle();render();};
+  }
+  function done(){cleanup&&cleanup();cleanup=null;
+    const best=score>(P.best.fw||0);if(best)P.best.fw=score;save();
+    $app.innerHTML=crtWrap(crtBar("Firewall Rules")+`<div class="panel result stack"><span class="label">Firewall Rules complete</span><div class="big">${score}<span class="muted" style="font-size:32px"> / ${N}</span></div>
+      <p class="muted" style="margin:0">${best?"New personal best.":"Best: "+P.best.fw+"/"+N}</p>${haulLine(haul)}
+      <div class="row" style="justify-content:center"><button class="btn primary" id="again">New packets</button><a class="btn" href="#home">Home</a></div></div>`);
+    document.getElementById("again").onclick=viewFw;}
+  const onKey=e=>{const k=e.key.toLowerCase();if((k==="a"||k==="1")&&pickd===null){const b=$app.querySelector('[data-fw="ALLOW"]');if(b){e.preventDefault();b.click();}}
+    else if((k==="d"||k==="2")&&pickd===null){const b=$app.querySelector('[data-fw="DENY"]');if(b){e.preventDefault();b.click();}}
+    else if(e.key==="Enter"){const b=document.getElementById("next");if(b){e.preventDefault();b.click();}}};
+  document.addEventListener("keydown",onKey);cleanup=()=>document.removeEventListener("keydown",onKey);
+  render();
 }
 
 /* ---------------- A+ content ---------------- */
@@ -5720,6 +5855,9 @@ const GAMES={
   hardware:{n:"Hardware Match",lbl:"60 seconds",d:"Name the connector, cable, part or tool from its description. A wrong answer costs 3 seconds.",c:"var(--blue)",rec:p=>p.best.hardware,fmt:v=>`Best: ${v}`},
   command:{n:"Command Match",lbl:"60 seconds",d:"Pick the Windows or Linux command for each job. A wrong answer costs 3 seconds.",c:"var(--green)",rec:p=>p.best.command,fmt:v=>`Best: ${v}`},
   concept:{n:"Concept Match",lbl:"60 seconds",d:"Name the CISSP concept from its description: security models, risk terms, access control, crypto attacks and more. A wrong answer costs 3 seconds.",c:"var(--blue)",rec:p=>p.best.concept,fmt:v=>`Best: ${v}`},
+  acro:{n:"Acronym Decoder",lbl:"60 seconds",d:"Name what each abbreviation from this exam stands for. A wrong answer costs 3 seconds.",c:"var(--green)",rec:p=>p.best.acro,fmt:v=>`Best: ${v}`},
+  steps:{n:"Step Order",lbl:"Scavenging · 3 sequences",d:"Put processes in order: troubleshooting, incident response, malware removal and more. Every step in the right spot scavenges scrap and XP.",c:"var(--orange)",rec:p=>p.best.steps,fmt:v=>`Best: ${v}%`},
+  fw:{n:"Firewall Rules",lbl:"Scavenging · 8 packets",d:"Read a rule table top-down and decide whether each packet gets through. Every right call scavenges scrap and XP.",c:"var(--blue)",rec:p=>p.best.fw,fmt:v=>`Best: ${v}/8`},
   wintool:{n:"Tool Match",lbl:"60 seconds",d:"Pick the Windows tool or settings page for each job. A wrong answer costs 3 seconds.",c:"var(--orange)",rec:p=>p.best.wintool,fmt:v=>`Best: ${v}`}
 };
 const EXAMS={
@@ -5728,26 +5866,26 @@ const EXAMS={
     tagline:"Networking concepts, implementation, operations, security and troubleshooting.",
     blurb:"Answer practice questions across all five N10-009 domains, memorize ports against the clock, sort the OSI stack and work subnets by hand.",
     DOMAINS:NET_DOMAINS,Q:NET_Q,OBJ:NET_OBJ,GUIDE:NET_GUIDE,TIER:NET_TIER,MOCK_SPLIT:NET_MOCK_SPLIT,PASS:720,UPG:NET_UPG,WPN:NET_WPN,
-    games:["ports","osi","subnet"],PBQ:["ports","osi","netsteps"]},
+    games:["ports","osi","subnet","acro","steps","fw"],PBQ:["ports","osi","netsteps"]},
   sec:{id:"sec",name:"Security+",full:"CompTIA Security+",code:"SY0-701",ready:true,color:"#FF2BD6",
     foes:"Security+ nights bring botnet zombies, fast worms and ransomware brutes that encrypt your ammo while they're at the wall.",
     tagline:"Threats, architecture, security operations and governance.",
     blurb:"Answer practice questions across all five SY0-701 domains, sort security controls by category and type, and name attacks from their indicators against the clock.",
     DOMAINS:SEC_DOMAINS,Q:SEC_Q,OBJ:SEC_OBJ,GUIDE:SEC_GUIDE,TIER:{1:1,2:2,3:1,4:3,5:2},MOCK_SPLIT:{1:11,2:20,3:16,4:25,5:18},PASS:750,UPG:SEC_UPG,WPN:SEC_WPN,
-    games:["ports","control","attack"],PBQ:["attacks","controls","irsteps"]},
+    games:["ports","control","attack","acro","steps","fw"],PBQ:["attacks","controls","irsteps"]},
   a1:{id:"a1",name:"A+ Core 1",full:"CompTIA A+ Core 1",code:"220-1201",ready:true,color:"#FFB020",
     foes:"A+ Core 1 nights bring static-charged sparks, fast power surges and armored chassis brutes that soak up extra rounds.",
     tagline:"Mobile devices, networking, hardware, virtualization and cloud, and troubleshooting.",
     blurb:"Answer practice questions across all five 220-1201 domains, drill the A+ ports against the clock, and name connectors, parts and tools from their descriptions.",
     DOMAINS:A1_DOMAINS,Q:A1_Q,OBJ:A1_OBJ,GUIDE:null,TIER:{1:1,2:2,3:2,4:1,5:3},MOCK_SPLIT:{1:12,2:21,3:22,4:10,5:25},PASS:675,UPG:A1_UPG,WPN:A1_WPN,
-    games:["ports","hardware"],PBQ:["ports","hardware","a1steps"],
+    games:["ports","hardware","acro","steps"],PBQ:["ports","hardware","a1steps"],
     ports:["FTP","SSH / SFTP / SCP","Telnet","SMTP","DNS","DHCP","HTTP","POP3","NetBIOS","IMAP","SNMP","LDAP","HTTPS","SMB","RDP"]},
   a2:{id:"a2",name:"A+ Core 2",full:"CompTIA A+ Core 2",code:"220-1202",ready:true,color:"#9CFF57",
     foes:"A+ Core 2 nights bring phishing zombies, rootkits that flicker out of sight, and trojan brutes that release two more zombies when they fall.",
     tagline:"Operating systems, security, software troubleshooting and operational procedures.",
     blurb:"Answer practice questions across all four 220-1202 domains, and match commands and Windows tools to the job against the clock.",
     DOMAINS:A2_DOMAINS,Q:A2_Q,OBJ:A2_OBJ,GUIDE:null,TIER:{1:2,2:2,3:3,4:1},MOCK_SPLIT:{1:25,2:25,3:21,4:19},PASS:700,UPG:A2_UPG,WPN:A2_WPN,
-    games:["command","wintool"],PBQ:["commands","tools","malware"]},
+    games:["command","wintool","acro","steps"],PBQ:["commands","tools","malware"]},
   cissp:{id:"cissp",name:"CISSP",full:"ISC2",code:"CISSP",badge:"ISC2 · CISSP",ready:true,color:"#B388FF",ORG:"ISC2",
     foes:"CISSP nights bring insiders in suits, fast spies, and APT brutes that slowly heal themselves unless you finish them off.",
     tagline:"Security leadership across eight domains, from risk management to software security.",
@@ -5755,7 +5893,7 @@ const EXAMS={
     DOMAINS:CISSP_DOMAINS,Q:CISSP_Q,OBJ:CISSP_OBJ,GUIDE:null,TIER:{1:2,2:1,3:3,4:2,5:1,6:1,7:2,8:2},
     MOCK_SPLIT:{1:16,2:10,3:13,4:13,5:13,6:12,7:13,8:10},MOCK_N:150,MOCK_MIN:180,CAT:{min:100,max:150},SCALE:[0,1000],PASS:700,
     mockNote:"The real CISSP is a computerized adaptive test: 100 to 150 questions in up to 3 hours. This mock follows its rules. It can't pick questions by difficulty the way the real exam does, so it decides your result with a statistical stopping rule instead.",
-    UPG:CISSP_UPG,WPN:CISSP_WPN,games:["concept","attack"]}
+    UPG:CISSP_UPG,WPN:CISSP_WPN,games:["concept","attack","acro","steps","fw"]}
 };
 // The current exam's content and progress. setExam() points these at one exam.
 let EX=null,P=null,DOMAINS=NET_DOMAINS,Q=NET_Q,OBJ=NET_OBJ,GUIDE=NET_GUIDE,TIER=NET_TIER,MOCK_SPLIT=NET_MOCK_SPLIT,PASS=720,UPG=NET_UPG,WPN=NET_WPN;

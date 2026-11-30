@@ -31,6 +31,12 @@ Every mini-game is played on an old CRT terminal: Port Blitz, OSI Stack, Subnet 
 
 Each exam's home page has a terminal-style status readout: weighted accuracy and how much of the bank you've seen, with ASCII progress bars, plus your review queue, answers logged, best quick exam, recent average and day streak. Below it, a chart plots your last 20 quick exam scores against the 5/10 pass line and a target line at the real exam's pass mark, so you can see yourself improve. Hover a point for its date and score, failed nights show as hollow dots, a trend line compares your latest exams with your earliest, and there's a table view. The chart starts filling in from your next quick exam.
 
+## Newer mini-games
+
+- **Acronym Decoder** (every exam): 60 seconds to name what each abbreviation stands for, drawn from the abbreviations that actually appear in that exam's questions. A wrong answer costs 3 seconds.
+- **Step Order** (every exam): a scavenging mission of three sequences to put in order, such as the CompTIA troubleshooting method, malware removal, incident response, order of volatility, DHCP's DORA, the TCP handshake, the OSI layers, the laser printing process, CISSP's incident management steps and the NIST Risk Management Framework. Tap the steps in order; each step in the right spot scavenges 3 scrap and 2 XP, and the correct order is shown after you check.
+- **Firewall Rules** (Network+, Security+, CISSP): eight packets, each with a freshly generated rule table. Decide whether the packet is allowed or denied, reading the rules top-down with an implicit deny at the end; the matching rule is highlighted afterwards. Each right call scavenges 4 scrap and 3 XP.
+
 ## Network+ modes
 
 - **Quick Exams + Outpost Defense:** 10-question rounds drawn from 365 practice questions across all five exam domains, with an explanation after every answer. Every question is tagged with its N10-009 objective. Each quick exam is also a night of defense in the bottom half of the screen. The undead spawn without end until you answer the last question, and correct answers resupply the guns. Then a bomber makes a slow pass, dropping a bomb on each zombie it flies over, timed to land where that zombie will be. It also carpet-bombs the whole field with three rows of large cyan, magenta, yellow and black toner bombs. Once the field is clear, the next night begins. Press 1–4 to answer and Enter to continue.
