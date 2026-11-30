@@ -34,7 +34,7 @@ Each exam's home page has a terminal-style status readout: weighted accuracy and
 ## Newer mini-games
 
 - **Acronym Decoder** (every exam): 60 seconds to name what each abbreviation stands for, drawn from the abbreviations that actually appear in that exam's questions. A wrong answer costs 3 seconds.
-- **Step Order** (every exam): a scavenging mission of three sequences to put in order, such as the CompTIA troubleshooting method, malware removal, incident response, order of volatility, DHCP's DORA, the TCP handshake, the OSI layers, the laser printing process, CISSP's incident management steps and the NIST Risk Management Framework. Tap the steps in order; each step in the right spot scavenges 3 scrap and 2 XP, and the correct order is shown after you check.
+- **Step Order** (every exam): a scavenging mission of three sequences to put in order, such as the CompTIA troubleshooting method, malware removal, incident response, order of volatility, DHCP's DORA, the TCP handshake, the OSI layers, the laser printing process, CISSP's incident management steps and the NIST Risk Management Framework. Tap the steps in order, or drag them onto any slot (mouse or touch; drop on a filled slot to swap); each step in the right spot scavenges 3 scrap and 2 XP, and the correct order is shown after you check.
 - **Firewall Rules** (Network+, Security+, CISSP): eight packets, each with a freshly generated rule table. Decide whether the packet is allowed or denied, reading the rules top-down with an implicit deny at the end; the matching rule is highlighted afterwards. Each right call scavenges 4 scrap and 3 XP.
 
 ## Network+ modes

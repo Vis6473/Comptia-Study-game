@@ -652,6 +652,11 @@ body.crt-scroll>.wrap>footer{display:none}
 .crt .sslot.right{border:1px solid var(--ph-ok);color:var(--ph-ok);background:rgba(92,255,157,.1)}
 .crt .sslot.wrong{border:1px solid var(--ph-bad);color:var(--ph-bad);background:rgba(255,43,214,.1)}
 .sorder{margin:8px 0 0;padding-left:22px}
+.sslot.sempty{border-style:dashed}
+.sslots .sslot:not(:disabled):not(.sempty),.spool .chip{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.sdrag{opacity:.35}
+.sghost{position:fixed;z-index:9999;pointer-events:none;margin:0;opacity:.92;cursor:grabbing;box-shadow:0 0 18px rgba(0,229,255,.45);background:#0b1a22;color:#7CF7FF;border:1px solid #7CF7FF}
+.crt .sslot.sover,.spool.sover .cs-g{outline:2px solid var(--ph-amb,#FFB000);outline-offset:2px}
 .fwt td,.fwt th{font-family:var(--f-mono);font-size:13px;white-space:nowrap}
 .fwt td.fwa{color:var(--ph-ok,#4DD9A0)}.fwt td.fwd{color:var(--ph-bad,#FF5C8A)}
 .fwt tr.fwhit td{background:rgba(255,176,32,.16);box-shadow:inset 0 0 0 1px rgba(255,176,32,.5)}
@@ -4699,31 +4704,54 @@ const STEP_SETS={
   cissp:[["The incident management steps",CISSP_IR],["The NIST Risk Management Framework steps",NIST_RMF],["Order of volatility, most volatile first",VOLATILITY]]};
 SCAV.steps={scrap:3,xp:2};SCAV.fw={scrap:4,xp:3};
 function viewSteps(){
-  const sets=shuffle((STEP_SETS[EX.id]||STEP_SETS.net).slice()).slice(0,3),haul={scrap:0,xp:0};let i=0,score=0,max=0,placed=[],pool=[],checked=false,loot="";
-  function load(){const seq=sets[i][1];pool=shuffle(seq.map((t,k)=>({t,k})));if(pool.every((p,k)=>p.k===k))pool.reverse();placed=[];checked=false;loot="";}
+  const sets=shuffle((STEP_SETS[EX.id]||STEP_SETS.net).slice()).slice(0,3),haul={scrap:0,xp:0};let i=0,score=0,max=0,placed=[],pool=[],hist=[],checked=false,loot="",drag=null,noClick=false;
+  // placed[k] is the step in slot k (or null). Tap a step to fill the first empty slot, or drag it (mouse or touch)
+  // onto any slot; dropping on a filled slot swaps them, and dragging a placed step back to the list removes it.
+  function load(){const seq=sets[i][1];pool=shuffle(seq.map((t,k)=>({t,k})));if(pool.every((p,k)=>p.k===k))pool.reverse();placed=seq.map(()=>null);hist=[];checked=false;loot="";}
+  const take=p=>{const j=placed.indexOf(p);if(j>=0)placed[j]=null;hist=hist.filter(x=>x!==p);};
+  const put=(p,k)=>{const from=placed.indexOf(p),o=placed[k];if(o===p)return;take(p);if(o){if(from>=0)placed[from]=o;else take(o);}placed[k]=p;hist.push(p);};
+  const endDrag=()=>{if(!drag)return;document.removeEventListener("pointermove",onMove);document.removeEventListener("pointerup",onUp);document.removeEventListener("pointercancel",onUp);
+    if(drag.ghost)drag.ghost.remove();if(drag.el)drag.el.classList.remove("sdrag");$app.querySelectorAll(".sover").forEach(x=>x.classList.remove("sover"));drag=null;};
+  const dropAt=(x,y)=>{const el=document.elementFromPoint(x,y);return el&&(el.closest("[data-slot]")||el.closest(".spool"));};
+  function onMove(e){if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.ghost){if(dx*dx+dy*dy<36)return;const r=drag.el.getBoundingClientRect(),g=drag.el.cloneNode(true);g.className+=" sghost";g.removeAttribute("data-pick");g.removeAttribute("data-slot");
+      Object.assign(g.style,{width:r.width+"px",left:r.left+"px",top:r.top+"px"});drag.ox=drag.x-r.left;drag.oy=drag.y-r.top;document.body.appendChild(g);drag.ghost=g;drag.el.classList.add("sdrag");}
+    e.preventDefault();drag.ghost.style.left=(e.clientX-drag.ox)+"px";drag.ghost.style.top=(e.clientY-drag.oy)+"px";
+    const sc=drag.el.isConnected&&drag.el.closest(".crt-screen"),r=sc?sc.getBoundingClientRect():{top:0,bottom:innerHeight},
+      top=Math.max(r.top,0),bot=Math.min(r.bottom,innerHeight),dy2=e.clientY<top+48?-14:e.clientY>bot-48?14:0;if(dy2){if(sc)sc.scrollTop+=dy2;scrollBy(0,dy2);}
+    const t=dropAt(e.clientX,e.clientY);$app.querySelectorAll(".sover").forEach(x=>{if(x!==t)x.classList.remove("sover");});if(t)t.classList.add("sover");}
+  function onUp(e){if(!drag)return;const d=drag,moved=!!d.ghost;endDrag();if(!moved||e.type==="pointercancel")return;
+    noClick=true;setTimeout(()=>noClick=false,0);const t=dropAt(e.clientX,e.clientY);if(!t)return;
+    if(t.dataset.slot!==undefined)put(d.p,+t.dataset.slot);else if(placed.includes(d.p))take(d.p);else return;render();}
+  const startDrag=(el,p)=>el.addEventListener("pointerdown",e=>{if(checked||e.button>0)return;endDrag();drag={el,p,x:e.clientX,y:e.clientY};
+    document.addEventListener("pointermove",onMove,{passive:false});document.addEventListener("pointerup",onUp);document.addEventListener("pointercancel",onUp);});
+  const clicked=()=>!noClick;
   function render(){
     if(i>=sets.length)return done();
-    const [title,seq]=sets[i],full=placed.length===seq.length;
+    const [title,seq]=sets[i],full=placed.every(Boolean);
     const slots=seq.map((_,k)=>{const p=placed[k];let cls="sslot";if(checked&&p)cls+=p.k===k?" right":" wrong";
-      return `<button class="${cls}" data-slot="${k}"${checked||!p?" disabled":""}><span class="sn">${k+1}</span><span>${p?esc(p.t):"&nbsp;"}</span></button>`;}).join("");
+      if(!checked&&!p)cls+=" sempty";
+      return `<button class="${cls}" data-slot="${k}"${checked?" disabled":""}><span class="sn">${k+1}</span><span>${p?esc(p.t):"&nbsp;"}</span></button>`;}).join("");
     const left=pool.filter(p=>!placed.includes(p)).map(p=>`<button class="chip" data-pick="${p.k}">${esc(p.t)}</button>`).join("");
     $app.innerHTML=crtWrap(crtBar("Step Order")+`<div class="panel">
       <div class="qhead"><span class="label">Step Order · scavenging mission · ${i+1} of ${sets.length}</span><span class="mono">${score} / ${max} in place · ${haul.scrap} scrap</span></div>
       <div class="progress"><i style="width:${100*i/sets.length}%"></i></div>
       <div class="item-card" style="min-height:0"><span class="label">Put these in order</span><div class="it">${esc(title)}</div></div>
       <div class="sslots">${slots}</div>
-      ${checked?"":`<div class="label" style="margin-top:14px">Steps to place${left?"":": all placed"}</div><div class="cs-g">${left}</div>`}
+      ${checked?"":`<div class="spool"><div class="label" style="margin-top:14px">Steps to place${left?"":": all placed"}</div><div class="cs-g">${left}</div></div>`}
       ${checked?`<div class="explain ${placed.every((p,k)=>p.k===k)?"verdict-ok":"verdict-bad"}"><b>${placed.filter((p,k)=>p.k===k).length} of ${seq.length} in the right spot</b><ol class="sorder">${seq.map(t=>`<li>${esc(t)}</li>`).join("")}</ol>${loot?`<div style="margin-top:6px">${loot}</div>`:""}</div>`:""}
-      <div class="row" style="justify-content:flex-end;margin-top:16px">${checked?`<button class="btn primary" id="next">${i+1<sets.length?"Next sequence":"See results"}</button>`:`${placed.length?`<button class="btn" id="undo">Undo</button>`:""}<button class="btn primary" id="check"${full?"":" disabled"}>Check order</button>`}</div>
-      <p class="muted small" style="margin:14px 0 0">Tap the steps in order, or tap a placed step to take it back. Each step in the right spot scavenges ${SCAV.steps.scrap} scrap and ${SCAV.steps.xp} XP.</p>
+      <div class="row" style="justify-content:flex-end;margin-top:16px">${checked?`<button class="btn primary" id="next">${i+1<sets.length?"Next sequence":"See results"}</button>`:`${hist.length?`<button class="btn" id="undo">Undo</button>`:""}<button class="btn primary" id="check"${full?"":" disabled"}>Check order</button>`}</div>
+      <p class="muted small" style="margin:14px 0 0">Tap the steps in order or drag them onto any slot; drag a placed step onto another to swap them, and tap a placed step (or drag it back down) to take it back. Each step in the right spot scavenges ${SCAV.steps.scrap} scrap and ${SCAV.steps.xp} XP.</p>
     </div>`);
-    $app.querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{const p=pool.find(x=>x.k===+b.dataset.pick);if(p&&!placed.includes(p))placed.push(p);render();});
-    $app.querySelectorAll("[data-slot]").forEach(b=>b.onclick=()=>{placed.splice(+b.dataset.slot,1);render();});
-    const u=document.getElementById("undo");if(u)u.onclick=()=>{placed.pop();render();};
-    const c=document.getElementById("check");if(c)c.onclick=()=>{checked=true;const ok=placed.filter((p,k)=>p.k===k).length;score+=ok;max+=seq.length;loot=scavenge("steps",ok,haul);render();const n=document.getElementById("next");if(n)n.focus({preventScroll:true});};
+    $app.querySelectorAll("[data-pick]").forEach(b=>{const p=pool.find(x=>x.k===+b.dataset.pick);startDrag(b,p);
+      b.onclick=()=>{if(!clicked())return;const k=placed.indexOf(null);if(p&&k>=0&&!placed.includes(p))put(p,k);render();};});
+    $app.querySelectorAll("[data-slot]").forEach(b=>{const p=placed[+b.dataset.slot];if(p&&!checked)startDrag(b,p);
+      b.onclick=()=>{if(!clicked()||!p)return;take(p);render();};});
+    const u=document.getElementById("undo");if(u)u.onclick=()=>{const p=hist[hist.length-1];if(p)take(p);render();};
+    const c=document.getElementById("check");if(c)c.onclick=()=>{checked=true;endDrag();const ok=placed.filter((p,k)=>p.k===k).length;score+=ok;max+=seq.length;loot=scavenge("steps",ok,haul);render();const n=document.getElementById("next");if(n)n.focus({preventScroll:true});};
     const n=document.getElementById("next");if(n)n.onclick=()=>{i++;if(i<sets.length)load();render();};
   }
-  function done(){cleanup&&cleanup();cleanup=null;
+  function done(){endDrag();cleanup&&cleanup();cleanup=null;
     const pctv=Math.round(100*score/Math.max(1,max)),best=pctv>(P.best.steps||0);if(best)P.best.steps=pctv;save();
     $app.innerHTML=crtWrap(crtBar("Step Order")+`<div class="panel result stack"><span class="label">Step Order complete</span><div class="big">${score}<span class="muted" style="font-size:32px"> / ${max}</span></div>
       <p class="muted" style="margin:0">${best?"New personal best: "+pctv+"%.":"Best: "+P.best.steps+"%"}</p>${haulLine(haul)}
@@ -4732,7 +4760,7 @@ function viewSteps(){
   const onKey=e=>{if(/^[1-9]$/.test(e.key)){const b=$app.querySelectorAll("[data-pick]")[+e.key-1];if(b){e.preventDefault();b.click();}}
     else if(e.key==="Enter"){const b=document.getElementById("next")||document.getElementById("check");if(b&&!b.disabled){e.preventDefault();b.click();}}
     else if(e.key==="Backspace"){const u=document.getElementById("undo");if(u){e.preventDefault();u.click();}}};
-  document.addEventListener("keydown",onKey);cleanup=()=>document.removeEventListener("keydown",onKey);
+  document.addEventListener("keydown",onKey);cleanup=()=>{document.removeEventListener("keydown",onKey);endDrag();};
   load();render();
 }
 
