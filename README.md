@@ -4,7 +4,7 @@ A browser study game for **CompTIA Network+ (N10-009)**, **CompTIA Security+ (SY
 
 ## Main menu, settings and high scores
 
-- **Main menu:** the title screen where you pick the exam to study. Each exam card shows your accuracy, questions seen, review queue and best mock score. The Office exams are grouped under their own Microsoft Office Specialist heading. Use **Menu** in the tabs, or the logo, to switch exams.
+- **Main menu:** the title screen where you pick the exam to study. Three buttons, top to bottom, open each certification category: CompTIA (Network+, Security+, A+ Core 1 and Core 2), ISC2 (CISSP) and Microsoft (the seven Office Specialist exams). High Scores and Settings sit side by side below them. A category page has a short description of that certification family above its exam cards, and an All certifications button back to the list. Each exam card shows your accuracy, questions seen, review queue and best mock score. Use **Menu** in the tabs, or the logo, to switch exams.
 - **Exam home page:** the Exam domains card shows your overall accuracy, how much of the question bank you've covered, how many questions you've ever missed, and your mock exam count and best score. Under each domain's bar are its answers (right and wrong), questions seen out of the bank, questions never missed, a link to any of its questions in review, and its weakest objective.
 - **Settings:** turn spelled-out abbreviations in answer choices on or off, and reset any one exam's progress, the outpost, or everything. Each reset asks you to confirm first.
 - **High scores:** the outpost's records (highest night, most undead in one night, total kills, level) and, for each exam, the best mock score, best quick exam, mini-game records and recent mock attempts.

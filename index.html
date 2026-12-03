@@ -782,6 +782,20 @@ ol.labres li>span{font-weight:700;width:16px}
 ol.labres li.ok>span{color:var(--ok)}ol.labres li.bad>span{color:var(--bad)}
 ol.labres small{flex-basis:100%;padding-left:24px;color:var(--muted)}
 .ogroup{margin:26px 0 12px;text-align:center}
+.ogroup .tp-label{color:var(--oc,var(--tp-amb))}
+.mcats{display:flex;flex-direction:column;gap:12px;width:100%;max-width:640px;margin:0 auto}
+.mcat{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 20px;text-decoration:none;text-align:left;background:rgba(12,19,26,.92);border:1px solid var(--tp-line);border-left:3px solid var(--oc);color:var(--tp-ink);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%);transition:border-color .15s,transform .15s,background .15s}
+.mcat:hover,.mcat:focus-visible{border-color:var(--oc);background:rgba(18,28,38,.95);transform:translateY(-2px)}
+.mcat .mci{display:flex;flex-direction:column;gap:4px;min-width:0}
+.mcat b{font-family:var(--f-display);font-size:30px;letter-spacing:.03em;color:var(--oc)}
+.mcat small{font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--tp-dim);text-transform:uppercase}
+.mcat .mgo{font-family:var(--f-mono);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--oc);white-space:nowrap}
+@media (max-width:520px){.mcat{flex-direction:column;align-items:flex-start;gap:8px}.mcat b{font-size:26px}}
+.mback{display:flex}
+.mback+.ogroup{margin-top:0}
+.ocards.one{grid-template-columns:minmax(0,560px);justify-content:center}
+.mcatpg .czt{font-size:clamp(28px,6vw,56px)} .mcatpg .mhead{margin-top:4px} .mcatpg .tag{display:none} /* a category page keeps the title small so its exam cards show */
+.mfoot{justify-content:center}
 .ogroup p{margin:6px auto 0;max-width:60ch;color:#9fb0c6;font-size:14px}
 
 /* ---- Word ---- */
@@ -3301,7 +3315,17 @@ function examStats(id){
   const X=EXAMS[id],p=S.ex[id];let c=0,w=0;Object.values(p.dom).forEach(r=>{c+=r.c;w+=r.w;});
   return {acc:pct(c,w),seen:Object.keys(p.qs).length,total:X.Q.length,review:p.review.length,mock:p.best.mock};
 }
-function viewMenu(){
+// Certification categories on the title screen (the owner asked): CompTIA, ISC2 and Microsoft each get a button that opens
+// that category's exam cards (#comptia, #isc2, #microsoft), with a short description above the cards.
+const MENU_CATS={
+  comptia:{n:"CompTIA",c:"#19F0FF",label:"CompTIA · Network+, Security+ and A+",ids:()=>EXAM_IDS.filter(id=>!EXAMS[id].group&&EXAMS[id].ORG!=="ISC2"),
+    d:"Vendor-neutral IT exams: quick exams on every objective, mock exams that open with performance-based questions, and mini-games for ports, commands and more."},
+  isc2:{n:"ISC2",c:"#B388FF",label:"ISC2 · Certified Information Systems Security Professional",ids:()=>EXAM_IDS.filter(id=>!EXAMS[id].group&&EXAMS[id].ORG==="ISC2"),
+    d:"Security leadership across eight domains. The mock exam follows the real exam's adaptive rules: 100 to 150 questions with no going back."},
+  microsoft:{n:"Microsoft",c:"#FFB020",label:"Microsoft Office Specialist · Microsoft 365 Apps",ids:()=>EXAM_IDS.filter(id=>EXAMS[id].group==="mos"),
+    d:"Hands-on exams: each has a practice window that works like the app, plus quick exams on where every command lives."}};
+function viewMenu(cat){
+  const C=MENU_CATS[cat];
   const card=id=>{const X=EXAMS[id];
     if(!X.ready)return `<div class="ocard off" style="--oc:${X.color}"><span class="ocode">${X.badge||X.code}</span><h2>${X.name}</h2><span class="osub">${X.tagline}</span>
       <div class="ostats" style="grid-template-columns:1fr"><div><span>Status</span><b style="font-size:16px">Arriving soon</b></div></div><span class="ogo">Questions are being written</span></div>`;
@@ -3311,14 +3335,16 @@ function viewMenu(){
       <span class="ogo">Night ${(S.ex[id]&&S.ex[id].night)||1} · Defend with ${X.name} →</span></button>`;};
   // the title screen sits on the terminal too (the owner asked); built here so the horde canvas measures its final size
   document.body.classList.add("crt-scroll");
-  $app.innerHTML=`<div class="crt crt-page crt-menu"><div class="crt-screen"><section class="tp menu"><canvas id="mz" aria-hidden="true"></canvas><div class="menu-in">
+  $app.innerHTML=`<div class="crt crt-page crt-menu"><div class="crt-screen"><section class="tp menu${C?" mcatpg":""}"><canvas id="mz" aria-hidden="true"></canvas><div class="menu-in">
     <div><span class="tp-label">Certification study game</span><div class="mhead"><h1 class="czt"><span>CYBER</span><span class="l2"><span class="z">ZOMBIE</span> ATTACK</span></h1>
       <p class="tag">Hold the outpost and pass your exam. Every right answer sends ammo to the wall.</p></div></div>
     <div class="ostrip"><span>BEST NIGHT <b>${S.base.bestNight||0}</b></span><span>LEVEL <b>${level()}</b></span><span>XP <b class="x">${xpTxt()}</b></span><span>SCRAP <b>${scrapTxt()}</b></span><span>DAY STREAK <b>${S.streak}</b></span></div>
-    <div class="ocards">${EXAM_IDS.filter(id=>!EXAMS[id].group).map(card).join("")}</div>
-    <div class="ogroup"><span class="tp-label">Microsoft Office Specialist · Microsoft 365 Apps</span><p>Hands-on exams: each has a practice window that works like the app, plus quick exams on where every command lives.</p></div>
-    <div class="ocards">${EXAM_IDS.filter(id=>EXAMS[id].group==="mos").map(card).join("")}</div>
-    <div class="mrow" style="justify-content:center"><a class="tpbtn" href="#scores">High scores</a><a class="tpbtn" href="#settings">Settings</a></div>
+    ${C?`<div class="mback"><a class="tpbtn" href="#menu">← All certifications</a></div>
+    <div class="ogroup" style="--oc:${C.c}"><span class="tp-label">${esc(C.label)}</span><p>${esc(C.d)}</p></div>
+    <div class="ocards${C.ids().length===1?" one":""}">${C.ids().map(card).join("")}</div>`
+    :`<div class="mcats" role="list">${Object.entries(MENU_CATS).map(([k,c])=>{const ids=c.ids();
+      return `<a class="mcat" role="listitem" href="#${k}" style="--oc:${c.c}"><span class="mci"><b>${esc(c.n)}</b><small>${ids.map(id=>esc(EXAMS[id].name)).join(" · ")}</small></span><span class="mgo">${ids.length} exam${ids.length>1?"s":""} →</span></a>`;}).join("")}</div>`}
+    <div class="mrow mfoot"><a class="tpbtn" href="#scores">High scores</a><a class="tpbtn" href="#settings">Settings</a></div>
   </div></section></div><div class="crt-base"><span class="crt-grille"></span><span class="crt-power" aria-hidden="true"></span></div></div>`;
   $app.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{setExam(b.dataset.ex);save();location.hash="home";});
   cleanup=menuHorde(document.getElementById("mz"));
@@ -3571,7 +3597,7 @@ function setupScoreCard(){
 /* ---------------- Router ---------------- */
 let cleanup = null;
 const VIEWS = {home:viewHome,mock:viewMock,quiz:viewQuizSetup,review:viewReview,ports:viewPorts,osi:viewOsi,subnet:viewSubnet,control:viewControl,attack:viewAttack,hardware:viewHardware,command:viewCommand,wintool:viewWintool,concept:viewConcept,acro:viewAcro,steps:viewSteps,fw:viewFw,armory:viewArmory,ribbon:viewRibbon,keys:viewKeys,lab:viewLab};
-const GLOBAL_VIEWS = {menu:viewMenu,scores:viewScores,settings:viewSettings};
+const GLOBAL_VIEWS = {menu:()=>viewMenu(),comptia:()=>viewMenu("comptia"),isc2:()=>viewMenu("isc2"),microsoft:()=>viewMenu("microsoft"),scores:viewScores,settings:viewSettings};
 /* ---------------- Music ---------------- */
 // Relaxing 8-bit background music (the owner asked), synthesized live with the Web Audio API: no audio files. Each
 // mode has its own original loop: the menu screens, an exam's home, armory and review pages, quick exam nights, and the
@@ -3711,7 +3737,7 @@ function route(){crtScroll=null;document.body.classList.remove("crt-scroll");
   document.body.classList.remove("focus-mode","quiz-term");
   let name=(location.hash||"").slice(1)||"menu";
   if(S.exam&&EXAMS[S.exam]&&EXAMS[S.exam].ready&&(!EX||EX.id!==S.exam))setExam(S.exam);
-  document.body.classList.toggle("menu-mode",name==="menu");
+  document.body.classList.toggle("menu-mode",name==="menu"||name==="comptia"||name==="isc2"||name==="microsoft");
   document.body.classList.toggle("global-mode",name==="scores"||name==="settings");
   if(GLOBAL_VIEWS[name]){Music.mode(musicFor(name));renderChrome(name);window.scrollTo(0,0);return GLOBAL_VIEWS[name]();}
   if(!EX){location.hash="menu";return;}
