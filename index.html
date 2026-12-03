@@ -791,8 +791,8 @@ ol.labres small{flex-basis:100%;padding-left:24px;color:var(--muted)}
 .mcat small{font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;color:var(--tp-dim);text-transform:uppercase}
 .mcat .mgo{font-family:var(--f-mono);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--oc);white-space:nowrap}
 @media (max-width:520px){.mcat{flex-direction:column;align-items:flex-start;gap:8px}.mcat b{font-size:26px}}
-.mback{display:flex}
-.mback+.ogroup{margin-top:0}
+.mcatpg .ogroup{margin-top:4px}
+.mfoot .tpbtn{cursor:pointer}
 .ocards.one{grid-template-columns:minmax(0,560px);justify-content:center}
 .mcatpg .czt{font-size:clamp(28px,6vw,56px)} .mcatpg .mhead{margin-top:4px} .mcatpg .tag{display:none} /* a category page keeps the title small so its exam cards show */
 .mfoot{justify-content:center}
@@ -3339,14 +3339,15 @@ function viewMenu(cat){
     <div><span class="tp-label">Certification study game</span><div class="mhead"><h1 class="czt"><span>CYBER</span><span class="l2"><span class="z">ZOMBIE</span> ATTACK</span></h1>
       <p class="tag">Hold the outpost and pass your exam. Every right answer sends ammo to the wall.</p></div></div>
     <div class="ostrip"><span>BEST NIGHT <b>${S.base.bestNight||0}</b></span><span>LEVEL <b>${level()}</b></span><span>XP <b class="x">${xpTxt()}</b></span><span>SCRAP <b>${scrapTxt()}</b></span><span>DAY STREAK <b>${S.streak}</b></span></div>
-    ${C?`<div class="mback"><a class="tpbtn" href="#menu">← All certifications</a></div>
-    <div class="ogroup" style="--oc:${C.c}"><span class="tp-label">${esc(C.label)}</span><p>${esc(C.d)}</p></div>
+    ${C?`<div class="ogroup" style="--oc:${C.c}"><span class="tp-label">${esc(C.label)}</span><p>${esc(C.d)}</p></div>
     <div class="ocards${C.ids().length===1?" one":""}">${C.ids().map(card).join("")}</div>`
     :`<div class="mcats" role="list">${Object.entries(MENU_CATS).map(([k,c])=>{const ids=c.ids();
       return `<a class="mcat" role="listitem" href="#${k}" style="--oc:${c.c}"><span class="mci"><b>${esc(c.n)}</b><small>${ids.map(id=>esc(EXAMS[id].name)).join(" · ")}</small></span><span class="mgo">${ids.length} exam${ids.length>1?"s":""} →</span></a>`;}).join("")}</div>`}
-    <div class="mrow mfoot"><a class="tpbtn" href="#scores">High scores</a><a class="tpbtn" href="#settings">Settings</a></div>
+    <div class="mrow mfoot">${C?`<a class="tpbtn" href="#menu">← Back</a>`:""}<a class="tpbtn" href="#scores">High scores</a><a class="tpbtn" href="#settings">Settings</a><button type="button" class="tpbtn" id="mMute" aria-pressed="${S.settings.music===false}">${S.settings.music===false?"Unmute music":"Mute music"}</button></div>
   </div></section></div><div class="crt-base"><span class="crt-grille"></span><span class="crt-power" aria-hidden="true"></span></div></div>`;
   $app.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{setExam(b.dataset.ex);save();location.hash="home";});
+  // mute button beside Settings (the owner asked): the same switch as Settings › Music
+  const mm=document.getElementById("mMute");mm.onclick=()=>{S.settings.music=S.settings.music===false;save();Music.refresh();const off=S.settings.music===false;mm.textContent=off?"Unmute music":"Mute music";mm.setAttribute("aria-pressed",off);};
   cleanup=menuHorde(document.getElementById("mz"));
 }
 // A slow horde shuffling across the bottom of the title screen.
