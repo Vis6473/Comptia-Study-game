@@ -793,11 +793,12 @@ ol.labres small{flex-basis:100%;padding-left:24px;color:var(--muted)}
 @media (max-width:520px){.mcat{flex-direction:column;align-items:flex-start;gap:8px}.mcat b{font-size:26px}}
 .mcatpg .ogroup{margin-top:4px}
 .mfoot .tpbtn{cursor:pointer}
-.mfoot .mmutes{display:flex;gap:10px}
-.mfoot .mmute{display:inline-flex;align-items:center;justify-content:center;min-width:48px}
-.mfoot .mmute svg{display:block}
-.mfoot .mmute .mx{stroke:var(--tp-mag,#FF2E88)}
-.mfoot .mmute.off{color:var(--tp-ink)}
+.mmutes{display:inline-flex;gap:10px}
+.mmute{display:inline-flex;align-items:center;justify-content:center;min-width:48px;cursor:pointer}
+.mmute svg{display:block}
+.mmute .mx{stroke:var(--tp-mag,#FF2E88)}
+.mmute.off{color:var(--tp-ink)}
+.dpause .mmutes{gap:8px}.dpause .mmute{min-width:40px;padding:4px 10px}
 .mfoot .mbr{display:none}
 @media (max-width:520px){.mfoot{gap:8px}.mfoot .tpbtn{padding:9px 7px;letter-spacing:.04em}.mfoot .mmutes{gap:8px}.mfoot .mmute{min-width:36px}}
 /* phones (the owner asked): Back shares the top row with the mute buttons; High Scores and Settings go below */
@@ -2169,12 +2170,11 @@ const D=(function(){
     m.innerHTML=`<div class="pt">PAUSED</div>
       <div class="ps">${G.status==="lost"?`The outpost is overrun, and your quick exam is on hold. Finishing it keeps you on night ${G.night}.`:"The horde is frozen and your quick exam is on hold."}</div>
       <div class="pst"><span>QUESTION <b>${G.wave||1}/${G.waves||"—"}</b></span><span>HOSTILES <b>${G.enemies.length}</b></span><span>WALL <b>${Math.ceil(G.wall)}</b></span><span>AMMO <b>${G.ammo}</b></span></div>
-      <div class="bb"><button class="tpbtn hot" data-p="resume">Resume</button>${restartFn?`<button class="tpbtn" data-p="restart">Restart exam</button>`:""}<button class="tpbtn" data-p="shop">Armory</button><button class="tpbtn" data-p="quit">Quit to home</button><button class="tpbtn" data-p="music">Music: ${S.settings.music!==false?"on":"off"}</button><button class="tpbtn" data-p="sfx">Sounds: ${S.settings.sfx!==false?"on":"off"}</button>${ADMIN&&G.status==="live"?`<button class="tpbtn" data-p="boss">Admin: spawn boss now</button>`:""}</div>
+      <div class="bb"><button class="tpbtn hot" data-p="resume">Resume</button>${restartFn?`<button class="tpbtn" data-p="restart">Restart exam</button>`:""}<button class="tpbtn" data-p="shop">Armory</button><button class="tpbtn" data-p="quit">Quit to home</button><span class="mmutes">${muteBtn("music",false)}${muteBtn("sfx",false)}</span>${ADMIN&&G.status==="live"?`<button class="tpbtn" data-p="boss">Admin: spawn boss now</button>`:""}</div>
       <div class="ps">Press P or Esc to resume. Restart begins this quick exam again from question 1 with a fresh night. Quitting ends the night. Answers so far are saved either way.</div>`;
+    bindMute(m);
     m.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const k=b.dataset.p;
       if(k==="resume")setPause(false);else if(k==="shop")toggleShop(true);else if(k==="restart"){setPause(false);restartFn&&restartFn();}
-      else if(k==="music"){S.settings.music=S.settings.music===false;save();Music.refresh();b.textContent="Music: "+(S.settings.music?"on":"off");}
-      else if(k==="sfx"){S.settings.sfx=S.settings.sfx===false;save();Music.refresh();b.textContent="Sounds: "+(S.settings.sfx?"on":"off");}
       else if(k==="boss"){setPause(false);if(G&&G.status==="live")spawnBoss();} // admin test tool: a super boss walks on right away
       else{setPause(false);location.hash="home";}});
     m.querySelector('[data-p="resume"]').focus({preventScroll:true});
@@ -3338,8 +3338,12 @@ const MUTE_ICON={
   music:{set:"music",n:"music",on:`<path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/>`},
   sfx:{set:"sfx",n:"sound effects",on:`<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>`,
     waves:`<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`}};
-function muteBtn(k){const I=MUTE_ICON[k],m=S.settings[I.set]===false,lab=(m?"Turn on ":"Mute ")+I.n;
-  return `<button type="button" class="tpbtn mmute${m?" off":""}" id="${k==="music"?"mMute":"mSfx"}" data-mute="${k}" aria-pressed="${m}" aria-label="${lab}" title="${lab}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${I.on}${!m&&I.waves?I.waves:""}${m?`<path class="mx" d="M3 3l18 18M21 3L3 21" fill="none" stroke-width="2.2" stroke-linecap="round"/>`:""}</svg></button>`;}
+function muteBtn(k,ids=true){const I=MUTE_ICON[k],m=S.settings[I.set]===false,lab=(m?"Turn on ":"Mute ")+I.n;
+  return `<button type="button" class="tpbtn mmute${m?" off":""}" ${ids?`id="${k==="music"?"mMute":"mSfx"}" `:""}data-mute="${k}" aria-pressed="${m}" aria-label="${lab}" title="${lab}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${I.on}${!m&&I.waves?I.waves:""}${m?`<path class="mx" d="M3 3l18 18M21 3L3 21" fill="none" stroke-width="2.2" stroke-linecap="round"/>`:""}</svg></button>`;}
+// Wires the mute buttons inside root (the menu footer, the night's pause menu): a click flips that setting and redraws the button.
+function bindMute(root){const on=function(){const k=this.dataset.mute,I=MUTE_ICON[k],ids=!!this.id;S.settings[I.set]=S.settings[I.set]===false;save();Music.refresh();
+  this.outerHTML=muteBtn(k,ids);const b=root.querySelector(`[data-mute="${k}"]`);b.onclick=on;b.focus();};
+  root.querySelectorAll("[data-mute]").forEach(b=>b.onclick=on);}
 function viewMenu(cat){
   const C=MENU_CATS[cat];
   const card=id=>{const X=EXAMS[id];
@@ -3363,8 +3367,7 @@ function viewMenu(cat){
   </div></section></div><div class="crt-base"><span class="crt-grille"></span><span class="crt-power" aria-hidden="true"></span></div></div>`;
   $app.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{setExam(b.dataset.ex);save();location.hash="home";});
   // mute buttons beside Settings (the owner asked): the music note is Settings › Music, the speaker Settings › Sound effects
-  const onMute=function(){const k=this.dataset.mute,I=MUTE_ICON[k];S.settings[I.set]=S.settings[I.set]===false;save();Music.refresh();this.outerHTML=muteBtn(k);const b=document.querySelector(`.mfoot [data-mute="${k}"]`);b.onclick=onMute;b.focus();};
-  document.querySelectorAll(".mfoot [data-mute]").forEach(b=>b.onclick=onMute);
+  bindMute(document.querySelector(".mfoot"));
   cleanup=menuHorde(document.getElementById("mz"));
 }
 // A slow horde shuffling across the bottom of the title screen.
