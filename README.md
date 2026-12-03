@@ -1,10 +1,10 @@
 # Cyber Zombie Attack
 
-A browser study game for **CompTIA Network+ (N10-009)**, **CompTIA Security+ (SY0-701)**, **CompTIA A+**, which is split into its two exams, **A+ Core 1 (220-1201)** and **A+ Core 2 (220-1202)**, **ISC2 CISSP**, and seven **Microsoft Office Specialist (Microsoft 365 Apps)** exams: Word, Word Expert, Excel, Excel Expert, PowerPoint, Outlook and Access Expert. The Office exams come with a practice window, a simulated Office app with a task pane, like the real hands-on exams. You answer exam questions to keep a zombie horde off your outpost. It is a single HTML file with no build step and no dependencies apart from Google Fonts.
+A browser study game for **CompTIA Network+ (N10-009)**, **CompTIA Security+ (SY0-701)**, **CompTIA A+**, which is split into its two exams, **A+ Core 1 (220-1201)** and **A+ Core 2 (220-1202)**, **ISC2 CISSP**, and seven **Microsoft Office Specialist (Microsoft 365 Apps)** exams: Word, Word Expert, Excel, Excel Expert, PowerPoint, Outlook and Access Expert. Their mock exams are hands-on, like the real ones: a practice window that simulates the Office app, with a task pane. You answer exam questions to keep a zombie horde off your outpost. It is a single HTML file with no build step and no dependencies apart from Google Fonts.
 
 ## Main menu, settings and high scores
 
-- **Main menu:** the title screen where you pick the exam to study. Each exam card shows your accuracy, questions seen, review queue and best mock score (best practice-window exam score for the Office exams). The Office exams are grouped under their own Microsoft Office Specialist heading. Use **Menu** in the tabs, or the logo, to switch exams.
+- **Main menu:** the title screen where you pick the exam to study. Each exam card shows your accuracy, questions seen, review queue and best mock score. The Office exams are grouped under their own Microsoft Office Specialist heading. Use **Menu** in the tabs, or the logo, to switch exams.
 - **Exam home page:** the Exam domains card shows your overall accuracy, how much of the question bank you've covered, how many questions you've ever missed, and your mock exam count and best score. Under each domain's bar are its answers (right and wrong), questions seen out of the bank, questions never missed, a link to any of its questions in review, and its weakest objective.
 - **Settings:** turn spelled-out abbreviations in answer choices on or off, and reset any one exam's progress, the outpost, or everything. Each reset asks you to confirm first.
 - **High scores:** the outpost's records (highest night, most undead in one night, total kills, level) and, for each exam, the best mock score, best quick exam, mini-game records and recent mock attempts.
@@ -85,7 +85,7 @@ Each exam's home page has a terminal-style status readout: weighted accuracy and
 
 Seven exams, each with its own progress, outpost night and upgrades:
 
-| Exam | Code | Questions | Practice projects |
+| Exam | Code | Questions | Projects |
 |---|---|---|---|
 | Word | MO-110 | 86 | 5 |
 | Word Expert | MO-111 | 66 | 4 |
@@ -95,11 +95,10 @@ Seven exams, each with its own progress, outpost night and upgrades:
 | Outlook | MO-400 | 58 | 5 |
 | Access Expert | MO-500 | 58 | 5 |
 
-- **Practice Window:** the real MOS exams are taken inside the app itself: a project file opens with a task pane underneath, and you complete each task with the ribbon. The Practice Window works the same way in a simulated Word, Excel, PowerPoint, Outlook or Access, with a working ribbon (tabs, groups, menus and dialog boxes), the File backstage view, a status bar and Ctrl+Z. Excel recalculates real formulas (SUM, IF, XLOOKUP, COUNTIFS, structured table references and more), Word has styles, sections, tables, references and mail merge, PowerPoint has slides, sections, layouts, transitions and animations, Outlook has mail, calendar, people and tasks, and Access has tables, relationships, queries, forms and reports. Every project has six tasks. Right answers can be reached more than one way, as in the real app.
-  - **Practice a project:** Check task grades the task you're on and shows ✓ or ✗; Show path gives the ribbon path if you're stuck. Each task you complete scavenges 5 scrap and 4 XP the first time in a session.
-  - **Timed exam:** every project for that exam in 50 minutes. Submit each project when you're done with it (you can't go back, like the real exam), flag tasks to revisit within a project, and get graded at the end on the 1,000-point scale with 700 to pass. The result lists every task, right or wrong, and your best score shows on the menu card.
+- **Mock Exam (the practice window):** the real MOS exams are taken inside the app itself: a project file opens with a task pane underneath, and you complete each task with the ribbon. The practice window works the same way in a simulated Word, Excel, PowerPoint, Outlook or Access, with a working ribbon (tabs, groups, menus and dialog boxes), the File backstage view, a status bar and Ctrl+Z. Excel recalculates real formulas (SUM, IF, XLOOKUP, COUNTIFS, structured table references and more), Word has styles, sections, tables, references and mail merge, PowerPoint has slides, sections, layouts, transitions and animations, Outlook has mail, calendar, people and tasks, and Access has tables, relationships, queries, forms and reports. Every project has six tasks. Right answers can be reached more than one way, as in the real app.
+  - **Mock exam:** every project for that exam in 50 minutes. Submit each project when you're done with it (you can't go back, like the real exam), flag tasks to revisit within a project, and get graded at the end on the 1,000-point scale with 700 to pass. The result lists every task, right or wrong. It counts like any mock exam: best score on the menu card and in High Scores, and a pass pays the mock reward and unlocks the exam's achievements.
+  - **Practice projects:** listed under the mock exam. Check task grades the task you're on and shows ✓ or ✗; Show path gives the ribbon path if you're stuck. Each task you complete scavenges 5 scrap and 4 XP the first time in a session.
 - **Quick Exams + Outpost Defense:** 10-question rounds from the exam's question bank, which covers every objective with at least 3 questions: where commands live, what options do, and which feature fits a job.
-- **Mock Exam:** 35 multiple-choice questions in 50 minutes, split by the domain weights, scored on the 0–1000 scale with 700 to pass. It checks that you know where every command lives; the Practice Window's timed exam is the closer match to the real thing.
 - **Ribbon Match:** 60 seconds to pick the ribbon path for a job, such as Insert › Header & Footer.
 - **Shortcut Match:** 60 seconds to pick the keyboard shortcut for a command.
 - **Review:** the review queue and study plan. Study links search YouTube for "<App> 365 <objective> tutorial" and link to the exam's page on Microsoft Learn and to Microsoft Support.

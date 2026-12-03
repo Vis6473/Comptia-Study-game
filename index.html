@@ -3207,7 +3207,7 @@ function gameCards(){
 }
 function renderChrome(view){
   document.getElementById("brandSub").textContent=EX?`${EX.full} · ${EX.code}`.toUpperCase():"CHOOSE AN EXAM";
-  const tabs=EX?[["menu","Menu"],["home","Home"],["quiz","Quick Exams"],["mock","Mock Exam"],...(EX.LAB?[["lab","Practice Window"]]:[]),...EX.games.map(k=>[k,GAMES[k].n]),["armory","Armory"],["review","Review"]]:[];
+  const tabs=EX?[["menu","Menu"],["home","Home"],["quiz","Quick Exams"],["mock","Mock Exam"],...EX.games.map(k=>[k,GAMES[k].n]),["armory","Armory"],["review","Review"]]:[];
   document.getElementById("tabs").innerHTML=tabs.map(([h,n])=>`<a href="#${h}"${h===view?' aria-current="page"':""}>${n}</a>`).join("");
 }
 
@@ -3222,7 +3222,7 @@ function viewMenu(){
       <div class="ostats" style="grid-template-columns:1fr"><div><span>Status</span><b style="font-size:16px">Arriving soon</b></div></div><span class="ogo">Questions are being written</span></div>`;
     const t=examStats(id);
     return `<button class="ocard" data-ex="${id}" style="--oc:${X.color}"><span class="ocode">${X.badge||X.code}</span><h2>${X.name}</h2><span class="osub">${X.tagline}</span>
-      <div class="ostats"><div><b>${t.acc===null?"—":t.acc+"%"}</b><span>Accuracy</span></div><div><b>${t.seen}/${t.total}</b><span>Seen</span></div><div><b>${t.review}</b><span>To review</span></div>${X.LAB?`<div><b>${S.ex[id].best.lab||"—"}</b><span>Best lab</span></div>`:`<div><b>${t.mock?t.mock.scaled:"—"}</b><span>Best mock</span></div>`}</div>
+      <div class="ostats"><div><b>${t.acc===null?"—":t.acc+"%"}</b><span>Accuracy</span></div><div><b>${t.seen}/${t.total}</b><span>Seen</span></div><div><b>${t.review}</b><span>To review</span></div><div><b>${t.mock?t.mock.scaled:"—"}</b><span>Best mock</span></div></div>
       <span class="ogo">Night ${(S.ex[id]&&S.ex[id].night)||1} · Defend with ${X.name} →</span></button>`;};
   // the title screen sits on the terminal too (the owner asked); built here so the horde canvas measures its final size
   document.body.classList.add("crt-scroll");
@@ -3630,7 +3630,9 @@ function route(){crtScroll=null;document.body.classList.remove("crt-scroll");
   document.body.classList.toggle("global-mode",name==="scores"||name==="settings");
   if(GLOBAL_VIEWS[name]){Music.mode(musicFor(name));renderChrome(name);window.scrollTo(0,0);return GLOBAL_VIEWS[name]();}
   if(!EX){location.hash="menu";return;}
-  if(!VIEWS[name]||(GAMES[name]&&!EX.games.includes(name))||(name==="lab"&&!EX.LAB))name="home";
+  if(name==="lab")name=EX.LAB?"mock":"home";
+  if(!VIEWS[name]||(GAMES[name]&&!EX.games.includes(name)))name="home";
+  if(name==="mock"&&EX.LAB){Music.mode(musicFor(name));renderChrome(name);return viewLab();}
   Music.mode(musicFor(name));
   renderChrome(name);
   VIEWS[name]();
@@ -3736,9 +3738,8 @@ function viewHome(){
     <section>
       <div class="label" style="margin-bottom:10px">Training modes</div>
       <div class="modes">
-        ${EX.LAB?`<a class="mode" href="#lab" style="--c:${EX.color}"><span class="label">Hands-on · ${EX.LAB.length} projects</span><h3>Practice Window</h3><p>Work real tasks in a simulated ${esc(LAB_APPS[LAB_PROJ[EX.LAB[0]].app].n)} with a task pane, like the live exam. Practice a project or take the timed ${LAB_MIN}-minute exam.</p><span class="best">${P.best.lab?`Best exam: ${P.best.lab} / 1000`:"Not tried yet"}</span></a>`:""}
         <a class="mode" href="#quiz" style="--c:var(--orange)"><span class="label">All domains</span><h3>Quick Exams</h3><p>Each quick exam is a night at the outpost. Correct answers resupply the wall's guns.</p><span class="best">${Q.length} questions in the bank</span></a>
-        <a class="mode" href="#mock" style="--c:var(--ink)"><span class="label">${EX.MOCK_MIN||90} min</span><h3>Mock Exam</h3><p>A timed ${mockCount()}-question exam ${EX.CAT?"that adapts like the real":(EX.PBQ?"with performance-based questions, weighted like the real":"weighted like the real")} ${EX.code}. Pass it for scrap, ammo and achievements.</p><span class="best">${P.mock?"In progress: "+fmtTime(P.mock.ends-Date.now())+" left":P.mockHistory.length?"Last score: "+P.mockHistory[P.mockHistory.length-1].scaled:"Not taken yet"}</span></a>
+        ${EX.LAB?`<a class="mode" href="#mock" style="--c:var(--ink)"><span class="label">Hands-on · ${LAB_MIN} min</span><h3>Mock Exam</h3><p>Work real tasks in a simulated ${esc(LAB_APPS[LAB_PROJ[EX.LAB[0]].app].n)} with a task pane, like the live ${EX.code}: ${Math.min(EX.LAB.length,EX.LAB_N||4)} projects against the clock, or practice one project at a time. Pass it for scrap, ammo and achievements.</p><span class="best">${P.mockHistory.length?"Last score: "+P.mockHistory[P.mockHistory.length-1].scaled:"Not taken yet"}</span></a>`:`<a class="mode" href="#mock" style="--c:var(--ink)"><span class="label">${EX.MOCK_MIN||90} min</span><h3>Mock Exam</h3><p>A timed ${mockCount()}-question exam ${EX.CAT?"that adapts like the real":(EX.PBQ?"with performance-based questions, weighted like the real":"weighted like the real")} ${EX.code}. Pass it for scrap, ammo and achievements.</p><span class="best">${P.mock?"In progress: "+fmtTime(P.mock.ends-Date.now())+" left":P.mockHistory.length?"Last score: "+P.mockHistory[P.mockHistory.length-1].scaled:"Not taken yet"}</span></a>`}
         ${gameCards()}
       </div>
     </section>
@@ -6488,7 +6489,7 @@ function labRender(){
   const scrollKeep=[...document.querySelectorAll(".lab [data-keep]")].map(e=>[e.dataset.keep,e.scrollTop,e.scrollLeft]);
   const rib=labRibbon(c),v=rib.file?null:A.view(c);
   $app.innerHTML=`<div class="labx"><div class="lab lab-${L.app}">
-    <div class="lab-title"><span class="lab-app">${A.n}</span><span class="lab-file">${esc(L.st.file||pr.file)}</span><span class="lab-mode">${L.mode==="exam"?"Exam mode":"Practice window"}</span></div>
+    <div class="lab-title"><span class="lab-app">${A.n}</span><span class="lab-file">${esc(L.st.file||pr.file)}</span><span class="lab-mode">${L.mode==="exam"?"Mock exam":"Practice"}</span></div>
     ${L.st.qat&&L.st.qat.length?`<div class="lab-qat">Quick Access: ${L.st.qat.map(esc).join(" · ")}</div>`:""}
     <div class="lab-tabs" role="tablist">${rib.tabBar}</div>
     ${rib.file?"":rib.body}
@@ -6537,7 +6538,7 @@ function labBind(c){
   on("labFlag",()=>{const k=L.pi+":"+L.ti;L.flag[k]=!L.flag[k];labRender();});
   on("labDone",()=>{const k=L.pi+":"+L.ti;L.done[k]=!L.done[k];labRender();});
   on("labSubmit",()=>{const more=L.pi+1<L.projs.length;labAsk(more?"Submit this project? You can't come back to it.":"Submit the exam? It's graded straight away.",more?"Submit project":"Submit exam",()=>{labGrade();if(L.pi+1<L.projs.length)labOpenProject(L.pi+1);else labResults();});});
-  on("labExit",()=>{const go=()=>{location.hash="lab";if(location.hash==="#lab")route();};if(L.mode==="exam")labAsk("Quit the exam? Nothing is graded or saved.","Quit exam",go);else go();});
+  on("labExit",()=>{const go=()=>{location.hash="mock";if(location.hash==="#mock")route();};if(L.mode==="exam")labAsk("Quit the exam? Nothing is graded or saved.","Quit exam",go);else go();});
 }
 function labCheckTask(){
   const L=LAB,id=L.projs[L.pi],pr=LAB_PROJ[id],t=pr.tasks[L.ti];let ok=false;
@@ -6580,27 +6581,32 @@ function labResults(timeUp){
   const score=Math.round(1000*right/Math.max(1,tot)),pass=score>=LAB_PASS,best=score>(P.best.lab||0);
   if(best)P.best.lab=score;
   if(right)scavenge("lab",right,L.haul);
-  (P.labHist=P.labHist||[]).push({t:Date.now(),s:score,n:tot});if(P.labHist.length>30)P.labHist.shift();save();
+  (P.labHist=P.labHist||[]).push({t:Date.now(),s:score,n:tot});if(P.labHist.length>30)P.labHist.shift();
+  // The timed exam is the Office exams' mock exam: it records like one and pays the mock pass reward and achievements.
+  const date=new Date().toLocaleDateString(),newBest=!P.best.mock||score>P.best.mock.scaled;
+  P.mockHistory.push({date,scaled:score,correct:right,n:tot,pass});if(P.mockHistory.length>20)P.mockHistory.shift();
+  if(newBest)P.best.mock={scaled:score,correct:right,n:tot,pass,date};
+  const R=mockRewards(pass,right/Math.max(1,tot));save();renderHud();
   const rows=L.projs.map((id,k)=>{const pr=LAB_PROJ[id];return `<div class="panel" style="margin-top:12px"><b>Project ${k+1}: ${esc(pr.title)}</b><ol class="labres">${pr.tasks.map((t,j)=>{const ok=(L.res[k]||[])[j]===true;
     return `<li class="${ok?"ok":"bad"}"><span>${ok?"✓":"✗"}</span> ${esc(t.t)}${ok?"":`<br><small>Path: ${esc(t.h)} · Objective ${esc(t.o)}</small>`}</li>`;}).join("")}</ol></div>`;}).join("");
   const haul=L.haul;cleanup&&cleanup();cleanup=null;
   document.body.classList.remove("focus-mode","lab-mode");
-  $app.innerHTML=`<section class="stack"><div class="panel result stack"><span class="label">${timeUp?"Time's up · ":""}Practice exam results</span>
+  $app.innerHTML=`<section class="stack"><div class="panel result stack"><span class="label">${timeUp?"Time's up · ":""}Mock exam results</span>
     <div class="big">${score}<span class="muted" style="font-size:32px"> / 1000</span></div>
-    <p style="margin:0"><b class="${pass?"verdict-ok":"verdict-bad"}">${pass?"Pass":"Not yet"}</b> · ${right} of ${tot} tasks right · passing score ${LAB_PASS}. ${best?"New personal best.":""}</p>
-    ${haulLine(haul)}<p class="muted small" style="margin:0">Estimated score: Microsoft scores the real exam on a 1,000-point scale with 700 to pass and weights tasks in ways it doesn't publish, so this counts every task the same.</p>
-    <div class="row" style="justify-content:center"><a class="btn primary" href="#lab">Back to the practice window</a><a class="btn" href="#home">Home</a></div></div>${rows}</section>`;
+    <p style="margin:0"><b class="${pass?"verdict-ok":"verdict-bad"}">${pass?"Pass":"Not yet"}</b> · ${right} of ${tot} tasks right · passing score ${LAB_PASS}. ${newBest&&score?"New personal best.":""}</p>
+    ${haulLine(haul)}${R?`<p style="margin:0"><b class="verdict-ok">Pass reward:</b> +${R.scrap} scrap and +${R.ammo} ammo stockpiled for your next night.${R.ach.length?" Achievement"+(R.ach.length>1?"s":"")+" unlocked: "+R.ach.map(a=>esc(a.n)).join(", ")+".":""}</p>`:""}<p class="muted small" style="margin:0">Estimated score: Microsoft scores the real exam on a 1,000-point scale with 700 to pass and weights tasks in ways it doesn't publish, so this counts every task the same.</p>
+    <div class="row" style="justify-content:center"><a class="btn primary" href="#mock">Back to the mock exam</a><a class="btn" href="#home">Home</a></div></div>${rows}</section>`;
 }
 function viewLab(){
   const ids=EX.LAB||[],app=LAB_APPS[LAB_PROJ[ids[0]].app];
-  const hist=(P.labHist||[]).slice(-5).reverse();
+  const hist=P.mockHistory.slice(-5).reverse(),n=Math.min(ids.length,EX.LAB_N||4);
   const card=(id,k)=>{const pr=LAB_PROJ[id],b=P.labs[id]||0;return `<button class="mode lab-card" data-p="${k}" style="--c:${EX.color}"><span class="label">${LAB_APPS[pr.app].n} · ${pr.tasks.length} tasks</span><h3>${esc(pr.title)}</h3><p>${esc(pr.intro||"")}</p><span class="best">${b?`Best ${b}/${pr.tasks.length}`:"Not tried yet"}</span></button>`;};
   $app.innerHTML=`<section class="stack">
-    <div class="panel stack"><span class="label">${esc(EX.code)} · hands-on practice</span><h2 style="margin:0">Practice window</h2>
-      <p style="margin:0;max-width:70ch">The real ${esc(EX.name)} exam is done inside the app: a project file opens with a task pane underneath, and you complete each task with the ribbon. This window works the same way in a simulated ${app.n}. Practice a project to check tasks one at a time (with the ribbon path if you're stuck), or take a timed exam: ${Math.min(ids.length,EX.LAB_N||4)} projects in ${LAB_MIN} minutes, graded at the end on a 1,000-point scale (${LAB_PASS} to pass).</p>
-      <div class="row"><button class="btn primary" id="labExam">Start timed exam</button>${P.best.lab?`<span class="muted">Best exam score: <b>${P.best.lab}</b> / 1000</span>`:""}</div>
-      ${hist.length?`<p class="muted small" style="margin:0">Recent: ${hist.map(h=>`${h.s}`).join(" · ")}</p>`:""}
-      <p class="muted small" style="margin:0">Each task you complete scavenges ${SCAV.lab.scrap} scrap and ${SCAV.lab.xp} XP the first time in a session. Ctrl+Z undoes, and right answers can be reached more than one way, as in the real app.</p></div>
+    <div class="panel stack"><span class="label">${esc(EX.code)} · hands-on mock exam</span><h2 style="margin:0">Mock exam</h2>
+      <p style="margin:0;max-width:70ch">The real ${esc(EX.name)} exam is done inside the app: a project file opens with a task pane underneath, and you complete each task with the ribbon. This mock works the same way in a simulated ${app.n}: ${n} projects in ${LAB_MIN} minutes. Submit each project when you're done with it (you can't go back, like the real exam) and flag tasks to revisit. It's graded at the end on a 1,000-point scale with ${LAB_PASS} to pass, and a pass pays scrap, ammo and achievements.</p>
+      <div class="row"><button class="btn primary" id="labExam">Start mock exam</button>${P.best.mock?`<span class="muted">Best score: <b>${P.best.mock.scaled}</b> / 1000</span>`:""}</div>
+      ${hist.length?`<p class="muted small" style="margin:0">Recent: ${hist.map(h=>`${h.scaled}${h.pass?" ✓":""}`).join(" · ")}</p>`:""}
+      <p class="muted small" style="margin:0">Below are the practice projects: work one at a time, check each task as you go, and use Show path if you're stuck. Each task you complete scavenges ${SCAV.lab.scrap} scrap and ${SCAV.lab.xp} XP the first time in a session. Ctrl+Z undoes, and right answers can be reached more than one way, as in the real app.</p></div>
     <div class="label">Practice projects</div><div class="modes">${ids.map(card).join("")}</div></section>`;
   $app.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{labStart("practice",ids.slice());LAB.pi=0;labOpenProject(+b.dataset.p);});
   document.getElementById("labExam").onclick=()=>labStart("exam",shuffle(ids).slice(0,Math.min(ids.length,EX.LAB_N||4)));
@@ -10808,10 +10814,9 @@ const GAMES={
   keys:{n:"Shortcut Match",lbl:"60 seconds",d:"Pick the keyboard shortcut for each job in the app. A wrong answer costs 3 seconds.",c:"var(--orange)",rec:p=>p.best.keys,fmt:v=>`Best: ${v}`},
   wintool:{n:"Tool Match",lbl:"60 seconds",d:"Pick the Windows tool or settings page for each job. A wrong answer costs 3 seconds.",c:"var(--orange)",rec:p=>p.best.wintool,fmt:v=>`Best: ${v}`}
 };
-// Microsoft Office Specialist exams share these: a 35-question, 50-minute mock on the 1,000-point scale with 700 to pass.
-// The real exams are hands-on projects, so the practice window (#lab) is where the exam itself is practiced.
-const MOS_MOCK={MOCK_N:35,MOCK_MIN:50,SCALE:[0,1000],PASS:700,
-  mockNote:"The real exam is hands-on: you complete tasks inside the app across several projects in 50 minutes. Practice that in the Practice Window's timed exam. This mock checks that you know where every command lives and what each option does."};
+// Microsoft Office Specialist exams share these. Their mock exam is the practice window's timed hands-on exam
+// (#mock opens viewLab), scored on the 1,000-point scale with 700 to pass, like the real exams.
+const MOS_MOCK={SCALE:[0,1000],PASS:700};
 // Outpost defaults for the Office exams until the owner picks their own zombies and weapons: Network+'s horde and armory,
 // with a standard mortar pit in place of Network+'s own tank bunker.
 const MOS_WPN=NET_WPN.map(w=>w.k==="mortar"?Object.assign({},w,{n:"Mortar pit",d:"Lobs shells into the densest pack, knocking hostiles back.",max:3,tank:false}):w);
