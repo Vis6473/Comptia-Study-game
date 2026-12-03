@@ -6661,7 +6661,7 @@ function labStart(mode,projs){
     if(e.key==="Escape"){if(LAB.dlg){LAB.dlg=null;labRender();}else if(LAB.menu){LAB.menu=null;labRender();}return;}
     const A=LAB_APPS[LAB.app];if(A.key&&!LAB.dlg&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))A.key(labCtx(),e);};
   document.addEventListener("keydown",key);
-  cleanup=()=>{clearInterval(tick);if(LAB)labClearApp(LAB);document.removeEventListener("keydown",key);document.body.classList.remove("lab-mode");LAB=null;};
+  cleanup=()=>{clearInterval(tick);if(LAB)labClearApp(LAB);document.removeEventListener("keydown",key);document.body.classList.remove("lab-mode");LAB=null;if(mode==="exam")exitFullscreen();}; // the mock exam runs full screen, like the other mock exams
   labOpenProject(0);
 }
 function labResults(timeUp){
@@ -6698,7 +6698,7 @@ function viewLab(){
       <p class="muted small" style="margin:0">Below are the practice projects: work one at a time, check each task as you go, and use Show path if you're stuck. Each task you complete scavenges ${SCAV.lab.scrap} scrap and ${SCAV.lab.xp} XP the first time in a session. Ctrl+Z undoes, and right answers can be reached more than one way, as in the real app.</p></div>
     <div class="label">Practice projects</div><div class="modes">${ids.map(card).join("")}</div></section>`;
   $app.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{labStart("practice",ids.slice());LAB.pi=0;labOpenProject(+b.dataset.p);});
-  document.getElementById("labExam").onclick=()=>labStart("exam",shuffle(ids).slice(0,Math.min(ids.length,EX.LAB_N||4)));
+  document.getElementById("labExam").onclick=()=>{enterFullscreen();labStart("exam",shuffle(ids).slice(0,Math.min(ids.length,EX.LAB_N||4)));}
 }
 
 /* Word simulator. A document is a list of blocks: paragraphs (k:"p"), tables ("tbl"), objects ("img": pictures,
