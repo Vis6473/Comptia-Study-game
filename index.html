@@ -793,6 +793,11 @@ ol.labres small{flex-basis:100%;padding-left:24px;color:var(--muted)}
 @media (max-width:520px){.mcat{flex-direction:column;align-items:flex-start;gap:8px}.mcat b{font-size:26px}}
 .mcatpg .ogroup{margin-top:4px}
 .mfoot .tpbtn{cursor:pointer}
+.mfoot .mmute{display:inline-flex;align-items:center;justify-content:center;min-width:48px}
+.mfoot .mmute svg{display:block}
+.mfoot .mmute .mx{stroke:var(--tp-mag,#FF2E88)}
+.mfoot .mmute.off{color:var(--tp-ink)}
+@media (max-width:520px){.mfoot{gap:8px}.mfoot .tpbtn{padding:9px 10px;letter-spacing:.05em}.mfoot .mmute{min-width:40px}}
 .ocards.one{grid-template-columns:minmax(0,560px);justify-content:center}
 .mcatpg .czt{font-size:clamp(28px,6vw,56px)} .mcatpg .mhead{margin-top:4px} .mcatpg .tag{display:none} /* a category page keeps the title small so its exam cards show */
 .mfoot{justify-content:center}
@@ -3324,6 +3329,10 @@ const MENU_CATS={
     d:"Security leadership across eight domains. The mock exam follows the real exam's adaptive rules: 100 to 150 questions with no going back."},
   microsoft:{n:"Microsoft",c:"#FFB020",label:"Microsoft Office Specialist · Microsoft 365 Apps",ids:()=>EXAM_IDS.filter(id=>EXAMS[id].group==="mos"),
     d:"Hands-on exams: each has a practice window that works like the app, plus quick exams on where every command lives."}};
+// Menu mute button: a music note, with an X over it while music and sound effects are both off.
+const isMuted=()=>S.settings.music===false&&S.settings.sfx===false;
+function muteBtn(){const m=isMuted(),lab=m?"Unmute music and sounds":"Mute music and sounds";
+  return `<button type="button" class="tpbtn mmute${m?" off":""}" id="mMute" aria-pressed="${m}" aria-label="${lab}" title="${lab}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/>${m?`<path class="mx" d="M3 3l18 18M21 3L3 21" fill="none" stroke-width="2.2" stroke-linecap="round"/>`:""}</svg></button>`;}
 function viewMenu(cat){
   const C=MENU_CATS[cat];
   const card=id=>{const X=EXAMS[id];
@@ -3343,11 +3352,11 @@ function viewMenu(cat){
     <div class="ocards${C.ids().length===1?" one":""}">${C.ids().map(card).join("")}</div>`
     :`<div class="mcats" role="list">${Object.entries(MENU_CATS).map(([k,c])=>{const ids=c.ids();
       return `<a class="mcat" role="listitem" href="#${k}" style="--oc:${c.c}"><span class="mci"><b>${esc(c.n)}</b><small>${ids.map(id=>esc(EXAMS[id].name)).join(" · ")}</small></span><span class="mgo">${ids.length} exam${ids.length>1?"s":""} →</span></a>`;}).join("")}</div>`}
-    <div class="mrow mfoot">${C?`<a class="tpbtn" href="#menu">← Back</a>`:""}<a class="tpbtn" href="#scores">High scores</a><a class="tpbtn" href="#settings">Settings</a><button type="button" class="tpbtn" id="mMute" aria-pressed="${S.settings.music===false}">${S.settings.music===false?"Unmute music":"Mute music"}</button></div>
+    <div class="mrow mfoot">${C?`<a class="tpbtn" href="#menu">← Back</a>`:""}<a class="tpbtn" href="#scores">High scores</a><a class="tpbtn" href="#settings">Settings</a>${muteBtn()}</div>
   </div></section></div><div class="crt-base"><span class="crt-grille"></span><span class="crt-power" aria-hidden="true"></span></div></div>`;
   $app.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{setExam(b.dataset.ex);save();location.hash="home";});
-  // mute button beside Settings (the owner asked): the same switch as Settings › Music
-  const mm=document.getElementById("mMute");mm.onclick=()=>{S.settings.music=S.settings.music===false;save();Music.refresh();const off=S.settings.music===false;mm.textContent=off?"Unmute music":"Mute music";mm.setAttribute("aria-pressed",off);};
+  // mute button beside Settings (the owner asked): mutes music and sound effects together (Settings › Music and Sound effects)
+  document.getElementById("mMute").onclick=function onMute(){const on=isMuted();S.settings.music=on;S.settings.sfx=on;save();Music.refresh();this.outerHTML=muteBtn();const b=document.getElementById("mMute");b.onclick=onMute;b.focus();};
   cleanup=menuHorde(document.getElementById("mz"));
 }
 // A slow horde shuffling across the bottom of the title screen.
