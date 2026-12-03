@@ -793,11 +793,15 @@ ol.labres small{flex-basis:100%;padding-left:24px;color:var(--muted)}
 @media (max-width:520px){.mcat{flex-direction:column;align-items:flex-start;gap:8px}.mcat b{font-size:26px}}
 .mcatpg .ogroup{margin-top:4px}
 .mfoot .tpbtn{cursor:pointer}
+.mfoot .mmutes{display:flex;gap:10px}
 .mfoot .mmute{display:inline-flex;align-items:center;justify-content:center;min-width:48px}
 .mfoot .mmute svg{display:block}
 .mfoot .mmute .mx{stroke:var(--tp-mag,#FF2E88)}
 .mfoot .mmute.off{color:var(--tp-ink)}
-@media (max-width:520px){.mfoot{gap:8px}.mfoot .tpbtn{padding:9px 10px;letter-spacing:.05em}.mfoot .mmute{min-width:40px}}
+.mfoot .mbr{display:none}
+@media (max-width:520px){.mfoot{gap:8px}.mfoot .tpbtn{padding:9px 7px;letter-spacing:.04em}.mfoot .mmutes{gap:8px}.mfoot .mmute{min-width:36px}}
+/* phones (the owner asked): Back shares the top row with the mute buttons; High Scores and Settings go below */
+@media (max-width:580px){.mfoot.has-back .mbk{order:0}.mfoot.has-back .mmutes{order:1}.mfoot.has-back .mbr{display:block;order:2;flex-basis:100%;height:0}.mfoot.has-back>a:not(.mbk){order:3}}
 .ocards.one{grid-template-columns:minmax(0,560px);justify-content:center}
 .mcatpg .czt{font-size:clamp(28px,6vw,56px)} .mcatpg .mhead{margin-top:4px} .mcatpg .tag{display:none} /* a category page keeps the title small so its exam cards show */
 .mfoot{justify-content:center}
@@ -3329,10 +3333,13 @@ const MENU_CATS={
     d:"Security leadership across eight domains. The mock exam follows the real exam's adaptive rules: 100 to 150 questions with no going back."},
   microsoft:{n:"Microsoft",c:"#FFB020",label:"Microsoft Office Specialist · Microsoft 365 Apps",ids:()=>EXAM_IDS.filter(id=>EXAMS[id].group==="mos"),
     d:"Hands-on exams: each has a practice window that works like the app, plus quick exams on where every command lives."}};
-// Menu mute button: a music note, with an X over it while music and sound effects are both off.
-const isMuted=()=>S.settings.music===false&&S.settings.sfx===false;
-function muteBtn(){const m=isMuted(),lab=m?"Unmute music and sounds":"Mute music and sounds";
-  return `<button type="button" class="tpbtn mmute${m?" off":""}" id="mMute" aria-pressed="${m}" aria-label="${lab}" title="${lab}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/>${m?`<path class="mx" d="M3 3l18 18M21 3L3 21" fill="none" stroke-width="2.2" stroke-linecap="round"/>`:""}</svg></button>`;}
+// Menu mute buttons (the owner asked): a music note for music and a speaker for sound effects, each with a magenta X over it while off.
+const MUTE_ICON={
+  music:{set:"music",n:"music",on:`<path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/>`},
+  sfx:{set:"sfx",n:"sound effects",on:`<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>`,
+    waves:`<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`}};
+function muteBtn(k){const I=MUTE_ICON[k],m=S.settings[I.set]===false,lab=(m?"Turn on ":"Mute ")+I.n;
+  return `<button type="button" class="tpbtn mmute${m?" off":""}" id="${k==="music"?"mMute":"mSfx"}" data-mute="${k}" aria-pressed="${m}" aria-label="${lab}" title="${lab}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">${I.on}${!m&&I.waves?I.waves:""}${m?`<path class="mx" d="M3 3l18 18M21 3L3 21" fill="none" stroke-width="2.2" stroke-linecap="round"/>`:""}</svg></button>`;}
 function viewMenu(cat){
   const C=MENU_CATS[cat];
   const card=id=>{const X=EXAMS[id];
@@ -3352,11 +3359,12 @@ function viewMenu(cat){
     <div class="ocards${C.ids().length===1?" one":""}">${C.ids().map(card).join("")}</div>`
     :`<div class="mcats" role="list">${Object.entries(MENU_CATS).map(([k,c])=>{const ids=c.ids();
       return `<a class="mcat" role="listitem" href="#${k}" style="--oc:${c.c}"><span class="mci"><b>${esc(c.n)}</b><small>${ids.map(id=>esc(EXAMS[id].name)).join(" · ")}</small></span><span class="mgo">${ids.length} exam${ids.length>1?"s":""} →</span></a>`;}).join("")}</div>`}
-    <div class="mrow mfoot">${C?`<a class="tpbtn" href="#menu">← Back</a>`:""}<a class="tpbtn" href="#scores">High scores</a><a class="tpbtn" href="#settings">Settings</a>${muteBtn()}</div>
+    <div class="mrow mfoot${C?" has-back":""}">${C?`<a class="tpbtn mbk" href="#menu">← Back</a><i class="mbr" aria-hidden="true"></i>`:""}<a class="tpbtn" href="#scores">High scores</a><a class="tpbtn" href="#settings">Settings</a><span class="mmutes">${muteBtn("music")}${muteBtn("sfx")}</span></div>
   </div></section></div><div class="crt-base"><span class="crt-grille"></span><span class="crt-power" aria-hidden="true"></span></div></div>`;
   $app.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{setExam(b.dataset.ex);save();location.hash="home";});
-  // mute button beside Settings (the owner asked): mutes music and sound effects together (Settings › Music and Sound effects)
-  document.getElementById("mMute").onclick=function onMute(){const on=isMuted();S.settings.music=on;S.settings.sfx=on;save();Music.refresh();this.outerHTML=muteBtn();const b=document.getElementById("mMute");b.onclick=onMute;b.focus();};
+  // mute buttons beside Settings (the owner asked): the music note is Settings › Music, the speaker Settings › Sound effects
+  const onMute=function(){const k=this.dataset.mute,I=MUTE_ICON[k];S.settings[I.set]=S.settings[I.set]===false;save();Music.refresh();this.outerHTML=muteBtn(k);const b=document.querySelector(`.mfoot [data-mute="${k}"]`);b.onclick=onMute;b.focus();};
+  document.querySelectorAll(".mfoot [data-mute]").forEach(b=>b.onclick=onMute);
   cleanup=menuHorde(document.getElementById("mz"));
 }
 // A slow horde shuffling across the bottom of the title screen.
