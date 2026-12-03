@@ -744,6 +744,8 @@ body.lab-mode #app{padding:0!important;margin:0}
 .lab-dlg .dmul label{display:flex;gap:5px;align-items:center}
 .lab-dlg .dmul input{width:auto}
 .lab-dlg .dn{margin:0;color:var(--lmut);font-size:12px}
+.lab-askbg{position:fixed;z-index:60;align-items:center}
+.lab-ask p{margin:0;line-height:1.45}
 .lab-dlg .dbtn{display:flex;justify-content:flex-end;gap:8px;padding:10px 14px;border-top:1px solid #edebe9;flex-wrap:wrap}
 .labx .lbtn{background:#fff;border:1px solid #8a8886;border-radius:3px;padding:5px 14px;cursor:pointer;color:var(--link);font:inherit;min-height:30px}
 .labx .lbtn:hover{background:#f3f2f1}
@@ -6396,12 +6398,19 @@ function labOpts(c,o){return (typeof o==="function"?o(c):o).map(x=>typeof x==="s
 function labFields(c,f){return (typeof f==="function"?f(c):f).map(x=>Object.assign({},x,{v:typeof x.v==="function"?x.v(c):x.v}));}
 function labSnap(){const L=LAB;L.undo.push(JSON.stringify(L.st));if(L.undo.length>40)L.undo.shift();}
 function labUndo(){const L=LAB;if(!L.undo.length){L.msg="Nothing to undo.";return labRender();}L.st=JSON.parse(L.undo.pop());L.msg="Undone.";labRender();}
+// Confirmations stay inside the page: sandboxed previews block window.confirm, which then answers "no" without asking.
+// labAsk shows an OK/Cancel box over the whole practice window. Inside a command, labConfirm(msg) stops the
+// command and asks; OK reruns the same command, and this time labConfirm returns true.
+function labAsk(msg,yes,onYes){LAB.ask={msg,yes:yes||"OK",onYes};labRender();const b=document.querySelector('.lab-ask [data-ask="ok"]');if(b)b.focus();}
+function labConfirm(msg){const L=LAB;if(L.okd===msg){L.okd=null;return true;}throw Object.assign(new Error(msg),{ask:msg});}
+function labAskHTML(){const a=LAB.ask;if(!a)return "";return `<div class="lab-dlgbg lab-askbg"><div class="lab-dlg lab-ask" role="alertdialog" aria-modal="true" aria-labelledby="labAskMsg"><div class="dt">${esc(LAB_APPS[LAB.app].n)}</div><div class="db"><p id="labAskMsg">${esc(a.msg)}</p></div><div class="dbtn"><button type="button" class="lbtn pri" data-ask="ok">${esc(a.yes)}</button><button type="button" class="lbtn" data-ask="x">Cancel</button></div></div></div>`;}
 function labExec(cmd,v){
   const L=LAB,c=labCtx(),e=cmd.need&&cmd.need(c);L.menu=null;
   if(e){L.msg=e;return labRender();}
   labSnap();L.msg="";
   try{cmd.run(c,v);if(L.st.rec&&cmd.l)(L.st.rec.steps=L.st.rec.steps||[]).push(cmd.l+(v!==undefined&&typeof v!=="object"?": "+v:""));}
-  catch(err){L.undo.pop();L.msg="That didn't work here: "+err.message;}
+  catch(err){if(err.ask){L.st=JSON.parse(L.undo.pop());return labAsk(err.ask,"OK",()=>{L.okd=err.ask;labExec(cmd,v);});}
+    L.undo.pop();L.msg="That didn't work here: "+err.message;}
   labRender();
 }
 function labOpenDlg(d){LAB.menu=null;LAB.dlg=d;labRender();const f=document.querySelector(".lab-dlg input:not([type=checkbox]),.lab-dlg select,.lab-dlg textarea");if(f)f.focus();}
@@ -6487,12 +6496,13 @@ function labRender(){
     ${rib.file?rib.body:`<div class="lab-body">${v.left?`<aside class="lab-left" data-keep="left">${v.left}</aside>`:""}<div class="lab-main" data-keep="main">${v.main}</div>${v.right?`<aside class="lab-right" data-keep="right">${v.right}</aside>`:""}</div>`}
     <div class="lab-status">${rib.file?"":(v.status||"")}${L.st.rec?` <span class="rec">● Recording macro ${esc(L.st.rec.name)}</span>`:""}</div>
     ${labMenuHTML(c)}${labDlgHTML(c)}
-  </div>${labTaskPane()}</div>`;
+  </div>${labTaskPane()}${labAskHTML()}</div>`;
   scrollKeep.forEach(([k,t,l])=>{const e=document.querySelector(`.lab [data-keep="${k}"]`);if(e){e.scrollTop=t;e.scrollLeft=l;}});
   labBind(c);
   if(!rib.file&&A.bind)A.bind(c,document.querySelector(".lab-main"),document.querySelector(".lab-left"));
 }
 function labBind(c){
+  document.querySelectorAll(".lab-ask [data-ask]").forEach(b=>b.onclick=()=>{const a=LAB.ask;LAB.ask=null;if(b.dataset.ask==="ok")a.onYes();else labRender();});
   const L=LAB,root=document.querySelector(".lab");
   root.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{L.tab=b.dataset.tab;L.menu=null;labRender();});
   root.querySelectorAll("[data-bs]").forEach(b=>b.onclick=()=>{L.bs=b.dataset.bs;labRender();});
@@ -6522,12 +6532,12 @@ function labBind(c){
   on("labCheck",()=>labCheckTask());
   on("labHint",()=>{L.hint=L.hint===L.ti?null:L.ti;labRender();});
   on("labUndoB",labUndo);
-  on("labReset",()=>{if(!confirm("Reset this project? Your changes to it are lost."))return;labOpenProject(L.pi,true);});
+  on("labReset",()=>labAsk("Reset this project? Your changes to it are lost.","Reset project",()=>labOpenProject(L.pi,true)));
   on("labNext",()=>labOpenProject((L.pi+1)%L.projs.length));
   on("labFlag",()=>{const k=L.pi+":"+L.ti;L.flag[k]=!L.flag[k];labRender();});
   on("labDone",()=>{const k=L.pi+":"+L.ti;L.done[k]=!L.done[k];labRender();});
-  on("labSubmit",()=>{if(!confirm(L.pi+1<L.projs.length?"Submit this project? You can't come back to it.":"Submit the exam? It's graded straight away."))return;labGrade();if(L.pi+1<L.projs.length)labOpenProject(L.pi+1);else labResults();});
-  on("labExit",()=>{if(L.mode==="exam"&&!confirm("Quit the exam? Nothing is graded or saved."))return;location.hash="lab";if(location.hash==="#lab")route();});
+  on("labSubmit",()=>{const more=L.pi+1<L.projs.length;labAsk(more?"Submit this project? You can't come back to it.":"Submit the exam? It's graded straight away.",more?"Submit project":"Submit exam",()=>{labGrade();if(L.pi+1<L.projs.length)labOpenProject(L.pi+1);else labResults();});});
+  on("labExit",()=>{const go=()=>{location.hash="lab";if(location.hash==="#lab")route();};if(L.mode==="exam")labAsk("Quit the exam? Nothing is graded or saved.","Quit exam",go);else go();});
 }
 function labCheckTask(){
   const L=LAB,id=L.projs[L.pi],pr=LAB_PROJ[id],t=pr.tasks[L.ti];let ok=false;
@@ -6557,6 +6567,7 @@ function labStart(mode,projs){
     if(el)el.textContent=labClock(left);if(left<=0){labGrade();labResults(true);}},1000);
   const key=e=>{if(!LAB||!LAB.st)return;
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();labUndo();return;}
+    if(LAB.ask){if(e.key==="Escape"){LAB.ask=null;labRender();}return;}
     if(e.key==="Escape"){if(LAB.dlg){LAB.dlg=null;labRender();}else if(LAB.menu){LAB.menu=null;labRender();}return;}
     const A=LAB_APPS[LAB.app];if(A.key&&!LAB.dlg&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))A.key(labCtx(),e);};
   document.addEventListener("keydown",key);
@@ -7768,7 +7779,7 @@ LAB_APPS.excel={n:"Excel",
       {l:"Wrap Text",i:"↵",k:"tog",need:ns,v:c=>!!(xSh(c).f[c.sel.a]||{}).wrap,run:c=>{const on=!(xSh(c).f[c.sel.a]||{}).wrap;xForSel(c,f=>f.wrap=on);}},
       {l:"Merge & Center",i:"⇔",k:"menu",need:ns,o:["Merge & Center","Merge Across","Merge Cells","Unmerge Cells"],run:(c,v)=>{const sh=xSh(c),g=xG(c);xProtectErr(c,xCells(g));
         sh.merges=sh.merges.filter(m=>{const h=xRef(m);return h.r2<g.r1||h.r1>g.r2||h.c2<g.c1||h.c1>g.c2;});if(v==="Unmerge Cells")return;if(g.r1===g.r2&&g.c1===g.c2)throw new Error("Select two or more cells to merge");
-        const lost=xCells(g).slice(1).filter(a=>sh.cells[a]!==undefined&&sh.cells[a]!=="");if(lost.length&&!confirm("Merging cells only keeps the upper-left value and discards other values."))throw new Error("Merge cancelled");lost.forEach(a=>delete sh.cells[a]);
+        const lost=xCells(g).slice(1).filter(a=>sh.cells[a]!==undefined&&sh.cells[a]!=="");if(lost.length&&!labConfirm("Merging cells only keeps the upper-left value and discards other values."))throw new Error("Merge cancelled");lost.forEach(a=>delete sh.cells[a]);
         if(v==="Merge Across"){for(let r=g.r1;r<=g.r2;r++)sh.merges.push(xRefS({r1:r,r2:r,c1:g.c1,c2:g.c2}));}else sh.merges.push(xRefS(g));if(v==="Merge & Center")xFm(sh,xA(g.c1,g.r1)).align="center";}}];
     const number=[
       {l:"Number Format",i:"123",k:"menu",need:ns,o:X_NF.filter(x=>x!=="Custom"),run:(c,v)=>xForSel(c,f=>{f.nf=v;delete f.code;})},
@@ -7958,7 +7969,7 @@ LAB_APPS.excel={n:"Excel",
         labDlgCmd("Resize Table","⤡","Resize Table",c=>[{n:"ref",l:"Select the new data range for your table",t:"text",v:"="+T.ref}],(c,v)=>{const t=xTblHereW(c),o=xRef(t.ref),n=xRef(v.ref.replace(/^=/,""));if(n.r1!==o.r1||n.c1!==o.c1)throw new Error("The headers must remain in the same row, and the resulting table range must overlap the original");t.ref=xRefS(n);xBump(c.st);})]],
       ["Tools",[{l:"Summarize with PivotTable",i:"⊞",k:"dlg",t:"Create PivotTable",f:[{n:"where",l:"Choose where",t:"sel",o:["New Worksheet","Existing Worksheet"],v:"New Worksheet"},{n:"at",l:"Location",t:"text",v:""}],run:(c,v)=>xNewPivot(c,Object.assign(v,{src:T.name}))},
         {l:"Remove Duplicates",i:"⊟",k:"dlg",t:"Remove Duplicates",f:c=>{const g=xRef(T.ref),E=xEvalCtx(c.st),cols=[];for(let k=g.c1;k<=g.c2;k++)cols.push(String(xCellVal(E,c.sel.s||0,xA(k,g.r1))));return [{n:"cols",l:"Columns",t:"multi",o:cols,v:cols}];},run:(c,v)=>xRemoveDup(c,v)},
-        {l:"Convert to Range",i:"▤→▦",k:"act",run:c=>{if(!confirm("Do you want to convert the table to a normal range?"))throw new Error("Cancelled");const sh=xSh(c),t=xTblHereW(c),g=xRef(t.ref),hdrs={};for(let k=g.c1;k<=g.c2;k++)hdrs[String(sh.cells[xA(k,g.r1)])]=k;
+        {l:"Convert to Range",i:"▤→▦",k:"act",run:c=>{if(!labConfirm("Do you want to convert the table to a normal range?"))throw new Error("Cancelled");const sh=xSh(c),t=xTblHereW(c),g=xRef(t.ref),hdrs={};for(let k=g.c1;k<=g.c2;k++)hdrs[String(sh.cells[xA(k,g.r1)])]=k;
           Object.keys(sh.cells).forEach(a=>{const r=sh.cells[a];if(typeof r==="string"&&r[0]==="=")sh.cells[a]=r.replace(new RegExp(`${t.name}?\\[(?:@|\\[#This Row\\],)?\\[?([^\\]]+)\\]?\\]`,"g"),(m,h)=>{const k=hdrs[h];return k?(/@|#This Row/.test(m)?xA(k,xP(a).r):xRefS({r1:g.r1+1,r2:g.r2-(t.total?1:0),c1:k,c2:k})):m;});});
           sh.tables=sh.tables.filter(x=>x!==t);(c.st.converted=c.st.converted||[]).push(t.name);xCells(g).forEach(a=>{const f=xFm(sh,a);f.fill=f.fill||(xP(a).r===g.r1?"Blue":undefined);if(!f.fill)delete f.fill;});xBump(c.st);}},
         {l:"Insert Slicer",i:"⧈",k:"menu",o:c=>{const g=xRef(T.ref),E=xEvalCtx(c.st),o=[];for(let k=g.c1;k<=g.c2;k++)o.push(String(xCellVal(E,c.sel.s||0,xA(k,g.r1))));return o;},run:(c,v)=>{xSh(c).slicers.push({id:labUid(),f:v,tbl:T.name,sel:[]});}}]],
@@ -8126,7 +8137,7 @@ LAB_APPS.excel={n:"Excel",
         L.menu={x:Math.min(e.clientX-R2.left,R2.width-230),y:Math.max(0,e.clientY-R2.top-260),cmd:{l:"Sheet",k:"menu",o:["Insert",{l:"Delete",v:"Delete"},{l:"Rename",dlg:{t:"Rename Sheet",f:cc=>[{n:"n",l:"Sheet name",t:"text",v:xSh(cc).n}],run:(cc,v)=>{if(cc.st.protectWb)throw new Error("The workbook structure is protected");xRenameSheet(cc.st,xSh(cc).n,v.n.trim());}}},
           {l:"Move or Copy",dlg:{t:"Move or Copy",f:cc=>[{n:"before",l:"Before sheet",t:"sel",o:[...cc.st.sheets.map(s2=>s2.n),"(move to end)"],v:"(move to end)"},{n:"copy",l:"Create a copy",t:"chk",v:false}],run:(cc,v)=>xMoveSheet(cc,v)}},{l:"Tab Color",dlg:{t:"Tab Color",f:[{n:"col",l:"Tab color",t:"sel",o:["No Color",...Object.keys(W_COLORS).filter(k=>k!=="Automatic")],v:"Red"}],run:(cc,v)=>{xSh(cc).tab=v.col==="No Color"?"":v.col;}}},"Hide",{l:"Unhide",dlg:{t:"Unhide",f:cc=>[{n:"s",l:"Unhide sheet",t:"sel",o:cc.st.sheets.filter(s2=>s2.hidden).map(s2=>s2.n).concat(cc.st.sheets.some(s2=>s2.hidden)?[]:["(no hidden sheets)"]),v:""}],run:(cc,v)=>{const s2=cc.st.sheets.find(x=>x.n===v.s);if(!s2)throw new Error("There are no hidden sheets");if(cc.st.protectWb)throw new Error("The workbook structure is protected");s2.hidden=false;}}},
             {l:"Protect Sheet",v:"Protect"},"Select All Sheets"],
-          run:(cc,v)=>{const st2=cc.st;if(v==="Insert"){const i=xAddSheet(st2,null,cc.sel.s);cc.sel={s:i,a:"A1",b:"A1"};}if(v==="Delete"){if(st2.protectWb)throw new Error("The workbook structure is protected");if(st2.sheets.filter(s2=>!s2.hidden).length<2)throw new Error("A workbook must contain at least one visible worksheet");if(Object.keys(xSh(cc).cells).length&&!confirm("This sheet may contain data. Delete it permanently?"))throw new Error("Cancelled");st2.sheets.splice(cc.sel.s,1);cc.sel={s:Math.max(0,cc.sel.s-1),a:"A1",b:"A1"};xBump(st2);}
+          run:(cc,v)=>{const st2=cc.st;if(v==="Insert"){const i=xAddSheet(st2,null,cc.sel.s);cc.sel={s:i,a:"A1",b:"A1"};}if(v==="Delete"){if(st2.protectWb)throw new Error("The workbook structure is protected");if(st2.sheets.filter(s2=>!s2.hidden).length<2)throw new Error("A workbook must contain at least one visible worksheet");if(Object.keys(xSh(cc).cells).length&&!labConfirm("This sheet may contain data. Delete it permanently?"))throw new Error("Cancelled");st2.sheets.splice(cc.sel.s,1);cc.sel={s:Math.max(0,cc.sel.s-1),a:"A1",b:"A1"};xBump(st2);}
             if(v==="Hide"){if(st2.protectWb)throw new Error("The workbook structure is protected");if(st2.sheets.filter(s2=>!s2.hidden).length<2)throw new Error("A workbook must contain at least one visible worksheet");xSh(cc).hidden=true;cc.sel={s:st2.sheets.findIndex(s2=>!s2.hidden),a:"A1",b:"A1"};}
             if(v==="Protect"){cc.L.tab="Review";cc.msg("Use Review › Protect Sheet.");}if(v==="Select All Sheets")cc.msg("All sheets are grouped. (The practice window applies changes to the active sheet.)");}}};labRender();});});
     main.querySelectorAll("[data-ch]").forEach(el=>el.addEventListener("click",e=>{e.stopPropagation();c.sel=Object.assign({},c.sel,{ch:el.dataset.ch,pv:null,pic:null});L.tab="Chart Design";labRender();}));
@@ -8754,7 +8765,7 @@ LAB_APPS.outlook={n:"Outlook",
         {l:"Delete Folder",i:"🗑📁",k:"act",run:c=>{const f=c.st.folders.find(x=>x.name===c.L.folder);if(!f||!f.parent)throw new Error("Default folders can't be deleted");c.st.mail.forEach(m=>{if(m.folder===f.name)m.folder="Deleted Items";});f.parent="Deleted Items";c.L.folder="Inbox";}},
         {l:"Move Folder",i:"📁➤",k:"menu",o:c=>oFolderNames(c.st).filter(n=>n!==c.L.folder),run:(c,v)=>{const f=c.st.folders.find(x=>x.name===c.L.folder);if(!f||!f.parent)throw new Error("Default folders can't be moved");f.parent=v;}},
         {l:"Mark All as Read",i:"✉✓",k:"act",run:c=>c.st.mail.forEach(m=>{if(m.folder===c.L.folder)m.read=true;})}]],
-      ["Clean Up",[{l:"Delete All",i:"🗑*",k:"act",run:c=>{if(!confirm("Move everything in this folder to Deleted Items?"))throw new Error("Cancelled");c.st.mail.forEach(m=>{if(m.folder===c.L.folder)m.folder=c.L.folder==="Deleted Items"?"__gone":"Deleted Items";});c.st.mail=c.st.mail.filter(m=>m.folder!=="__gone");}},{l:"Recover Deleted Items",i:"♻",k:"act",run:c=>{const r=c.st.recover||[];if(!r.length)throw new Error("There are no items to recover");c.st.mail.push(...r.map(m=>Object.assign(m,{folder:"Deleted Items"})));c.st.recover=[];c.st.recovered=true;}}]],
+      ["Clean Up",[{l:"Delete All",i:"🗑*",k:"act",run:c=>{if(!labConfirm("Move everything in this folder to Deleted Items?"))throw new Error("Cancelled");c.st.mail.forEach(m=>{if(m.folder===c.L.folder)m.folder=c.L.folder==="Deleted Items"?"__gone":"Deleted Items";});c.st.mail=c.st.mail.filter(m=>m.folder!=="__gone");}},{l:"Recover Deleted Items",i:"♻",k:"act",run:c=>{const r=c.st.recover||[];if(!r.length)throw new Error("There are no items to recover");c.st.mail.push(...r.map(m=>Object.assign(m,{folder:"Deleted Items"})));c.st.recover=[];c.st.recovered=true;}}]],
       ["Properties",[{l:"AutoArchive Settings",i:"🗄⚙",k:"dlg",t:"Folder Properties: AutoArchive",f:c=>[{n:"how",l:"This folder",t:"sel",o:["Do not archive items in this folder","Archive items in this folder using the default settings","Archive this folder using these settings"],v:"Archive items in this folder using the default settings"},{n:"months",l:"Clean out items older than (months)",t:"num",v:6},{n:"act",l:"Old items",t:"sel",o:["Move old items to the default archive folder","Permanently delete old items"],v:"Move old items to the default archive folder"}],run:(c,v)=>{const f=c.st.folders.find(x=>x.name===c.L.folder);if(f)f.archive=v;}},{l:"Folder Properties",i:"ⓘ📁",k:"act",run:c=>c.msg(`${c.L.folder}: ${c.st.mail.filter(m=>m.folder===c.L.folder).length} items.`)}]]]};
     const view={n:"View",g:[["Current View",[{l:"Change View",i:"▤",k:"menu",o:["Compact","Single","Preview"],run:(c,v)=>{c.st.settings.mailView=v;}},labDlgCmd("View Settings","⚙▤","Advanced View Settings",c=>[{n:"sort",l:"Sort items by",t:"sel",o:["Received","From","Subject","Size","Importance","Categories","Flag Status"],v:c.st.settings.sort||"Received"},{n:"dir",l:"Order",t:"sel",o:["Descending","Ascending"],v:c.st.settings.sortDir||"Descending"},{n:"group",l:"Group items by",t:"sel",o:["(none)","From","Categories","Importance","Flag Status"],v:c.st.settings.group||"(none)"},{n:"fmt",l:"Conditional Formatting: Unread messages color",t:"sel",o:Object.keys(W_COLORS),v:c.st.settings.unreadColor||"Blue"}],(c,v)=>{Object.assign(c.st.settings,{sort:v.sort,sortDir:v.dir,group:v.group,unreadColor:v.fmt});}),{l:"Reset View",i:"↺",k:"act",run:c=>{["sort","sortDir","group","mailView"].forEach(k=>delete c.st.settings[k]);}}]],
       ["Messages",[{l:"Show as Conversations",i:"💬",k:"tog",v:c=>c.st.settings.conv,run:c=>{c.st.settings.conv=!c.st.settings.conv;}},{l:"Conversation Settings",i:"💬⚙",k:"menu",o:["Show Messages from Other Folders","Show Senders Above the Subject","Always Expand Selected Conversation"],run:(c,v)=>{c.st.settings.convOpt=v;}}]],
