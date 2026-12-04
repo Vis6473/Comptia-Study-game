@@ -1859,7 +1859,7 @@ const effNight=n=>{n=capN(n);return n<=10?n:10+Math.floor((n-10)/5);};
 const WR=(L,a,b)=>a+(b-a)*Math.min(1,Math.max(0,(L-1)/2)),WRI=(L,a,b)=>Math.round(WR(L,a,b));
 const WSTAT={
   flame:L=>({dmg:WR(L,5,16),burn:WR(L,1,3.4),burnT:2,range:WR(L,40,96),fuel:5+5*Math.max(1,Math.min(3,L)),cool:WR(L,8,5)}), // fuel: 10/15/20 s of burning (set by the owner), then a cooldown
-  tesla:L=>({dmg:WR(L,3,9),targets:WRI(L,1,4),reload:WR(L,6,1.8),stun:0.5}),
+  tesla:L=>({dmg:WR(L,3,9),targets:WRI(L,1,4),reload:WR(L,6,1.8),stun:0.8,range:WR(L,192,384)}), // range in U: 50/75/100 m for the first strike; the chain can jump past it
   mortar:L=>({dmg:WR(L,3.5,10.5),radius:WR(L,30,54),reload:WR(L,8,2.5),kb:WR(L,10,28)}),
   rail:L=>({dmg:WR(L,7,21),reload:WR(L,9,3.1),charge:WR(L,1.8,1),slide:WR(L,18,46)}), // slide: how fast it moves along the wall (U px a second)
   // Field squads (WPN entry with squad:true, CISSP's Incident response team): teams dropped between 0 and 75 m build a
@@ -1873,7 +1873,7 @@ const WSTAT={
   wire:L=>{const l=Math.max(1,Math.min(4,L))-1;return {kind:["rj11","rj45","fiber","laser"][l],count:[4,6,8,8][l],slow:[0.6,0.5,0.4,0.3][l],dmg:[0.2,0.35,0.5,0.8][l],hp:[40,70,110,160][l],build:[9,7,5,4][l],speed:[26,30,34,38][l],bhp:[30,45,60,80][l],len:[0.55,0.75,0.95,1.1][l],rebuild:[25,20,15,12][l],lo:96,hi:576};},
   drone:L=>({reserve:5,count:5*Math.max(1,Math.min(3,L)),dmg:WR(L,6,14),radius:WR(L,14,22),launch:WR(L,1.2,0.5),rebuild:WR(L,4,2),speed:WR(L,220,300),range:384}),
   // Stun-only tesla (WPN entry with stunOnly:true, Security+'s EDR pulse): no damage, a much longer stun.
-  pulse:L=>({targets:WRI(L,1,4),reload:WR(L,6,1.8),stun:WR(L,1,2.4)}),
+  pulse:L=>({targets:WRI(L,1,4),reload:WR(L,6,1.8),stun:WR(L,1.4,3),range:WR(L,192,384)}),
   // Mines replace the third weapon where it's a mine (WPN entry with mine:true): laid in the field, they blow up
   // under the first zombie to step on one, then take a long time to re-lay.
   mine:L=>({dmg:WR(L,5,15),radius:WR(L,34,58),reload:WR(L,30,12),count:5+5*Math.max(1,Math.min(3,L)),trigger:9}),
@@ -1903,8 +1903,8 @@ function wDesc(k,L,w){k=wMode(w)||k;const s=WSTAT[k](Math.max(1,L)),f=n=>+n.toFi
   drone:()=>`${s.count} suicide drones launch on their own and hover 25 m out. The nearest one dives at any zombie within ${fieldM(s.range)} m of the wall and blows up on it: ${f(s.dmg)} damage across ${fieldM(s.radius)} m. Each drone takes its own target, except brutes and bosses, which several can hit. Another ${s.reserve} stay stockpiled on the launch pad, ready to replace a drone the moment it dives. A new drone is built every ${f(s.rebuild)} s.`,
   squad:()=>`An orbital ship flies slowly over the field and drops a pod for every open slot: ${s.size}-person teams land somewhere between 0 and 75 m and build a temporary bunker. A lost or extracted team is replaced on the ship's next pass. It fires at zombies up to ${fieldM(s.range)} m in front of it for ${f(s.dmg)} damage a shot, with ${s.supply} rounds of supplies and ${s.hp} health${s.heal?`, and medics heal the team ${s.heal} health a second`:""}.${s.gl?` Each team also has a grenade launcher: every ${s.gl.every} s it lobs a grenade at a zombie within ${fieldM(s.gl.range)} m for ${s.gl.dmg} damage across ${fieldM(s.gl.radius)} m.`:""} Zombies that reach a team attack it and can wipe it out. A team out of supplies is airlifted out. Up to ${s.max} teams in the field at once.`,
   tank:()=>`${s.count} tank${s.count>1?"s":""} roll out through the wall to the busiest lane and fire shells at zombies up to ${fieldM(s.range)} m away: ${f(s.dmg)} damage across ${fieldM(s.radius)} m, one every ${f(s.rate)} s. After ${s.mag} shells a tank drives back to the bunker and reloads for ${f(s.reload)} s. Each tank has ${f(s.hp)} health: zombies that reach one attack it, and a destroyed tank is rebuilt in ${f(s.rebuild)} s.`,
-  pulse:()=>`Charges up, then pulses through ${s.targets} zombie${s.targets>1?"s":""} and stuns them for ${f(s.stun)} s. Deals no damage: stunned zombies stop walking and stop hitting the wall. Recharges in ${f(s.reload)} s.`,
-  tesla:()=>`Charges up, then arcs through ${s.targets} zombie${s.targets>1?"s":""} for ${f(s.dmg)} damage each and stuns them for ${s.stun} s. Recharges in ${f(s.reload)} s.`,
+  pulse:()=>`Charges up, then pulses into a zombie up to ${fieldM(s.range)} m out and on through ${s.targets} zombie${s.targets>1?"s":""} and stuns them for ${f(s.stun)} s. Deals no damage: stunned zombies stop walking and stop hitting the wall. The chain can jump past that range. Recharges in ${f(s.reload)} s.`,
+  tesla:()=>`Charges up, then strikes a zombie up to ${fieldM(s.range)} m out and arcs through ${s.targets} zombie${s.targets>1?"s":""} for ${f(s.dmg)} damage each, stunning them for ${f(s.stun)} s. The chain can jump past that range. Recharges in ${f(s.reload)} s.`,
   mortar:()=>`Shells the densest pack: ${f(s.dmg)} damage in a ${fieldM(s.radius)} m blast that knocks zombies back. Reloads in ${f(s.reload)} s.`,
   rail:()=>`Slides slowly along the wall to the busiest lane, charges for ${f(s.charge)} s, then hits every zombie in it for ${f(s.dmg)} damage. Recharges in ${f(s.reload)} s.`};return D[k]?D[k]():"";}
 const SUPPLY=[ // ammo: straight to the guns during a night, otherwise stockpiled for the next one
@@ -2448,9 +2448,13 @@ const D=(function(){
     // Tesla tower: charges, then chains lightning through several zombies and stuns them.
     if(G.c.tesla){
       const so=wMode(WPN.find(w=>w.k==="tesla"))==="pulse",st=WSTAT[so?"pulse":"tesla"](G.c.tesla);G.tcd-=dt;
-      if(G.tcd<=0&&vis.length){
-        const o=teslaOrb();let px=o[0],py=o[1];const pool=vis.slice(),pts=[[px,py]];
+      // The first strike needs a zombie within the tower's range (50/75/100 m by level); the chain then jumps to the
+      // nearest zombie anywhere on the field (the owner asked).
+      const tR=Math.min(rangeX,line+st.range*u);
+      if(G.tcd<=0&&vis.some(e=>e.x<tR)){
+        const o=teslaOrb();let px=o[0],py=o[1];const pool=G.enemies.filter(e=>e.x<W&&tgt(e)),pts=[[px,py]];
         for(let k=0;k<st.targets&&pool.length;k++){
+          if(k===0){const i0=pool.reduce((bi,e,i)=>e.x<tR&&(bi<0||Math.hypot(e.x-px,e.y-py)<Math.hypot(pool[bi].x-px,pool[bi].y-py))?i:bi,-1);pool.unshift(pool.splice(i0,1)[0]);}else
           pool.sort((a,b)=>Math.hypot(a.x-px,a.y-py)-Math.hypot(b.x-px,b.y-py));
           const e=pool.shift();if(!so){hurt(e,st.dmg,"tesla");e.hit=0.12;}e.stun=Math.max(e.stun||0,st.stun);px=e.x;py=e.y-12*u*depth(e.y);pts.push([px,py]);
         }
