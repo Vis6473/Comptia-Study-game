@@ -240,7 +240,7 @@ Questions, explanations, the port table and OSI items spell out abbreviations th
 
 ## Study Guide tab
 
-Every exam has a **Study Guide** tab with a section for each exam objective, grouped by domain. Each section has:
+Every exam (all 12) has a **Study Guide** tab with a section for each exam objective, grouped by domain. The Office guides give the ribbon path for each command. Each section has:
 
 - **The idea:** what the objective is about, in plain words.
 - **Key terms:** each term with a short, simple meaning. On the CompTIA and ISC2 exams, hover over an abbreviation to see what it stands for.
