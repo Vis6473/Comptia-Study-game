@@ -238,7 +238,25 @@ A classic grid tower defense. It unlocks once any exam's outpost reaches night 5
 
 Questions, explanations, the port table and OSI items spell out abbreviations the first time they appear, for example "UDP (User Datagram Protocol)". When a question tests what a term means (its correct answer is an abbreviation), the answer choices stay abbreviated until you answer, so the full name does not give the answer away. A setting on the quiz screen and in Settings turns spelled-out choices off entirely.
 
-## Study guides
+## Study Guide tab
+
+Every exam has a **Study Guide** tab with a section for each exam objective, grouped by domain. Each section has:
+
+- **The idea:** what the objective is about, in plain words.
+- **Key terms:** each term with a short, simple meaning. On the CompTIA and ISC2 exams, hover over an abbreviation to see what it stands for.
+- **An example** of how it shows up at work or on the exam.
+- **Exam tips**, and sometimes a **memory aid**.
+- **Study videos:** for the CompTIA exams, Professor Messer and PowerCert Animated Videos. For CISSP, Destination Certification and Pete Zerger's exam cram. For the Office exams, app tutorials and Kevin Stratvert. All open as YouTube searches for that objective.
+
+**It adapts to you.** The guide uses your quick exams, mock exams, review and mini-games, and on the Office exams the practice window too. Each mini-game miss is filed under the objective it belongs to: Port Blitz under ports, Attack Match under indicators of malicious activity, and so on. A match game finds its objective from the question bank.
+
+- **Labels:** each section is marked **Needs work**, **Getting there**, **Strong** or **Not started**.
+- **Your focus:** the guide opens with your five weakest objectives and why each is there. Before you've practiced, it shows untouched objectives from the heaviest domains instead.
+- **Weak sections** open on their own and list what you missed there, both bank questions and mini-game items.
+
+You can search the whole guide, sort each domain by **weakest first**, practice any objective's questions, and mark a section as studied. The Review tab's study plan has a **Read the study guide** button for each weak objective.
+
+## Study guides (books)
 
 The study plans name the chapters and page numbers that cover each weak objective in these books, so you can read along in your own copy:
 
