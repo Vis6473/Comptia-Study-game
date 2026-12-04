@@ -2454,7 +2454,7 @@ const D=(function(){
           pool.sort((a,b)=>Math.hypot(a.x-px,a.y-py)-Math.hypot(b.x-px,b.y-py));
           const e=pool.shift();if(!so){hurt(e,st.dmg,"tesla");e.hit=0.12;}e.stun=Math.max(e.stun||0,st.stun);px=e.x;py=e.y-12*u*depth(e.y);pts.push([px,py]);
         }
-        G.fx.push({k:"z",pts,life:0.22,m:0.22});G.tcd=st.reload;
+        G.fx.push({k:"z",pts,life:0.22,m:0.22,snd:1});snd("zap",o[0]);G.tcd=st.reload;
       }
     }
     // Minefield (mine weapons): mines sit in the field; the first zombie over one sets it off, and it re-lays slowly.
@@ -3753,7 +3753,10 @@ const Music=(()=>{
       case "thump":sTone(t,"sine",160,60,0.18,0.08,out);sNoise(t,0.08,0.04,"lowpass",900,0.7,out);break; // mortar leaving the tube
       case "boom":sNoise(t,0.45,0.1,"lowpass",r(380,520),0.8,out);sTone(t,"sine",80,35,0.35,0.1,out);break;
       case "bigboom":sNoise(t,0.9,0.14,"lowpass",300,0.8,out);sTone(t,"sine",60,28,0.7,0.14,out);break;
-      case "zap":{const o=sTone(t,"sawtooth",r(1500,2000),r(250,400),0.16,0.035,out);o.detune.setValueAtTime(0,t);o.detune.linearRampToValueAtTime(r(-400,400),t+0.08);sNoise(t,0.12,0.03,"highpass",3000,0.7,out);break;}
+      case "zap":{ // tesla discharge: a mains buzz under a falling arc, with two bursts of crackle
+        const b=sTone(t,"square",r(100,130),r(80,95),0.26,0.045,out);b.detune.setValueAtTime(0,t);b.detune.linearRampToValueAtTime(r(-150,150),t+0.2);
+        const o=sTone(t,"sawtooth",r(2200,2600),r(260,380),0.2,0.06,out);o.detune.setValueAtTime(0,t);o.detune.linearRampToValueAtTime(r(-500,500),t+0.1);
+        sNoise(t,0.16,0.09,"bandpass",r(2200,3000),0.9,out);sNoise(t+r(0.05,0.09),0.1,0.06,"bandpass",r(1500,2200),1.2,out);break;}
       case "flame":{const f=sNoise(t,0.3,0.05,"bandpass",700,0.6,out);f.frequency.exponentialRampToValueAtTime(400,t+0.3);break;}
       case "rail":sTone(t,"square",1400,120,0.32,0.035,out);sNoise(t,0.2,0.05,"highpass",2500,0.7,out);break;
       case "jet":{const f=sNoise(t,1.6,0.04,"bandpass",500,0.8,out);f.frequency.exponentialRampToValueAtTime(1800,t+0.8);f.frequency.exponentialRampToValueAtTime(400,t+1.6);break;}
