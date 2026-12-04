@@ -1955,7 +1955,7 @@ function bindShop(root,after){root.querySelectorAll(".up").forEach(b=>b.onclick=
 
 /* ---------------- Outpost defense (bottom dock) ---------------- */
 const D=(function(){
-  let dock=null,cv,ctx,hudEl,W=0,H=0,dpr=1,raf=0,last=0,ro=null,bg=null,G=null,paused=false,shopOpen=false,nextFn=null,restartFn=null,hudT=0,saveT=0,top0=40;
+  let dock=null,cv,ctx,hudEl,W=0,H=0,dpr=1,raf=0,last=0,ro=null,bg=null,bgKey="",G=null,paused=false,shopOpen=false,nextFn=null,restartFn=null,hudT=0,saveT=0,top0=40;
   const $=id=>dock?dock.querySelector("#"+id):null;
   const rnd=(a,b)=>a+Math.random()*(b-a);
   const U=()=>Math.max(0.8,H/300);
@@ -2635,8 +2635,9 @@ const D=(function(){
   const mortarPos=()=>{const L=yard();return [L.mortar[0],L.mortar[1]];};
   const teslaOrb=()=>{const L=yard();return [L.tesla[0]+7*L.ys,L.tesla[1]];};
 
+  const yardKey=()=>[W,H,G?G.c.flame:0,G?G.c.tesla:0,G?G.c.mortar:0,S.exam,G?G.turrets.map(t=>Math.round(t.y)).join("."):""].join();
   function buildBg(){
-    bg=document.createElement("canvas");bg.width=cv.width;bg.height=cv.height;
+    bgKey=yardKey();bg=document.createElement("canvas");bg.width=cv.width;bg.height=cv.height;
     const b=bg.getContext("2d");b.scale(dpr,dpr);
     const u=U(),wx=wallX(),ft=fTop();
     let seed=11;const sr=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -2667,6 +2668,7 @@ const D=(function(){
   // Static base buildings and each exam's themed props (drawn once into the background).
   function drawYardStatic(b,L){
     const s=L.ys,R=(x,y,w,h,f)=>{b.fillStyle=f;b.fillRect(x,y,w*s,h*s);},ink=n=>`rgba(214,244,255,${n})`,lab=(t,x,y)=>{if(s<0.8)return;b.fillStyle=ink(.35);b.font=`600 ${Math.round(6*s)}px "IBM Plex Mono", monospace`;b.fillText(t,x,y);};
+    if(G)drawRoads(b,L);
     // command post (radar dish and antenna light are drawn live)
     let [x,y]=L.hq;
     R(x,y+10*s,56,30,"#16222B");R(x,y+10*s,56,3,"#2A3B47");R(x+23*s,y+26*s,10,14,"#0B1217");
@@ -2713,6 +2715,18 @@ const D=(function(){
       b.strokeStyle="rgba(25,240,255,.4)";b.lineWidth=1;b.beginPath();b.moveTo(x+50*s,y+20*s);b.quadraticCurveTo(x+56*s,y+30*s,x+60*s,y+28*s);b.stroke();
     }
   }
+  // Yard roads (the owner asked): little asphalt roads with a dashed center line along the routes the crew, the cargo
+  // bot and the tanks use: a service road inside the wall, the depot to the turrets and each weapon structure, the
+  // generator to the depot, the airstrip to the depot, and (with the Tank bunker) the wall to the refuel apron.
+  function roadRoutes(L){const s=L.ys,wx=L.wx-12*s,R=crewRoutes(L).map(([A,B])=>yardPath(L,A,B)).map(r=>r.pts);
+    R.push([[wx,L.ft+6*s],[wx,L.ft+L.fh-6*s]]); // service road along the wall
+    const [bx,by]=L.barracks;R.push(yardPath(L,[bx+46*s,by+1*s],[L.depot[0]+44*s,L.depot[1]+26*s]).pts);
+    if(G.c.mortar&&wMode(WPN.find(w=>w.k==="mortar"))==="tank"){const m=mortarPos(),E=tankGate(L,m);R.push(yardPath(L,[wx,E[1]],E).pts);
+      R.push([E,[m[0]-30*s,E[1]]]);for(const lx of [-30,-10,10])R.push([[m[0]+lx*s,E[1]],[m[0]+lx*s,m[1]-12*s]]);} // apron lanes between the bays
+    return R;}
+  function drawRoads(b,L){const s=L.ys,R=roadRoutes(L),line=(w,st,dash)=>{b.save();b.lineJoin="round";b.lineCap=dash?"butt":"round";b.strokeStyle=st;b.lineWidth=w;if(dash)b.setLineDash(dash);
+      for(const pts of R){b.beginPath();pts.forEach((p,k)=>k?b.lineTo(p[0],p[1]):b.moveTo(p[0],p[1]));b.stroke();}b.restore();};
+    line(Math.max(3.5,11*s),"rgba(150,170,185,.16)");line(Math.max(3,9.6*s),"#141A20");line(Math.max(0.6,0.55*s),"rgba(255,176,32,.32)",[2.6*s,2.6*s]);}
   // Live parts of the base: radar, antenna light, searchlight, generator glow, ammo crates and the weapons you own.
   // Recharge bar under a weapon structure: fills as it reloads and brightens when ready.
   function cdBar(x,y,w,h,fr){fr=Math.max(0,Math.min(1,fr));const c=wcol();
@@ -3181,8 +3195,22 @@ const D=(function(){
   // back to reload parks at a pump; a hose runs to its rear deck with fuel pulsing along it, the pump light blinks, a
   // gauge fills over the reload time, and a shell is lowered into the turret hatch. Destroyed tanks stay in the bunker.
   const tankBay=(x,y,s,i)=>[x-20*s+(i%3)*20*s,y-15*s-Math.floor(i/3)*13*s];
-  function drawRefuel(x,y,s){const st=WSTAT.tank(G.c.mortar),t=G.time,rel=G.tanks.filter(q=>q.state==="reload");
-    for(let i=0;i<st.count;i++){const [bx,by]=tankBay(x,y,s,i),q=rel[i];
+  const tankGate=(L,m)=>[m[0]+30*s0(L),m[1]-44*s0(L)],s0=L=>L.ys; // where the yard road meets the refuel apron, above its lanes
+  // A tank going back to reload (the owner asked): a tiny tank drives in through the wall at its lane, along the yard
+  // road to the apron, down the lane on its bay's left and into the bay; in the last stretch of the reload it drives back
+  // out the same way. Each drive takes a quarter of the reload, at most 1.6 s, so the timing doesn't change.
+  function tankRoute(L,q){const s=L.ys,m=mortarPos(),[bx,by]=tankBay(m[0],m[1],s,q.i),E=tankGate(L,m),lx=bx-10*s,
+      r=yardPath(L,[L.wx-12*s,Math.min(L.ft+L.fh-6*s,Math.max(L.ft+6*s,q.y))],[L.wx-12*s,E[1]]),pts=r.pts.concat([E,[lx,E[1]],[lx,by],[bx,by]]);
+    let tot=0;const seg=[0];for(let k=1;k<pts.length;k++){tot+=Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]);seg.push(tot);}return {pts,seg,len:Math.max(1,tot)};}
+  function miniTank(x,y,k,a){ctx.save();ctx.translate(x,y);ctx.rotate(a);
+    ctx.fillStyle="rgba(0,0,0,.35)";ctx.fillRect(-13*k,-3*k,26*k,7*k);ctx.fillStyle="#1E2226";ctx.fillRect(-13*k,-6*k,26*k,12*k);
+    ctx.fillStyle="#4E5A4A";ctx.fillRect(-11*k,-4.5*k,22*k,9*k);ctx.fillStyle=`rgb(${wcol()})`;ctx.fillRect(-11*k,-0.5*k,22*k,1*k);
+    ctx.fillStyle="#5E6B58";ctx.beginPath();ctx.arc(0,0,4.2*k,0,7);ctx.fill();ctx.fillStyle="#8A9584";ctx.fillRect(2*k,-1.2*k,13*k,2.4*k);ctx.restore();}
+  function drawRefuel(x,y,s){const st=WSTAT.tank(G.c.mortar),t=G.time,L=yard(),dr=Math.min(1.6,st.reload*0.25),bayQ=[];
+    for(const q of G.tanks){if(q.state!=="reload")continue;const el=st.reload-q.rt;
+      if(el<dr||q.rt<dr){const f=el<dr?el/dr:q.rt/dr,rt=tankRoute(L,q),[px,py]=alongPath(rt,Math.max(0,Math.min(1,f))),[nx,ny]=alongPath(rt,Math.max(0,Math.min(1,f+(el<dr?0.02:-0.02))));
+        miniTank(px,py,s*0.42,Math.atan2(ny-py,nx-px));}else bayQ[q.i]=q;}
+    for(let i=0;i<st.count;i++){const [bx,by]=tankBay(x,y,s,i),q=bayQ[i];
       ctx.fillStyle="rgba(255,176,32,.18)";ctx.fillRect(bx-8*s,by+1.5*s,16*s,0.8*s); // bay line
       const px=bx-9*s,py=by-4*s;ctx.fillStyle="#2E353C";ctx.fillRect(px-1.6*s,py-3*s,3.2*s,6*s);ctx.fillStyle="#C0392B";ctx.fillRect(px-1.6*s,py-3*s,3.2*s,1.2*s); // fuel pump
       ctx.fillStyle=q&&Math.sin(t*8+i)>0?"#9CFF57":"rgba(156,255,87,.25)";ctx.fillRect(px-0.6*s,py-0.8*s,1.2*s,1.2*s);
@@ -3220,6 +3248,7 @@ const D=(function(){
   }
   function draw(){
     const sh=G&&G.shake>0?G.shake*5:0,ox=sh?rnd(-sh,sh):0,oy=sh?rnd(-sh,sh):0;
+    if(G&&bgKey!==yardKey())buildBg(); // the roads follow the yard, so redraw it when a weapon structure or the turrets change
     ctx.setTransform(1,0,0,1,ox*dpr,oy*dpr);if(bg)ctx.drawImage(bg,0,0);
     ctx.setTransform(dpr,0,0,dpr,ox*dpr,oy*dpr);if(!G)return;
     const u=U(),wx=wallX(),ft=fTop(),fb=fBot(),mid=(ft+fb)/2;
