@@ -1233,6 +1233,9 @@ body.endless-mode .dock::before{display:none}
 .ec>b{color:var(--tp-cyan);font-weight:500;min-height:12px}.ec>i{font-style:normal;color:var(--tp-amb)}.ec>i.x{color:#C9A8FF}
 .ec:hover:not(:disabled),.ec:focus-visible{background:rgba(25,240,255,.14);border-color:var(--tp-cyan)}
 .ec:disabled{opacity:.4;cursor:default}.ec.own{border-color:rgba(25,240,255,.45)}
+.epad{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:74px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--tp-ink)}
+.epad .tpbtn{padding:2px 10px;font-size:13px;line-height:1}.epad small{font-size:9px;color:var(--tp-dim);text-transform:none;letter-spacing:0;text-align:center}
+.ec.etw{width:170px;cursor:default}.ec.etw>i{color:var(--tp-dim);white-space:normal;font-size:10px;line-height:1.3}
 .mcat.locked{opacity:.62}.mcat.mend .mgo{color:var(--oc)}
 </style>
 </head>
@@ -1889,6 +1892,26 @@ const END_WPN=[ // the run's towers, unlocked with the run's XP
  {k:"tesla",n:"Tesla coil",d:"Chain lightning that jumps between hostiles and stuns them.",xp:200,max:3,cost:l=>130+90*(l-1)},
  {k:"mortar",n:"Mortar pit",d:"Lobs shells at the densest pack; the blast knocks zombies back.",xp:300,max:3,cost:l=>150+100*(l-1)},
  {k:"rail",n:"Railgun",d:"A beam that pierces every hostile in its lane.",xp:450,max:3,cost:l=>180+120*(l-1)}];
+// Endless Horde towers (stage 2): every exam's weapon mechanics, each built once. A tower goes on an empty build pad
+// in the yard (the railgun on the wall), costs XP to build and scrap to upgrade, and sells back for half.
+// MODE_SLOT says which of the outpost's weapon slots a tower's code lives in; MODE_FLAG is the WPN flag that picks it.
+const MODE_SLOT={flame:"flame",cube:"flame",wire:"flame",drone:"flame",squad:"flame",tesla:"tesla",pulse:"tesla",mortar:"mortar",wipe:"mortar",mine:"mortar",toner:"mortar",tank:"mortar",rail:"rail"};
+const MODE_FLAG={drone:{drones:true},squad:{squad:true},wire:{wires:true},cube:{cubes:true},pulse:{stunOnly:true},wipe:{stun:true},mine:{mine:true},tank:{tank:true},toner:{jets:true}};
+const END_PADS=12,endCost=b=>l=>b+Math.round(b*0.75)*(l-1);
+const END_TOWERS=[
+ {m:"flame",n:"Flame bunker",d:"Burns zombies that reach the wall. Uses no ammo.",xp:100,max:3,cost:endCost(90)},
+ {m:"cube",n:"Cubicle walls",d:"Partitions in the lanes hold zombies up and wear them down; rebuilt when knocked over.",xp:120,max:3,cost:endCost(90)},
+ {m:"wire",n:"Cable bot",d:"A bot strings fences that slow and cut zombies, and patches them. Level 4 lays laser fences.",xp:150,max:4,cost:endCost(110)},
+ {m:"drone",n:"Drone depot",d:"Suicide drones hover 25 m out and dive at zombies within 100 m.",xp:200,max:3,cost:endCost(120)},
+ {m:"squad",n:"Drop troopers",d:"Orbital drop teams dig in on the field and fire until their supplies run out. Level 4 adds a sixth team, medics and grenades.",xp:300,max:4,cost:endCost(150)},
+ {m:"tesla",n:"Tesla coil",d:"Chain lightning that jumps between zombies and stuns them.",xp:200,max:3,cost:endCost(130)},
+ {m:"pulse",n:"EDR pulse",d:"A chain that stuns zombies for longer, without damage.",xp:180,max:3,cost:endCost(120)},
+ {m:"mortar",n:"Mortar pit",d:"Shells the densest pack; the blast knocks zombies back.",xp:250,max:3,cost:endCost(150)},
+ {m:"wipe",n:"Disk wipe charge",d:"Stun shells that freeze a whole pack in place.",xp:250,max:3,cost:endCost(150)},
+ {m:"mine",n:"Minefield",d:"Mines buried in the zombies' lanes; they re-lay slowly.",xp:220,max:3,cost:endCost(130)},
+ {m:"toner",n:"Toner jets",d:"Jets bomb the busiest lane anywhere on the field, past the max range.",xp:350,max:3,cost:endCost(170)},
+ {m:"tank",n:"Tank bunker",d:"Tanks roll out to fight and come back to reload. Level 4 adds damage and ammo.",xp:400,max:4,cost:endCost(150)},
+ {m:"rail",n:"Railgun",d:"Mounted on the wall: a beam that pierces every zombie in its lane.",xp:450,max:3,cost:endCost(180)}];
 // Weapon stats by level (set by the owner): every exam's weapons share these mechanics under their own names.
 // Ranges and radii are in outpost units (U px); 3.84 units is about 1 m on the field ruler.
 // Zombie strength (health, speed, wall damage) climbs every night up to night 10, then only every 5 nights (the owner's rule).
@@ -2014,7 +2037,7 @@ const D=(function(){
   const $=id=>dock?dock.querySelector("#"+id):null;
   const rnd=(a,b)=>a+Math.random()*(b-a);
   const U=()=>Math.max(0.8,H/300);
-  const wallX=()=>Math.max(70,Math.round(W*0.19));
+  const wallX=()=>G&&G.end?Math.max(110,Math.round(W*(W<700?0.34:0.3))):Math.max(70,Math.round(W*0.19)); // the Endless Horde's yard is wider, for the build pads
   const fTop=()=>Math.max(top0+6,H*0.2);
   const fBot=()=>H-12;
   const depth=y=>0.75+0.45*Math.min(1,Math.max(0,(y-fTop())/Math.max(1,fBot()-fTop())));
@@ -2027,7 +2050,7 @@ const D=(function(){
   // homing missile every HOMING_EVERY seconds (1 round of ammo, HOMING_X times a round's damage). A missile whose
   // target dies on the way swerves to the nearest zombie close to it instead of missing.
   const HOMING_EVERY=6, HOMING_X=3, MISSILE_SPEED=520;
-  function cfg(){return{turrets:2+upL("turrets")+(upL("turrets")>=3?1:0),homing:upL("turrets")>=3,dmg:TURRET_DMG0+0.8*upL("caliber"),explosive:upL("caliber")>=5,ap:upL("autoload")>=5,rate:TURRET_RATE+0.38*upL("autoload"),wallMax:100+40*upL("plating"),ammo0:50+20*upL("cache"),bonusAmmo:5*upL("cache"),flame:upL("flame"),tesla:upL("tesla"),mortar:upL("mortar"),rail:upL("rail")};}
+  function cfg(){return{turrets:2+upL("turrets")+(upL("turrets")>=3?1:0),homing:upL("turrets")>=3,dmg:TURRET_DMG0+0.8*upL("caliber"),explosive:upL("caliber")>=5,ap:upL("autoload")>=5,rate:TURRET_RATE+0.38*upL("autoload"),wallMax:100+40*upL("plating"),ammo0:50+20*upL("cache"),bonusAmmo:5*upL("cache"),flame:RUN?0:upL("flame"),tesla:RUN?0:upL("tesla"),mortar:RUN?0:upL("mortar"),rail:RUN?(RUN.tw&&RUN.tw.rail)||0:upL("rail"),lv:RUN?Object.assign({},RUN.tw):null};}
 
   let endHook=null; // Endless Horde: redraws the dock's armory strip as the wallet changes
   function mount(opt){
@@ -2046,7 +2069,7 @@ const D=(function(){
       <div class="dshop" id="dShopP" hidden><div class="dshop-h"><span>ARMORY</span><button class="tpbtn" id="dShopX">Close</button></div><div id="dShopGrid"></div><p class="dnote">The fight pauses while the armory is open. Purchases take effect immediately, and ammo goes straight to the guns.</p></div>
     </div>${endless?`<div class="edock" id="dEnd" aria-label="Endless armory"></div>`:""}`;
     document.body.appendChild(dock);document.body.classList.add("has-dock");
-    cv=dock.querySelector("canvas");ctx=cv.getContext("2d");hudEl=dock.querySelector(".dhud");
+    cv=dock.querySelector("canvas");ctx=cv.getContext("2d");hudEl=dock.querySelector(".dhud");if(endless)cv.addEventListener("pointerdown",onTap);
     $("dPause").onclick=()=>setPause(!paused);
     document.addEventListener("keydown",onPauseKey);
     if($("dShop"))$("dShop").onclick=()=>toggleShop(true);
@@ -2083,7 +2106,7 @@ const D=(function(){
     else if(G.night>1&&effNight(G.night)>effNight(G.night-1))text(W/2,fTop()+36*U(),`NIGHT ${G.night} · THE HORDE GROWS STRONGER`,"#FF2BD6");
   }
   function freshG(c,night){
-    return {c,shotT:[],night,ammo:c.ammo0,wall:c.wallMax,enemies:[],fx:[],splats:[],shells:[],q:[],status:"live",spawning:false,sT:1.5,bT:30,bomber:null,bombs:[],kills:0,time:0,tcd:3,mcd:4,rcd:5,turrets:[],wave:0,waves:0,rounds:[],missiles:[],quizDone:false,bonus:0,railY:0,fcd:0,fburst:0,craters:[],railBy:null,rcharge:0,spits:[],debris:[],mines:[],jets:[],tbombs:[],squads:[],sqcd:0,ship:null,helis:[],grens:[],planes:[],pallets:0,palT:0,wires:[],wbot:null,drones:[],dstock:null,dcd:0.5,drb:0,tanks:[],tshells:[],cubes:[]};
+    return {c,shotT:[],night,ammo:c.ammo0,wall:c.wallMax,enemies:[],fx:[],splats:[],shells:[],q:[],status:"live",spawning:false,sT:1.5,bT:30,bomber:null,bombs:[],kills:0,time:0,tcd:3,mcd:4,rcd:5,turrets:[],wave:0,waves:0,rounds:[],missiles:[],quizDone:false,bonus:0,railY:0,fcd:0,fburst:0,craters:[],railBy:null,rcharge:0,spits:[],debris:[],mines:[],jets:[],tbombs:[],squads:[],sqcd:0,ship:null,helis:[],grens:[],planes:[],pallets:0,palT:0,wires:[],wbot:null,drones:[],dstock:null,dcd:0.5,drb:0,tanks:[],tshells:[],cubes:[],cds:{},sel:0};
   }
   // ---- Endless Horde run (see END_UNLOCK): waves with breaks between them, the whole horde mixed together. Every
   // END_NEW waves a new zombie type joins (END_INTRO, in order), and every BOSS_EVERY waves one of the 12 exams' bosses
@@ -2365,8 +2388,8 @@ const D=(function(){
         else G.fx.push({k:"b",x:bm.x,y:bm.y1,r,life:0.5,m:0.5});G.bombs.splice(i,1);}
     }
     const u=U(),wx=wallX(),line=wx+8*u;
-    const scr=G.enemies.filter(e=>e.v==="scream"&&!e.under),wst=G.wires.length&&G.c.flame?WSTAT.wire(G.c.flame):null;
-    const mgr=G.enemies.filter(e=>e.v==="manager"&&!e.under),cst=G.cubes.length&&G.c.flame?WSTAT.cube(G.c.flame):null;
+    const scr=G.enemies.filter(e=>e.v==="scream"&&!e.under),wst=G.wires.length&&lvM("wire")?WSTAT.wire(lvM("wire")):null;
+    const mgr=G.enemies.filter(e=>e.v==="manager"&&!e.under),cst=G.cubes.length&&lvM("cube")?WSTAT.cube(lvM("cube")):null;
     for(const e of G.enemies){e.hit-=dt;if(e.v==="apt"&&e.hp>0&&e.hp<e.max)e.hp=Math.min(e.max,e.hp+e.max*0.03*dt);
       if(e.burn>0){e.burn-=dt;hurt(e,(e.bd||1)*dt,"flame");}
       if(e.v==="boss"){e.stun=0;if(e.x>e.lx)e.x=e.lx;e.lx=e.x; // bosses can't be stunned or knocked back, and summon zombies around them
@@ -2380,7 +2403,7 @@ const D=(function(){
         if(q){q.hp-=e.dps*dt;q.hit=0.1;e.ph+=dt*9;continue;}}
       if(G.tanks.length&&!e.under){const tk=G.tanks.find(t=>t.state!=="reload"&&t.state!=="dead"&&e.x>t.x-6*U()&&e.x-t.x<16*U()&&Math.abs(e.y-t.y)<12*U()*depth(t.y));
         if(tk){tk.hp-=e.dps*dt;tk.hit=0.1;e.ph+=dt*9;continue;}}
-      if(G.wbot&&G.wbot.state!=="dead"&&!e.under&&G.c.flame){const wb=G.wbot,ux=U();
+      if(G.wbot&&G.wbot.state!=="dead"&&!e.under&&lvM("wire")){const wb=G.wbot,ux=U();
         if(e.x>wb.x-6*ux&&e.x-wb.x<10*ux&&Math.abs(e.y-wb.y)<10*ux*depth(wb.y)){wb.hp-=e.dps*dt;wb.hit=0.1;e.ph+=dt*9;continue;} // zombies touching the cable bot attack it
         if(e.v!=="boss"&&e.x>wb.x&&e.x-wb.x<60*ux){const dy=wb.y-e.y;e.y+=Math.sign(dy)*Math.min(Math.abs(dy),e.spd*0.6*dt);}}
       if(cst&&!e.under){const cb=G.cubes.find(c=>c.up&&e.x>c.x&&e.x-c.x<7*U()&&Math.abs(e.y-c.y)<c.h/2); // held up at a cubicle wall: it pushes on the wall
@@ -2443,6 +2466,8 @@ const D=(function(){
         G.rounds.splice(i,1);}
       else{r.x+=dx/d*step;r.y+=dy/d*step;r.a=Math.atan2(dy,dx);}
     }
+    // Weapon structures: once, or once per built tower in the Endless Horde (eachTower); their projectiles fly after.
+    eachTower(()=>{
     // Field squads (squad weapons): deploy, dig in, shoot, get overrun or airlifted out when supplies run out.
     const sqW=wMode(WPN.find(w=>w.k==="flame"))==="squad";
     if(G.c.flame&&sqW){
@@ -2640,9 +2665,6 @@ const D=(function(){
         else{t.idle+=dt;if(t.idle>3){t.state="out";t.ty=null;t.idle=0;}}
       }
     }
-    for(let i=G.tshells.length-1;i>=0;i--){const p=G.tshells[i];p.t+=dt;if(p.e&&p.e.hp>0){p.x1=p.e.x;p.y1=p.e.y;}const by=p.y1-10*U()*depth(p.y1);p.by=by;
-      if(p.t>=p.T){const st=WSTAT.tank(p.L),r=st.radius*u;for(const e of G.enemies){const d=Math.hypot(e.x-p.x1,e.y-p.y1);if(d<r){hurt(e,st.dmg*(d<r*0.5?1:0.6),"tank");e.hit=0.12;}}
-        G.fx.push({k:"b",x:p.x1,y:p.y1,r,life:0.3,m:0.3});G.tshells.splice(i,1);}}
     // Toner jets: a jet crosses the field along the busiest pack's lane and drops toner bombs as it passes over.
     if(G.c.mortar&&w3==="toner"){
       const st=WSTAT.toner(G.c.mortar);G.mcd-=dt;
@@ -2652,21 +2674,9 @@ const D=(function(){
         for(const e of seenAll){let n=0;for(const o of seenAll)if(Math.hypot(o.x-e.x,o.y-e.y)<40*u)n++;if(n>bn){bn=n;best=e;}}
         const spd=130*u,x0=-30*u,lead=(best.x-x0)/spd+0.45,tx=Math.max(line+10*u,best.x-best.spd*lead),gap=st.cr*u*1.5,drops=[];
         for(let k=0;k<st.carpet;k++)drops.push(tx+(k-(st.carpet-1)/2)*gap); // carpet bomb: evenly spaced across the pack
-        G.jets.push({x:x0,lane:best.y,alt:Math.max(fTop()+6*u,best.y-46*u*depth(best.y)),spd,drops,n:0,cn:0,aim:st.bombs});G.mcd=st.reload;snd("jet",x0);
+        G.jets.push({L:G.c.mortar,x:x0,lane:best.y,alt:Math.max(fTop()+6*u,best.y-46*u*depth(best.y)),spd,drops,n:0,cn:0,aim:st.bombs});G.mcd=st.reload;snd("jet",x0);
       }
     }
-    for(let i=G.jets.length-1;i>=0;i--){const j=G.jets[i];j.x+=j.spd*dt;
-      j.tg=j.tg||new Set();const band=16*u*depth(j.lane);
-      while(j.cn<j.drops.length&&j.x>=j.drops[j.cn]){G.tbombs.push({x:j.x,y0:j.alt,y1:j.lane+rnd(-6,6)*u,t:0,T:0.45,c:TONER[j.cn%4],L:G.c.mortar,small:true});j.cn++;}
-      for(const e of G.enemies){if(j.n>=j.aim)break;if(j.tg.has(e)||Math.abs(e.y-j.lane)>band||e.x>W-4||!tgt(e))continue;
-        if(j.x>=e.x-e.spd*0.45){j.tg.add(e);G.tbombs.push({x:j.x,y0:j.alt,y1:e.y,t:0,T:0.45,c:TONER[(j.n+i)%4],L:G.c.mortar});j.n++;}}
-      if(j.x>W+40*u)G.jets.splice(i,1);}
-    for(let i=G.tbombs.length-1;i>=0;i--){const b=G.tbombs[i];b.t+=dt;
-      if(b.t>=b.T){const st=WSTAT.toner(b.L),r=(b.small?st.cr:st.radius)*u,dm=b.small?st.cdmg:st.dmg;
-        for(const e of G.enemies){const d=Math.hypot(e.x-b.x,e.y-b.y1);if(d<r){hurt(e,dm,"toner");e.hit=0.12;}}
-        for(let k=0;k<(b.small?5:9);k++)G.fx.push({k:"ton",x:b.x+rnd(-0.4,0.4)*r,y:b.y1+rnd(-0.25,0.25)*r,vx:rnd(-30,30)*u,vy:rnd(-22,-6)*u,c:b.c,life:rnd(0.6,1.1),m:1.1});
-        G.craters.push({x:b.x,y:b.y1,r:r*0.28,c:b.c});if(G.craters.length>14)G.craters.shift();
-        G.tbombs.splice(i,1);}}
     // Mortar pit (and the stun mortar): lobs a shell at the densest pack.
     if(G.c.mortar&&(!w3||w3==="wipe")){
       const st=WSTAT[w3||"mortar"](G.c.mortar);G.mcd-=dt;
@@ -2678,6 +2688,22 @@ const D=(function(){
         G.mcd=st.reload;
       }
     }
+    });
+    for(let i=G.tshells.length-1;i>=0;i--){const p=G.tshells[i];p.t+=dt;if(p.e&&p.e.hp>0){p.x1=p.e.x;p.y1=p.e.y;}const by=p.y1-10*U()*depth(p.y1);p.by=by;
+      if(p.t>=p.T){const st=WSTAT.tank(p.L),r=st.radius*u;for(const e of G.enemies){const d=Math.hypot(e.x-p.x1,e.y-p.y1);if(d<r){hurt(e,st.dmg*(d<r*0.5?1:0.6),"tank");e.hit=0.12;}}
+        G.fx.push({k:"b",x:p.x1,y:p.y1,r,life:0.3,m:0.3});G.tshells.splice(i,1);}}
+    for(let i=G.jets.length-1;i>=0;i--){const j=G.jets[i];j.x+=j.spd*dt;
+      j.tg=j.tg||new Set();const band=16*u*depth(j.lane);
+      while(j.cn<j.drops.length&&j.x>=j.drops[j.cn]){G.tbombs.push({x:j.x,y0:j.alt,y1:j.lane+rnd(-6,6)*u,t:0,T:0.45,c:TONER[j.cn%4],L:j.L,small:true});j.cn++;}
+      for(const e of G.enemies){if(j.n>=j.aim)break;if(j.tg.has(e)||Math.abs(e.y-j.lane)>band||e.x>W-4||!tgt(e))continue;
+        if(j.x>=e.x-e.spd*0.45){j.tg.add(e);G.tbombs.push({x:j.x,y0:j.alt,y1:e.y,t:0,T:0.45,c:TONER[(j.n+i)%4],L:j.L});j.n++;}}
+      if(j.x>W+40*u)G.jets.splice(i,1);}
+    for(let i=G.tbombs.length-1;i>=0;i--){const b=G.tbombs[i];b.t+=dt;
+      if(b.t>=b.T){const st=WSTAT.toner(b.L),r=(b.small?st.cr:st.radius)*u,dm=b.small?st.cdmg:st.dmg;
+        for(const e of G.enemies){const d=Math.hypot(e.x-b.x,e.y-b.y1);if(d<r){hurt(e,dm,"toner");e.hit=0.12;}}
+        for(let k=0;k<(b.small?5:9);k++)G.fx.push({k:"ton",x:b.x+rnd(-0.4,0.4)*r,y:b.y1+rnd(-0.25,0.25)*r,vx:rnd(-30,30)*u,vy:rnd(-22,-6)*u,c:b.c,life:rnd(0.6,1.1),m:1.1});
+        G.craters.push({x:b.x,y:b.y1,r:r*0.28,c:b.c});if(G.craters.length>14)G.craters.shift();
+        G.tbombs.splice(i,1);}}
     for(let i=G.shells.length-1;i>=0;i--){
       const s=G.shells[i];s.t+=dt;
       if(s.t>=s.T&&s.wipe){ // stun mortar: no knockback, everything in the blast is frozen in place
@@ -2733,7 +2759,7 @@ const D=(function(){
     else if(G.status==="air"&&G.bomber&&G.bomber.done&&!G.bombs.length&&!G.enemies.length)win();
   }
   function idle(dt){for(const e of G.enemies){e.hit-=dt;e.ph+=dt*6;}if(G.shake>0)G.shake=Math.max(0,G.shake-dt);
-    if(G.squads&&G.squads.length){const st=WSTAT.squad(G.c.flame||1);G.ship=null;G.sortie=null;
+    if(G.squads&&G.squads.length){const st=WSTAT.squad(lvM("squad")||1);G.ship=null;G.sortie=null;
       for(const q of G.squads){q.t+=dt;if(q.state==="ship"||q.state==="inbound"&&q.t>=0.9){q.state="build";q.t=0;}else if(q.state==="build"&&q.t>=st.build){q.state="hold";q.t=0;}}}}
   function stepFx(dt){
     for(const s of G.splats)s.life-=dt*0.4;G.splats=G.splats.filter(s=>s.life>0);
@@ -2751,15 +2777,51 @@ const D=(function(){
   const TANK_SCALE=1.15; // tank size, the same for every tank (no depth scaling); drawTank and update() both use it
   const TONER=["0,200,255","255,43,214","255,214,0","70,70,78"]; // cyan, magenta, yellow, black
   function yard(){
-    const u=U(),wx=wallX(),ft=fTop(),fh=Math.max(40,H-ft-6),YW=Math.max(30,wx-12*u),ys=Math.max(0.35,Math.min(u,YW/150));
-    const X=f=>f*YW,Y=f=>ft+f*fh;
+    const u=U(),wx=wallX(),ft=fTop(),fh=Math.max(40,H-ft-6),YW=Math.max(30,wx-12*u);
+    if(G&&G.end)return endYard(u,wx,ft,fh,YW);
+    const ys=Math.max(0.35,Math.min(u,YW/150)),X=f=>f*YW,Y=f=>ft+f*fh;
     return {u,ys,wx,ft,fh,YW,X,Y,hq:[X(.04),Y(.05)],depot:[X(.04),Y(.34)],props:[X(.04),Y(.57)],barracks:[X(.04),Y(.85)],
       gen:[X(.62),Y(.6)],flame:[X(.63),Y(.07)],tesla:[X(.76),Y(.29)],mortar:[X(.8),Y(.88)]};
   }
+  // ---- Endless Horde towers (stage 2). The weapon code was written for one weapon per slot (G.c.flame, G.c.tesla,
+  // G.c.mortar), so each built tower runs in its own context (inMode): for that moment only its slot has a level, WPN's
+  // slot entry carries its mode's flag, yard() puts the slot at the tower's pad, and G.tcd/G.mcd hold its own cooldown.
+  // Outside the Endless Horde eachTower runs the code once, as before, and lvM(m) reads the level of mode m either way.
+  // The yard: the base buildings in a column on the left, then a grid of END_PADS build pads (cells of PAD_W×PAD_H
+  // yard units; 3 columns, or 2 on narrow screens), each tower anchored in its cell by PAD_AT.
+  const PAD_W=66,PAD_H=62,PAD_L=92;
+  const PAD_AT={flame:[14,16],cube:[8,16],wire:[8,12],drone:[3,14],squad:[12,6],tesla:[26,10],pulse:[26,10],mortar:[33,30],wipe:[33,30],mine:[33,30],toner:[33,26],tank:[38,48]};
+  let CTX=null;const MW={};
+  function endYard(u,wx,ft,fh,YW){const cols=W<700?2:3,rows=Math.ceil(END_PADS/cols);
+    const ys=Math.max(0.3,Math.min(u,YW/(PAD_L+cols*PAD_W+4),(fh-8)/(rows*PAD_H)));
+    const X=f=>f*YW,Y=f=>ft+f*fh,x0=4*ys,ch=(fh-6*ys)/rows,cw=PAD_W*ys,gx=Math.max(PAD_L*ys,YW-cols*cw-2*ys);
+    const pads=[];for(let i=0;i<END_PADS;i++){const c=i%cols,r=Math.floor(i/cols);pads.push([gx+c*cw,ft+3*ys+r*ch+(ch-PAD_H*ys)/2]);}
+    const L={u,ys,wx,ft,fh,YW,X,Y,end:true,pads,pw:cw,ph:PAD_H*ys,hq:[x0,Y(.03)],depot:[x0,Y(.3)],props:null,barracks:[x0,Y(.86)],gen:[x0+52*ys,Y(.58)],
+      flame:[-999,-999],tesla:[-999,-999],mortar:[-999,-999]};
+    if(CTX&&RUN&&RUN.pads){const i=RUN.pads.indexOf(CTX);if(i>=0){const a=PAD_AT[CTX]||[20,20];L[MODE_SLOT[CTX]]=[pads[i][0]+a[0]*ys,pads[i][1]+a[1]*ys];}}
+    return L;}
+  const modeWpn=m=>MW[m]||(MW[m]=END_WPN.map(w=>w.k===MODE_SLOT[m]?Object.assign({},w,MODE_FLAG[m]||{}):w));
+  const lvM=m=>{if(!G||!G.c)return 0;if(G.end)return (G.c.lv&&G.c.lv[m])||0;const k=MODE_SLOT[m];return G.c[k]&&(wMode(WPN.find(w=>w.k===k))||k)===m?G.c[k]:0;};
+  function inMode(m,fn){const c=G.c,k=MODE_SLOT[m],sv=[c.flame,c.tesla,c.mortar],w0=WPN,cd=G.cds[m]||(G.cds[m]={t:3,m:4}),tc=G.tcd,mc=G.mcd;
+    c.flame=c.tesla=c.mortar=0;c[k]=c.lv[m];WPN=modeWpn(m);CTX=m;G.tcd=cd.t;G.mcd=cd.m;
+    try{fn();}finally{cd.t=G.tcd;cd.m=G.mcd;G.tcd=tc;G.mcd=mc;[c.flame,c.tesla,c.mortar]=sv;WPN=w0;CTX=null;}}
+  function eachTower(fn){if(!G.end)return fn(yard());for(const t of END_TOWERS)if(t.m!=="rail"&&lvM(t.m))inMode(t.m,()=>fn(yard()));}
+  const withMode=(m,fn)=>{if(!G.end)return fn();if(lvM(m))inMode(m,fn);};
+  // A sold tower leaves nothing behind on the field.
+  function clearMode(m){if(!G)return;delete G.cds[m];
+    const f={flame:()=>{G.fuel=undefined;G.fcool=0;G.fburst=0;},drone:()=>{G.drones=[];G.dstock=null;},squad:()=>{G.squads=[];G.ship=null;G.sortie=null;G.helis=[];G.grens=[];},
+      wire:()=>{G.wires=[];G.wbot=null;},cube:()=>{G.cubes=[];},mine:()=>{G.mines=[];},tank:()=>{G.tanks=[];G.tshells=[];},toner:()=>{G.jets=[];G.tbombs=[];},rail:()=>{G.railBy=null;G.rcharge=0;}}[m];
+    if(f)f();}
+  // Tapping the yard picks a build pad (or the railgun on the wall) for the dock's tower panel.
+  function onTap(ev){if(!G||!G.end)return;const r=cv.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top,L=yard(),u=U();
+    let hit=null;L.pads.forEach(([px,py],i)=>{if(x>=px&&x<=px+L.pw&&y>=py&&y<=py+L.ph)hit=i;});
+    if(hit==null&&Math.abs(x-L.wx)<20*u&&Math.abs(y-(G.railY||L.ft+L.fh/2))<14*u)hit="rail";
+    if(hit!=null){G.sel=hit;if(endHook)endHook();}}
+  const towerKey=()=>G?(G.end?JSON.stringify([G.c.lv,RUN&&RUN.pads]):[G.c.flame,G.c.tesla,G.c.mortar].join()):"";
   const mortarPos=()=>{const L=yard();return [L.mortar[0],L.mortar[1]];};
   const teslaOrb=()=>{const L=yard();return [L.tesla[0]+7*L.ys,L.tesla[1]];};
 
-  const yardKey=()=>[W,H,G?G.c.flame:0,G?G.c.tesla:0,G?G.c.mortar:0,S.exam,G?G.turrets.map(t=>Math.round(t.y)).join("."):""].join();
+  const yardKey=()=>[W,H,towerKey(),G&&G.end,S.exam,G?G.turrets.map(t=>Math.round(t.y)).join("."):""].join();
   function buildBg(){
     bgKey=yardKey();bg=document.createElement("canvas");bg.width=cv.width;bg.height=cv.height;
     const b=bg.getContext("2d");b.scale(dpr,dpr);
@@ -2814,6 +2876,7 @@ const D=(function(){
     [x,y]=L.gen;R(x,y,26,20,"#18232C");R(x,y,26,3,"#2A3B47");b.strokeStyle="rgba(214,244,255,.12)";
     for(let k=0;k<3;k++){b.beginPath();b.moveTo(x+3*s,y+(7+k*4)*s);b.lineTo(x+11*s,y+(7+k*4)*s);b.stroke();}
     // each exam's props
+    if(!L.props)return; // the Endless Horde's yard has build pads instead
     [x,y]=L.props;const ex=S.exam;
     if(ex==="sec"){ // firewall and monitoring screens
       R(x,y+6*s,28,24,"#3A1E1A");b.strokeStyle="rgba(255,120,60,.45)";for(let r=0;r<6;r++){b.beginPath();b.moveTo(x,y+(6+r*4)*s);b.lineTo(x+28*s,y+(6+r*4)*s);b.stroke();
@@ -2846,11 +2909,11 @@ const D=(function(){
     const [bx,by]=L.barracks;R.push(yardPath(L,[bx+46*s,by+1*s],[L.depot[0]+44*s,L.depot[1]+26*s]).pts); // cargo bot: airstrip to depot
     // Only roads something uses (the owner asked): the wall road only with the Tank bunker, whose tanks come in at any
     // lane, and on the apron only the lanes and bay spurs of the tanks you have.
-    if(G.c.mortar&&wMode(WPN.find(w=>w.k==="mortar"))==="tank"){const m=mortarPos(),E=tankGate(L,m),n=WSTAT.tank(G.c.mortar).count;
+    withMode("tank",()=>{if(G.c.mortar&&wMode(WPN.find(w=>w.k==="mortar"))==="tank"){const m=mortarPos(),E=tankGate(L,m),n=WSTAT.tank(G.c.mortar).count;
       R.push([[wx,L.ft+6*s],[wx,L.ft+L.fh-6*s]]); // wall road
       R.push([[wx,E[1]],E]);let left=E[0]; // the same straight link tankRoute drives
       for(let i=0;i<n;i++){const [x,y]=tankBay(m[0],m[1],s,i),lx=x-10*s;left=Math.min(left,lx);R.push([[lx,E[1]],[lx,y],[x,y]]);}
-      R.push([E,[left,E[1]]]);}
+      R.push([E,[left,E[1]]]);}});
     return R;}
   function drawRoads(b,L){const s=L.ys,R=roadRoutes(L),line=(w,st,dash)=>{b.save();b.lineJoin="round";b.lineCap=dash?"butt":"round";b.strokeStyle=st;b.lineWidth=w;if(dash)b.setLineDash(dash);
       for(const pts of R){b.beginPath();pts.forEach((p,k)=>k?b.lineTo(p[0],p[1]):b.moveTo(p[0],p[1]));b.stroke();}b.restore();};
@@ -2861,7 +2924,8 @@ const D=(function(){
     ctx.fillStyle="rgba(5,8,12,.85)";ctx.fillRect(x-1,y-1,w+2,h+2);ctx.fillStyle=`rgba(${c},${fr>=1?0.95:0.45})`;ctx.fillRect(x,y,w*fr,h);
     if(fr>=1){ctx.save();ctx.globalCompositeOperation="lighter";ctx.fillStyle=`rgba(${c},${0.25+0.2*Math.sin(G.time*6)})`;ctx.fillRect(x-1,y-1,w+2,h+2);ctx.restore();}}
   const clamp01=v=>Math.max(0,Math.min(1,v));
-  function drawCooldowns(L){const s=L.ys,bw=Math.max(14,26*s),bh=Math.max(2.5,2.6*s);
+  function drawCooldowns(L){eachTower(cdBars);}
+  function cdBars(L){const s=L.ys,bw=Math.max(14,26*s),bh=Math.max(2.5,2.6*s);
     if(G.c.flame&&wMode(WPN.find(w=>w.k==="flame"))==="drone"){const [x,y]=L.flame,st=WSTAT.drone(G.c.flame);cdBar(x+4*s,y+28*s,bw,bh,G.dstock==null?1:Math.min(1,(G.dstock+G.drones.length)/(st.count+st.reserve)));}
     else if(G.c.flame&&wMode(WPN.find(w=>w.k==="flame"))==="wire"){const [x,y]=L.flame,st=WSTAT.wire(G.c.flame);cdBar(x+4*s,y+25*s,bw,bh,G.wires.length?G.wires.reduce((a,f)=>a+(f.up?f.hp:0),0)/(st.hp*G.wires.length):0); // fence durability left
       const wb=G.wbot;cdBar(x+4*s,y+25*s+bh+3,bw,bh,!wb?1:wb.state==="dead"?1-clamp01(wb.rt/st.rebuild):clamp01(wb.hp/st.bhp));} // second bar: bot health, or its rebuild cooldown
@@ -2888,6 +2952,18 @@ const D=(function(){
     // ammo crates beside the depot, one for every 25 rounds (up to 10)
     const nC=Math.min(10,Math.ceil(G.ammo/25));for(let k=0;k<nC;k++){const cx=L.depot[0]+(48+(k%5)*7)*s,cy=L.depot[1]+(18-Math.floor(k/5)*6)*s;
       ctx.fillStyle="#5A4325";ctx.fillRect(cx,cy,6*s,5*s);ctx.strokeStyle="#2A1F12";ctx.lineWidth=0.8;ctx.strokeRect(cx,cy,6*s,5*s);}
+    if(L.end)drawPads(L);
+    eachTower(drawStructs);
+  }
+  // Build pads (Endless Horde): empty ones show a +, the selected one is outlined.
+  function drawPads(L){const s=L.ys,c=wcol(),sel=G.sel;
+    L.pads.forEach(([x,y],i)=>{const own=RUN&&RUN.pads&&RUN.pads[i],w=L.pw-4*s,h=L.ph-4*s,px=x+2*s,py=y+2*s;
+      ctx.fillStyle=own?"rgba(20,28,34,.55)":"rgba(20,28,34,.35)";ctx.fillRect(px,py,w,h);
+      ctx.save();ctx.setLineDash(own?[]:[3*s,2.5*s]);ctx.strokeStyle=sel===i?`rgba(${c},${0.65+0.3*Math.sin(G.time*5)})`:own?"rgba(214,244,255,.10)":"rgba(214,244,255,.22)";ctx.lineWidth=sel===i?Math.max(1.5,1.4*s):1;ctx.strokeRect(px,py,w,h);ctx.restore();
+      if(!own){ctx.fillStyle=sel===i?`rgba(${c},.85)`:"rgba(214,244,255,.3)";const k=Math.max(3,5*s);ctx.fillRect(px+w/2-k,py+h/2-0.6*s,2*k,1.2*s);ctx.fillRect(px+w/2-0.6*s,py+h/2-k,1.2*s,2*k);}});
+    if(sel==="rail"){const ry=G.railY||(L.ft+L.fh/2),u=U();ctx.strokeStyle=`rgba(${c},${0.65+0.3*Math.sin(G.time*5)})`;ctx.lineWidth=1.5;ctx.strokeRect(L.wx-14*u,ry-7*u,34*u,14*u);}}
+  // The weapon structures in the yard: one slot's structure, at the tower's own pad in the Endless Horde.
+  function drawStructs(L){const s=L.ys,t=G.time,c=wcol();
     // flame bunker: a concrete dome whose firing slit glows during a burst
     if(G.c.flame&&wMode(WPN.find(w=>w.k==="flame"))==="drone"){const [x,y]=L.flame,st=WSTAT.drone(G.c.flame),t=G.time;
       // drone factory: hangar, a conveyor belt carrying the drones waiting to launch, and robot arms that weld new ones
@@ -3102,7 +3178,7 @@ const D=(function(){
       ctx.fillStyle=`rgba(${c},.95)`;ctx.fillRect(sx-0.2*m,sy-9*m,1.8*m,0.8*m); // glowing visor
       ctx.fillStyle="#14181C";ctx.fillRect(sx+0.6*m,sy-5.4*m,5.2*m,0.9*m);ctx.fillRect(sx+1.2*m,sy-5*m,0.8*m,1.4*m); // rifle
       if(fire){ctx.fillStyle="rgba(255,220,120,.9)";ctx.beginPath();ctx.arc(sx+6.2*m,sy-5*m,1.3*m,0,7);ctx.fill();}}
-    const built=q.state==="build"?Math.min(1,q.t/WSTAT.squad(G.c.flame||1).build):1,bags=Math.round(8*built);
+    const built=q.state==="build"?Math.min(1,q.t/WSTAT.squad(lvM("squad")||1).build):1,bags=Math.round(8*built);
     for(let i=0;i<bags;i++){const a=-1.25+2.5*i/7,bx=x+3*k+Math.cos(a)*9*k,by=y+Math.sin(a)*7*k;
       ctx.fillStyle=q.hit>0?"#C9A27A":(i%2?"#6B5A3C":"#7A6744");ctx.beginPath();ctx.ellipse(bx,by,2.6*k,3.4*k,a,0,7);ctx.fill();}
     if(q.state==="build"){ctx.fillStyle="rgba(232,253,255,.7)";ctx.font=`600 ${Math.max(8,Math.round(8*k))}px "IBM Plex Mono", monospace`;ctx.textAlign="center";ctx.fillText("DIGGING IN",x,y+14*k);}
@@ -3149,9 +3225,10 @@ const D=(function(){
   function crewRoutes(L){const s=L.ys,dep=[L.depot[0]+30*s,L.depot[1]+24*s],wallX=L.wx-12*s,R=[];
     const ty=G.turrets.length?G.turrets.map(t=>t.y):[L.Y(.3),L.Y(.7)];
     R.push([dep,[wallX,ty[0]]],[dep,[wallX,ty[ty.length-1]]]);
-    if(G.c.flame)R.push([dep,[L.flame[0]+17*s,L.flame[1]+24*s]]);
-    if(G.c.tesla)R.push([dep,[L.tesla[0]+7*s,L.tesla[1]+50*s]]);
-    if(G.c.mortar){const m=mortarPos();R.push([dep,[m[0],m[1]+16*s]]);}
+    if(L.end){L.pads.forEach((q,i)=>{if(RUN&&RUN.pads&&RUN.pads[i])R.push([dep,[q[0]+L.pw/2,q[1]+L.ph]]);});} // each built pad's front edge
+    else eachTower(L=>{if(G.c.flame)R.push([dep,[L.flame[0]+17*s,L.flame[1]+24*s]]);
+      if(G.c.tesla)R.push([dep,[L.tesla[0]+7*s,L.tesla[1]+50*s]]);
+      if(G.c.mortar){const m=mortarPos();R.push([dep,[m[0],m[1]+16*s]]);}});
     if(ty.length>2)R.push([dep,[wallX,ty[Math.floor(ty.length/2)]]]);
     R.push([[L.gen[0]+19*s,L.gen[1]+24*s],dep]); // generator to depot
     return R;}
@@ -3159,12 +3236,13 @@ const D=(function(){
   // building (with a little padding) as blocked, and a breadth-first search finds a route of straight legs between
   // them. Routes are cached until the yard changes (screen size or a new weapon structure).
   let yardPaths=null;
-  function yardPath(L,A,B){const s=L.ys,key=[W,H,G.c.flame,G.c.tesla,G.c.mortar,S.exam].join();
+  function yardPath(L,A,B){const s=L.ys,key=[W,H,towerKey(),S.exam].join();
     if(!yardPaths||yardPaths.key!==key){const cs=Math.max(2,3*s),x1=L.wx-6*s,nx=Math.ceil(x1/cs),ny=Math.ceil(L.fh/cs),blk=new Uint8Array(nx*ny);
       const box=(p,a,b,c,d)=>{const pad=6.5*s;for(let j=Math.max(0,Math.floor((p[1]+b*s-pad-L.ft)/cs));j<=Math.min(ny-1,Math.floor((p[1]+d*s+pad-L.ft)/cs));j++)
         for(let i=Math.max(0,Math.floor((p[0]+a*s-pad)/cs));i<=Math.min(nx-1,Math.floor((p[0]+c*s+pad)/cs));i++)blk[j*nx+i]=1;};
-      box(L.hq,0,-4,56,40);box(L.depot,0,-4,46,24);box(L.props,0,0,62,32);box(L.barracks,0,2,72,16);box(L.gen,0,0,26,20);
-      if(G.c.flame)box(L.flame,0,0,40,26);if(G.c.flame&&wMode(WPN.find(w=>w.k==="flame"))==="squad")box(heliSpot(L),-12,-6,12,6);if(G.c.tesla)box(L.tesla,0,-6,14,48);if(G.c.mortar)box(mortarPos(),wMode(WPN.find(w=>w.k==="mortar"))==="tank"?-30:-22,wMode(WPN.find(w=>w.k==="mortar"))==="tank"?-34:-12,22,12); // the tank bunker's service apron too
+      box(L.hq,0,-4,56,40);box(L.depot,0,-4,46,24);if(L.props)box(L.props,0,0,62,32);box(L.barracks,0,2,72,16);box(L.gen,0,0,26,20);
+      if(L.end)L.pads.forEach(q=>box(q,7.5,7.5,PAD_W-7.5,PAD_H-7.5)); // every pad, built or not: paths run between the rows
+      else eachTower(L=>{if(G.c.flame)box(L.flame,0,0,40,26);if(G.c.flame&&wMode(WPN.find(w=>w.k==="flame"))==="squad")box(heliSpot(L),-12,-6,12,6);if(G.c.tesla)box(L.tesla,0,-6,14,48);if(G.c.mortar)box(mortarPos(),wMode(WPN.find(w=>w.k==="mortar"))==="tank"?-30:-22,wMode(WPN.find(w=>w.k==="mortar"))==="tank"?-34:-12,22,12);}); // the tank bunker's service apron too
       yardPaths={key,cs,nx,ny,blk,memo:{}};}
     const Y=yardPaths,mk=A.map(Math.round).join()+">"+B.map(Math.round).join();if(Y.memo[mk])return Y.memo[mk];
     const {cs,nx,ny,blk}=Y,cell=p=>[Math.max(0,Math.min(nx-1,Math.floor(p[0]/cs))),Math.max(0,Math.min(ny-1,Math.floor((p[1]-L.ft)/cs)))];
@@ -3210,7 +3288,7 @@ const D=(function(){
   // Cable bot fences: posts with two strands. RJ11 is a thin beige cord with little plugs for barbs, RJ45 a thicker
   // blue-and-white twisted pair, fiber an aqua cable whose ends pulse with light, and level 4 a pair of laser beams.
   // Cubicle walls: a fabric partition standing along the lane, leaning slightly so its face shows; it rises as it's rebuilt.
-  function drawCubes(u){const st=WSTAT.cube(G.c.flame);
+  function drawCubes(u){const st=WSTAT.cube(lvM("cube"));
     for(const c of G.cubes){const top=c.y-c.h/2,bot=c.y+c.h/2;
       if(!c.up&&c.p<=0){ctx.fillStyle="rgba(110,120,132,.45)";for(let k=0;k<3;k++)ctx.fillRect(c.x-3*u+k*2.5*u,top+(k+0.5)*c.h/3,4*u,1.6*u);continue;} // knocked flat
       const p=c.up?1:c.p,hT=15*u*depth(top)*p,hB=15*u*depth(bot)*p,k=9*u;
@@ -3225,7 +3303,7 @@ const D=(function(){
       ctx.moveTo(c.x+lean(top),top-ht(top));ctx.lineTo(c.x+lean(bot),bot-ht(bot));ctx.stroke(); // top rail
       ctx.globalAlpha=1;
       if(c.up&&c.hp<st.hp){const w=12*u;ctx.fillStyle="rgba(0,0,0,.6)";ctx.fillRect(c.x+k/2-w/2,top-hT-5*u,w,2*u);ctx.fillStyle=`rgb(${wcol()})`;ctx.fillRect(c.x+k/2-w/2,top-hT-5*u,w*clamp01(c.hp/st.hp),2*u);}}}
-  function drawWires(u){const st=WSTAT.wire(G.c.flame),t=G.time,K=st.kind;
+  function drawWires(u){const st=WSTAT.wire(lvM("wire")),t=G.time,K=st.kind;
     for(const f of G.wires){const len=f.up?1:f.p;if(len<=0)continue;const y0=f.y-f.h/2,yE=y0+f.h*len,n=Math.max(2,Math.round(f.h/(14*u)));
       const hy=(y,h)=>y-h*u*depth(y); // height above the ground at y
       // the wire is a coil (concertina) of loops running along the fence line; level 4 is a pair of laser beams
@@ -3245,14 +3323,14 @@ const D=(function(){
         else{ctx.fillStyle=K==="fiber"?"#3A434C":"#5A4A38";ctx.fillRect(f.x-0.8*u*d,py-11*u*d,1.6*u*d,11*u*d);}}
       if(f.up&&f.hp<st.hp){const bw=12*u,bx=f.x-bw/2,by=hy(y0,13);ctx.fillStyle="rgba(5,8,12,.8)";ctx.fillRect(bx,by,bw,2*u);ctx.fillStyle=cbc()?(f.hp/st.hp<0.35?cbc().bad:cbc().ok):f.hp/st.hp<0.35?"#FF3B5C":"#FFB020";ctx.fillRect(bx,by,bw*Math.max(0,f.hp/st.hp),2*u);}}}
   // The cable bot: a small tracked robot with a cable spool, trailing cable while it strings a fence.
-  function drawWireBot(b,u){const d=depth(b.y),k=u*d*1.3,x=b.x,y=b.y,K=WSTAT.wire(G.c.flame).kind,c=wcol(),col={rj11:"#C9C2B0",rj45:"#2F6FD6",fiber:"#2EC4C4",laser:"#FF3B5C"}[K];
+  function drawWireBot(b,u){const d=depth(b.y),k=u*d*1.3,x=b.x,y=b.y,K=WSTAT.wire(lvM("wire")).kind,c=wcol(),col={rj11:"#C9C2B0",rj45:"#2F6FD6",fiber:"#2EC4C4",laser:"#FF3B5C"}[K];
     ctx.fillStyle="rgba(0,0,0,.35)";ctx.beginPath();ctx.ellipse(x,y+1*k,7*k,2*k,0,0,7);ctx.fill();
     ctx.fillStyle="#1E2226";ctx.fillRect(x-6*k,y-2.5*k,12*k,3*k);ctx.fillStyle="#3A4046";for(let i=0;i<4;i++)ctx.fillRect(x-5.5*k+i*3*k+((G.time*6)%1)*k,y-2*k,1.4*k,2*k);
     ctx.fillStyle=b.hit>0?"#C9D2C0":"#46525C";ctx.fillRect(x-5*k,y-7*k,10*k,4.6*k);ctx.fillStyle=`rgb(${c})`;ctx.fillRect(x-5*k,y-7*k,10*k,0.9*k);
     ctx.fillStyle="#2B3138";ctx.beginPath();ctx.arc(x+0.5*k,y-9.5*k,3.4*k,0,7);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1.3*k;ctx.beginPath();ctx.arc(x+0.5*k,y-9.5*k,2.4*k,0,7);ctx.stroke();
     if(Math.sin(G.time*8)>0){ctx.fillStyle="#FFB020";ctx.beginPath();ctx.arc(x-4*k,y-8*k,0.8*k,0,7);ctx.fill();}
     if(b.work){ctx.strokeStyle=col;ctx.lineWidth=0.7*k;ctx.beginPath();ctx.moveTo(x+0.5*k,y-7*k);ctx.lineTo(x+4*k,y-3.5*k);ctx.stroke();}
-    const mx=WSTAT.wire(G.c.flame).bhp;if(b.hp<mx){ctx.fillStyle="rgba(5,8,12,.8)";ctx.fillRect(x-6*k,y-16*k,12*k,1.8*k);ctx.fillStyle="#FF3B5C";ctx.fillRect(x-6*k,y-16*k,12*k*Math.max(0,b.hp/mx),1.8*k);}}
+    const mx=WSTAT.wire(lvM("wire")).bhp;if(b.hp<mx){ctx.fillStyle="rgba(5,8,12,.8)";ctx.fillRect(x-6*k,y-16*k,12*k,1.8*k);ctx.fillStyle="#FF3B5C";ctx.fillRect(x-6*k,y-16*k,12*k*Math.max(0,b.hp/mx),1.8*k);}}
   // Suicide drone: a small quad-rotor with a warhead and a blinking light.
   function drawDrone(x,y,u,a){const c=wcol(),k=u*1.1;ctx.save();ctx.translate(x,y);
     ctx.strokeStyle="#3A434C";ctx.lineWidth=1.2*k;ctx.beginPath();ctx.moveTo(-4*k,-3*k);ctx.lineTo(4*k,3*k);ctx.moveTo(-4*k,3*k);ctx.lineTo(4*k,-3*k);ctx.stroke();
@@ -3268,8 +3346,8 @@ const D=(function(){
     // barrel drawn over the turret, ending in a muzzle brake at 15k: the point shells leave from
     ctx.save();ctx.translate(x,y-10*k);ctx.rotate(t.a||0);ctx.fillStyle="#8A9584";ctx.fillRect(1*k,-1.3*k,14*k,2.6*k);ctx.fillStyle="#C2CBBC";ctx.fillRect(1*k,-1.3*k,14*k,0.7*k);
     ctx.fillStyle="#3A403A";ctx.fillRect(12.5*k,-1.9*k,2.5*k,3.8*k);ctx.restore();
-    if(t.state!=="back"&&t.ammo!=null){const mag=WSTAT.tank(G.c.mortar).mag;ctx.fillStyle="rgba(5,8,12,.8)";ctx.fillRect(x-8*k,y-18*k,16*k,2.4*k);ctx.fillStyle="#FFB020";ctx.fillRect(x-8*k,y-18*k,16*k*Math.max(0,t.ammo/mag),2.4*k);}
-    const st=WSTAT.tank(G.c.mortar);ctx.fillStyle="rgba(5,8,12,.8)";ctx.fillRect(x-8*k,y-21*k,16*k,2.4*k);ctx.fillStyle=hpOurs();ctx.fillRect(x-8*k,y-21*k,16*k*Math.max(0,t.hp/st.hp),2.4*k);}
+    if(t.state!=="back"&&t.ammo!=null){const mag=WSTAT.tank(lvM("tank")).mag;ctx.fillStyle="rgba(5,8,12,.8)";ctx.fillRect(x-8*k,y-18*k,16*k,2.4*k);ctx.fillStyle="#FFB020";ctx.fillRect(x-8*k,y-18*k,16*k*Math.max(0,t.ammo/mag),2.4*k);}
+    const st=WSTAT.tank(lvM("tank"));ctx.fillStyle="rgba(5,8,12,.8)";ctx.fillRect(x-8*k,y-21*k,16*k,2.4*k);ctx.fillStyle=hpOurs();ctx.fillRect(x-8*k,y-21*k,16*k*Math.max(0,t.hp/st.hp),2.4*k);}
   // Extraction helicopters fly the team back to the yard pad (the owner asked): fly at 200 U a second, shrinking to
   // yard scale, then land (0.8 s), let the troopers out to run back into the command post (2.6 s), and lift off to the left.
   const HELI={land:0.8,unload:2.6};
@@ -3334,7 +3412,7 @@ const D=(function(){
     ctx.fillStyle="rgba(0,0,0,.35)";ctx.fillRect(-13*k,-3*k,26*k,7*k);ctx.fillStyle="#1E2226";ctx.fillRect(-13*k,-6*k,26*k,12*k);
     ctx.fillStyle="#4E5A4A";ctx.fillRect(-11*k,-4.5*k,22*k,9*k);ctx.fillStyle=`rgb(${wcol()})`;ctx.fillRect(-11*k,-0.5*k,22*k,1*k);
     ctx.fillStyle="#5E6B58";ctx.beginPath();ctx.arc(0,0,4.2*k,0,7);ctx.fill();ctx.fillStyle="#8A9584";ctx.fillRect(2*k,-1.2*k,13*k,2.4*k);ctx.restore();}
-  function drawRefuel(x,y,s){const st=WSTAT.tank(G.c.mortar),t=G.time,L=yard(),dr=Math.min(1.6,st.reload*0.25),bayQ=[];
+  function drawRefuel(x,y,s){const st=WSTAT.tank(lvM("tank")),t=G.time,L=yard(),dr=Math.min(1.6,st.reload*0.25),bayQ=[];
     for(const q of G.tanks){if(q.state!=="reload")continue;const el=st.reload-q.rt;
       if(el<dr||q.rt<dr){const f=el<dr?el/dr:q.rt/dr,rt=tankRoute(L,q),[px,py]=alongPath(rt,Math.max(0,Math.min(1,f))),[nx,ny]=alongPath(rt,Math.max(0,Math.min(1,f+(el<dr?0.02:-0.02))));
         miniTank(px,py,s*0.42,Math.atan2(ny-py,nx-px));}else bayQ[q.i]=q;}
@@ -3386,9 +3464,9 @@ const D=(function(){
     for(const d of G.debris){d.life-=1/60;const a=Math.max(0,Math.min(1,d.life/2)),k=u*depth(d.y);ctx.globalAlpha=a;ctx.fillStyle="#2A3440";ctx.save();ctx.translate(d.x,d.y);ctx.rotate(-0.35);ctx.fillRect(-9*k,-1.6*k,18*k,3.2*k);ctx.fillStyle="rgba(150,200,240,.55)";ctx.fillRect(-6*k,-1*k,3*k,2*k);ctx.restore();ctx.globalAlpha=1;}
     G.debris=G.debris.filter(d=>d.life>0);
     for(const c of G.craters){ctx.fillStyle=c.c?`rgba(${c.c},.28)`:"rgba(12,9,6,.55)";ctx.beginPath();ctx.ellipse(c.x,c.y,c.r*1.6,c.r*0.6,0,0,7);ctx.fill();}
-    if(G.wires.length&&G.c.flame)drawWires(u);
-    if(G.cubes.length&&G.c.flame)drawCubes(u);
-    if(G.mines.length&&G.c.mortar){const st=WSTAT.mine(G.c.mortar),mc=wcol();
+    if(G.wires.length&&lvM("wire"))drawWires(u);
+    if(G.cubes.length&&lvM("cube"))drawCubes(u);
+    if(G.mines.length&&lvM("mine")){const st=WSTAT.mine(lvM("mine")),mc=wcol();
       for(const m of G.mines){const d=depth(m.y);
         if(m.rearm>0){const pr=1-m.rearm/(m.arm||st.reload);ctx.fillStyle="rgba(40,30,20,.85)";ctx.beginPath();ctx.ellipse(m.x,m.y,5.5*u*d,2*u*d,0,0,7);ctx.fill(); // dirt mound
           ctx.fillStyle="#2B3036";ctx.beginPath();ctx.ellipse(m.x,m.y,3*u*d*pr,1.2*u*d*pr,0,0,7);ctx.fill();
@@ -3406,7 +3484,7 @@ const D=(function(){
     ctx.globalAlpha=0.9*fl;ctx.fillStyle=col;ctx.fillRect(wx+w/2-1.5,top,2,H-top);
     ctx.globalAlpha=0.16*fl;ctx.fillRect(wx+w/2,top,8*u,H-top);ctx.globalAlpha=1;
     // flame nozzles along the wall glow during a burst
-    if(G.c.flame){ctx.fillStyle=G.fburst>0?"#FFB347":"#8A4A1A";for(let y=ft+10*u;y<fb;y+=26*u)ctx.fillRect(wx+w/2-1,y,3*u,4*u);}
+    if(G.end?lvM("flame"):G.c.flame){ctx.fillStyle=G.fburst>0?"#FFB347":"#8A4A1A";for(let y=ft+10*u;y<fb;y+=26*u)ctx.fillRect(wx+w/2-1,y,3*u,4*u);}
     // railgun on the wall: slides to its lane and glows as it charges
     if(G.c.rail){const ry=G.railY||mid,rc=G.rcharge||0,cc=wcol();ctx.fillStyle="#2A2033";ctx.fillRect(wx-12*u,ry-4.5*u,30*u,9*u);
       ctx.fillStyle=`rgba(${cc},${0.5+0.5*rc})`;ctx.fillRect(wx+2*u,ry-3*u,16*u,1.5*u);ctx.fillRect(wx+2*u,ry+1.5*u,16*u,1.5*u);
@@ -3440,7 +3518,7 @@ const D=(function(){
       ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(b.x,b.y1,(1.5+2*k)*u,(0.8+0.8*k)*u,0,0,7);ctx.fill();
       const z=b.small?0.6:1;ctx.fillStyle=`rgb(${b.c})`;ctx.beginPath();ctx.ellipse(b.x,y,1.8*u*z,3.2*u*z,0,0,7);ctx.fill();ctx.fillStyle="#E8E8E8";ctx.fillRect(b.x-1.8*u*z,y-4.2*u*z,3.6*u*z,1.2*u*z);}
     for(const j of G.jets)drawJet(j,u);
-    if(G.wbot&&G.wbot.state!=="dead"&&G.c.flame)drawWireBot(G.wbot,u);
+    if(G.wbot&&G.wbot.state!=="dead"&&lvM("wire"))drawWireBot(G.wbot,u);
     for(const d of G.drones){const lp=d.state==="lift"?Math.min(1,d.lt/0.7):1;
       if(d.state==="lift"){ctx.fillStyle=`rgba(0,0,0,${0.3*(1-lp)})`;ctx.beginPath();ctx.ellipse(d.x,d.y0+2*u,5*u*(1-lp*0.5),1.4*u,0,0,7);ctx.fill();} // shadow left on the pad
       drawDrone(d.x,d.y+(d.state==="hover"?Math.sin(G.time*3+d.slot)*1.5*u:0),u*(0.55+0.45*lp),d.a);}
@@ -3450,7 +3528,7 @@ const D=(function(){
     for(const p of G.tshells){const k=Math.min(1,p.t/p.T),x=p.x0+(p.x1-p.x0)*k,y=p.y0+((p.by||p.y1)-p.y0)*k;ctx.fillStyle="#FFD27A";ctx.beginPath();ctx.arc(x,y,1.8*u,0,7);ctx.fill();ctx.strokeStyle="rgba(255,200,120,.5)";ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-(p.x1-p.x0)*0.06,y-(p.y1-p.y0)*0.06);ctx.stroke();}
     for(const p of G.spits){const k=p.t/p.T,gx=p.x0+(p.x1-p.x0)*k,gy=p.y0+(p.y1-p.y0)*k-Math.sin(Math.PI*k)*30*u;ctx.fillStyle="rgba(140,230,60,.9)";ctx.beginPath();ctx.arc(gx,gy,2.2*u,0,7);ctx.fill();ctx.fillStyle="rgba(140,230,60,.35)";ctx.beginPath();ctx.arc(gx+3*u,gy-1*u,1.6*u,0,7);ctx.fill();}
     for(const q of G.squads)drawSquad(q,u);
-    drawHelis();
+    withMode("squad",drawHelis);
     {const bz=G.enemies.find(e=>e.v==="boss");if(bz){const bw=Math.min(W*0.5,420*u),bx=(W-bw)/2,by=fTop()+4*u;ctx.fillStyle="rgba(5,8,12,.85)";ctx.fillRect(bx-2,by-2,bw+4,10*u+4);
       ctx.fillStyle="#FF2BD6";ctx.fillRect(bx,by,bw*Math.max(0,bz.hp/bz.max),10*u);ctx.fillStyle="#F4F7FA";ctx.font=`600 ${Math.max(9,Math.round(9*u))}px "IBM Plex Mono", monospace`;ctx.textAlign="center";
       ctx.fillText(bossName().toUpperCase(),W/2,by+8.2*u);}}
@@ -3507,10 +3585,11 @@ const D=(function(){
   function refit(){if(!G)return;const o=G.c;G.c=cfg();if(G.status!=="lost")G.wall=Math.min(G.c.wallMax,G.wall+(G.c.wallMax-o.wallMax));layout();hud();}
   const canRepair=()=>!!(G&&live()&&G.wall<G.c.wallMax);
   function repair(n){if(!canRepair())return false;G.wall=Math.min(G.c.wallMax,G.wall+n);text(wallX()+46*U(),fTop()+14*U(),"+"+n+" WALL","#19F0FF");hud();return true;}
-  const endState=()=>G&&G.end?{wave:G.ew.n,brk:G.ew.st==="break"&&G.status==="live",t:G.ew.t,over:G.status==="lost",kills:G.kills}:null;
+  const endState=()=>G&&G.end?{wave:G.ew.n,brk:G.ew.st==="break"&&G.status==="live",t:G.ew.t,over:G.status==="lost",kills:G.kills,sel:G.sel}:null;
   function addAmmo(n,boxes){if(!live())return false;G.ammo+=n;supplyFlight(boxes||1);text(wallX()+46*U(),fTop()+14*U(),"+"+n+" AMMO","#FFB020");hud();return true;}
   return {codex:()=>({VARIANTS,SPECIALS,THEMED,FOE,BOSS_NAME,DPS,speed:ZOMBIE_SPEED,specialNight:SPECIAL_NIGHT,bossEvery:BOSS_EVERY}),portrait,mount,unmount,newRound,wave,correct,wrong,final,live,addAmmo,lost:()=>!!(G&&G.status==="lost"),failed:()=>!!(G&&G.failed),night:()=>G?G.night:(P.night||1),info:()=>({cfg:cfg(),V:VARIANTS[S.exam]||VARIANTS.net,FOE,DPS,speed:ZOMBIE_SPEED,nightDmg:NIGHT_DMG,specials:[...SPECIALS,THEMED[S.exam]].filter(Boolean),specialNight:SPECIAL_NIGHT,bossEvery:BOSS_EVERY,bossName:bossName()}),isPaused:()=>paused,setNext:f=>{nextFn=f;},setRestart:f=>{restartFn=f;},
-    startEndless,callWave,refit,repair,canRepair,endState,endBankRun,setEndHook:f=>{endHook=f;}};
+    startEndless,callWave,refit,repair,canRepair,endState,endBankRun,setEndHook:f=>{endHook=f;},clearMode,
+    sel:v=>{if(!G)return null;if(v!==undefined){G.sel=v;}return G.sel;}};
 })();
 
 function setExam(id){
@@ -3588,7 +3667,7 @@ function viewEndless(){
   $app.innerHTML=`<h1 style="position:absolute;left:-9999px">Endless Horde</h1>`;
   WPN=END_WPN;UPG=END_UPG; // the run's own towers and upgrades; route()'s cleanup puts the exam's back
   const strip=()=>document.getElementById("dEnd");
-  const go=()=>{RUN={scrap:150,xp:0,up:{},es:0,ex:0,best:0,over:false};D.startEndless();const r=strip();if(r){r.dataset.key="";endDock(r);}};
+  const go=()=>{RUN={scrap:150,xp:100,up:{},tw:{},pads:Array(END_PADS).fill(null),spent:{},es:0,ex:0,best:0,over:false};D.startEndless();const r=strip();if(r){r.dataset.key="";endDock(r);}};
   D.mount({endless:true});D.setNext(go);D.setEndHook(()=>{const r=strip();if(r)endDock(r);});go();
   const ph=()=>{D.endBankRun();save();};window.addEventListener("pagehide",ph);
   cleanup=()=>{window.removeEventListener("pagehide",ph);D.endBankRun();RUN=null;document.body.classList.remove("endless-mode");if(S.exam&&EXAMS[S.exam])setExam(S.exam);};
@@ -3597,21 +3676,51 @@ function viewEndless(){
 // levels or the wave state change, and their wallet and disabled states are updated in place, so a click isn't lost
 // to a redraw while kills keep changing the wallet.
 const endSupDis=(it,st)=>st.over||(it.xp?xpAvail()<it.xp:!hasScrap(it.scrap))||(it.wall&&!D.canRepair());
-const endWpnDis=(w,st)=>{const l=upL(w.k);return st.over||l>=w.max||(l?!hasScrap(w.cost(l)):xpAvail()<w.xp);};
+// Towers (stage 2): the panel follows the selected pad. An empty pad lists every pad tower not built yet (XP to
+// build); the wall (after the last pad, or tap the wall) holds the railgun; a built tower offers Upgrade (scrap) and
+// Sell, which returns half of what the tower cost.
+const endTw=m=>END_TOWERS.find(t=>t.m===m);
+const endHere=sel=>RUN?(sel==="rail"?(RUN.tw.rail?"rail":null):RUN.pads[sel]||null):null;
+function endBuild(m,sel){const T=endTw(m);if(!RUN||RUN.tw[m]||xpAvail()<T.xp)return false;
+  if(m!=="rail"){if(typeof sel!=="number"||RUN.pads[sel])return false;RUN.pads[sel]=m;}
+  spendXP(T.xp);RUN.tw[m]=1;RUN.spent[m]={xp:T.xp,sc:0};if(m==="rail")D.sel("rail");D.refit();return true;}
+function endUpgrade(m){const T=endTw(m),l=RUN&&RUN.tw[m];if(!l||l>=T.max||!hasScrap(T.cost(l)))return false;
+  const c=T.cost(l);spendScrap(c);RUN.tw[m]=l+1;RUN.spent[m].sc+=c;D.refit();return true;}
+function endSell(m){if(!RUN||!RUN.tw[m])return false;const sp=RUN.spent[m]||{xp:0,sc:0};
+  RUN.xp+=Math.floor(sp.xp/2);RUN.scrap+=Math.floor(sp.sc/2);delete RUN.tw[m];delete RUN.spent[m];
+  const i=RUN.pads.indexOf(m);if(i>=0){RUN.pads[i]=null;D.sel(i);}else D.sel(0);D.clearMode(m);D.refit();return true;}
+const endRefund=m=>{const sp=RUN&&RUN.spent[m];return sp?{xp:Math.floor(sp.xp/2),sc:Math.floor(sp.sc/2)}:{xp:0,sc:0};};
+function endTowerHTML(sel){const here=endHere(sel),lab=sel==="rail"?"Wall":"Pad "+(sel+1);
+  const nav=`<div class="epad"><button class="tpbtn" data-pad="-1" aria-label="Previous pad">‹</button><b>${lab}</b><button class="tpbtn" data-pad="1" aria-label="Next pad">›</button><small>or tap the yard</small></div>`;
+  if(here){const T=endTw(here),l=RUN.tw[here],mx=l>=T.max,rf=endRefund(here);
+    return nav+`<div class="ec own etw" title="${esc(T.d)}"><span>${T.n}</span><b>${pips(l,T.max)}</b><i>${esc(T.d)}</i></div>
+      <button class="ec" data-tu="${here}"><span>Upgrade</span><b>${mx?"Top level":"Level "+(l+1)}</b><i>${mx?"Maxed":T.cost(l)+" scrap"}</i></button>
+      <button class="ec" data-ts="${here}"><span>Sell</span><b>Returns</b><i>${rf.xp} XP${rf.sc?" + "+rf.sc+" scrap":""}</i></button>`;}
+  const can=END_TOWERS.filter(t=>!RUN.tw[t.m]&&(t.m==="rail")===(sel==="rail"));
+  return nav+(can.length?can.map(t=>`<button class="ec" data-tb="${t.m}" title="${esc(t.d)}"><span>${t.n}</span><b>${t.m==="rail"?"Wall mount":"Build here"}</b><i class="x">${t.xp} XP</i></button>`).join("")
+    :`<div class="ec etw"><span>Empty pad</span><i>Every pad tower is built. Sell one to build something else here.</i></div>`);}
 const endUpDis=(u,st)=>{const l=upL(u.k);return st.over||l>=u.max||!hasScrap(u.cost(l));};
 function endDock(root){const st=D.endState()||{over:true};
-  const key=[st.brk,st.over,st.wave,WPN.map(w=>upL(w.k)).join(),UPG.map(u=>upL(u.k)).join()].join("|");
+  const key=[st.brk,st.over,st.wave,st.sel,JSON.stringify(RUN?[RUN.tw,RUN.pads]:0),UPG.map(u=>upL(u.k)).join()].join("|");
   if(root.dataset.key!==key){root.dataset.key=key;
     const sup=END_SUPPLY.map(it=>`<button class="ec" data-s="${it.k}"><span>${it.n}</span><b>${it.wall?"+"+it.wall+" wall":"+"+it.amt+" ammo"}</b><i${it.xp?' class="x"':""}>${it.xp?it.xp+" XP":it.scrap+" scrap"}</i></button>`).join("");
-    const wp=WPN.map(w=>{const l=upL(w.k),mx=l>=w.max;return `<button class="ec${l?" own":""}" data-k="${w.k}" title="${esc(w.d)}"><span>${w.n}</span><b>${l?pips(l,w.max):"Not built"}</b><i${l?"":' class="x"'}>${mx?"Maxed":l?"Upgrade "+w.cost(l)+" scrap":"Build "+w.xp+" XP"}</i></button>`;}).join("");
+    const wp=endTowerHTML(st.sel==null?0:st.sel);
     const up=UPG.map(u=>{const l=upL(u.k),mx=l>=u.max;return `<button class="ec" data-k="${u.k}" title="${esc(u.d)}"><span>${u.n}</span><b>${pips(l,u.max)}</b><i>${mx?"Maxed":u.cost(l)+" scrap"}</i></button>`;}).join("");
     root.innerHTML=`<div class="ewal"><span>XP <b class="x" data-v="xp"></b></span><span>SCRAP <b data-v="sc"></b></span>${st.brk?`<button class="tpbtn hot" data-w="go">Send wave ${st.wave}</button>`:""}</div>
-      <div class="egrp"><span class="egh">Supplies</span>${sup}</div><div class="egrp"><span class="egh">Towers</span>${wp}</div><div class="egrp"><span class="egh">Upgrades</span>${up}</div>`;
-    root.querySelectorAll(".ec").forEach(b=>b.onclick=()=>{const ok=b.dataset.s?buySupply(b.dataset.s):buy(b.dataset.k);if(ok&&b.dataset.k)D.refit();endDock(root);});
+      <div class="egrp"><span class="egh">Supplies</span>${sup}</div><div class="egrp etws"><span class="egh">Towers</span>${wp}</div><div class="egrp"><span class="egh">Upgrades</span>${up}</div>`;
+    root.querySelectorAll("button.ec").forEach(b=>b.onclick=()=>{const d=b.dataset;let ok=false;
+      if(d.s)ok=buySupply(d.s);else if(d.k){ok=buy(d.k);if(ok)D.refit();}
+      else if(d.tb)ok=endBuild(d.tb,D.sel());else if(d.tu)ok=endUpgrade(d.tu);else if(d.ts)ok=endSell(d.ts);
+      if(ok)save();endDock(root);});
+    root.querySelectorAll("[data-pad]").forEach(b=>b.onclick=()=>{const list=[...Array(END_PADS).keys(),"rail"],cur=list.indexOf(D.sel());
+      D.sel(list[(Math.max(0,cur)+Number(b.dataset.pad)+list.length)%list.length]);endDock(root);});
     const g=root.querySelector("[data-w]");if(g)g.onclick=()=>{D.callWave();endDock(root);};}
   root.querySelector('[data-v="xp"]').textContent=xpTxt();root.querySelector('[data-v="sc"]').textContent=scrapTxt();
   root.querySelectorAll("[data-s]").forEach(b=>{b.disabled=endSupDis(END_SUPPLY.find(x=>x.k===b.dataset.s),st);});
-  root.querySelectorAll("[data-k]").forEach(b=>{const k=b.dataset.k,w=WPN.find(x=>x.k===k);b.disabled=w?endWpnDis(w,st):endUpDis(UPG.find(x=>x.k===k),st);});
+  root.querySelectorAll("[data-k]").forEach(b=>{b.disabled=endUpDis(UPG.find(x=>x.k===b.dataset.k),st);});
+  root.querySelectorAll("[data-tb]").forEach(b=>{b.disabled=st.over||xpAvail()<endTw(b.dataset.tb).xp;});
+  root.querySelectorAll("[data-tu]").forEach(b=>{const T=endTw(b.dataset.tu),l=RUN.tw[T.m]||0;b.disabled=st.over||l>=T.max||!hasScrap(T.cost(l));});
+  root.querySelectorAll("[data-ts]").forEach(b=>{b.disabled=st.over;});
 }
 // A slow horde shuffling across the bottom of the title screen.
 function menuHorde(cv){
