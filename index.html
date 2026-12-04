@@ -1217,6 +1217,23 @@ html[data-cb] .explain.verdict-ok>b:first-child::before{content:"\2713\00a0"}
 html[data-cb] .explain.verdict-bad>b:first-child::before{content:"\2717\00a0"}
 html[data-cb="rg"] .dbar i.low,html[data-cb="by"] .dbar i.low{background:var(--cb-bad)}
 html[data-cb] .dbar i.low{background-image:repeating-linear-gradient(135deg,transparent 0 4px,rgba(0,0,0,.45) 4px 8px)} /* stripes, so a low wall reads without color */
+/* Endless Horde: the outpost fills the screen, with the run's armory strip along the bottom */
+body.endless-mode{padding-bottom:0!important;overflow:hidden}
+body.endless-mode .dock{top:0;height:auto;display:flex;flex-direction:column;border-top:0;padding-bottom:0}
+body.endless-mode .dock::before{display:none}
+.dock.endless .dock-in{flex:1;height:auto;min-height:0}
+.edock{flex:none;display:flex;gap:10px;align-items:stretch;overflow-x:auto;padding:8px max(10px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));border-top:1px solid var(--tp-cyan);background:#070B10;font-family:var(--f-mono);scrollbar-width:thin;box-shadow:0 -8px 30px rgba(25,240,255,.12)}
+.ewal{flex:none;display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:12px;letter-spacing:.08em;color:var(--tp-dim);min-width:92px}
+.ewal b{color:var(--tp-ink);font-variant-numeric:tabular-nums}.ewal b.x{color:#C9A8FF}
+.ewal .tpbtn{padding:5px 8px;font-size:11px}
+.egrp{flex:none;display:flex;gap:6px;align-items:stretch}
+.egh{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--tp-amb);text-align:center}
+.ec{flex:none;width:118px;display:flex;flex-direction:column;gap:3px;padding:6px 8px;text-align:left;background:rgba(25,240,255,.05);border:1px solid var(--tp-line);color:var(--tp-ink);font:inherit;font-size:11px;cursor:pointer;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+.ec>span{font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ec>b{color:var(--tp-cyan);font-weight:500;min-height:12px}.ec>i{font-style:normal;color:var(--tp-amb)}.ec>i.x{color:#C9A8FF}
+.ec:hover:not(:disabled),.ec:focus-visible{background:rgba(25,240,255,.14);border-color:var(--tp-cyan)}
+.ec:disabled{opacity:.4;cursor:default}.ec.own{border-color:rgba(25,240,255,.45)}
+.mcat.locked{opacity:.62}.mcat.mend .mgo{color:var(--oc)}
 </style>
 </head>
 <body>
@@ -1687,7 +1704,7 @@ const EXAM_IDS=["net","sec","a1","a2","cissp","wd","wdx","xl","xlx","pp","ol","a
 const perExam=f=>Object.fromEntries(EXAM_IDS.map(id=>[id,f(id)]));
 const EX_FIELDS=["qs","dom","review","reviewHits","missedEver","mock","mockLast","mockHistory","best","missedPorts","answered","night","bestNight","rounds","labs","labHist"];
 function exFresh(){return {qs:{},dom:{},review:[],reviewHits:{},missedEver:[],mock:null,mockLast:null,mockHistory:[],best:{ports:0,osi:0,subnet:0,quick:0,control:0,attack:0,hardware:0,command:0,wintool:0,concept:0,acro:0,steps:0,fw:0,ribbon:0,keys:0,lab:0,mock:null},missedPorts:{},answered:0,night:1,bestNight:0,rounds:[],labs:{},labHist:[]};} // labs: best tasks done per practice project; labHist: timed practice exam scores // rounds: each finished quick exam {t,c,n}, for the home chart // night: each exam has its own night counter (the owner asked)
-function freshState(){return {xp:0,streak:0,lastDay:null,exam:null,settings:{expandChoices:true,playerName:"",music:true,musicVol:0.5,sfx:true,sfxVol:0.5,cb:"off"},ach:{},borrow:{},seen:{},ex:perExam(()=>exFresh()),
+function freshState(){return {xp:0,streak:0,lastDay:null,exam:null,settings:{expandChoices:true,playerName:"",music:true,musicVol:0.5,sfx:true,sfxVol:0.5,cb:"off"},ach:{},borrow:{},seen:{},endless:{best:0,bestKills:0,runs:0},ex:perExam(()=>exFresh()),
   base:{scrap:0,up:perExam(()=>({})),night:1,bestNight:0,xpSpent:0,stock:0,kills:0,bestKills:0}};}
 function mergeEx(src){
   const e=exFresh();if(!src||typeof src!=="object")return e;
@@ -1707,7 +1724,7 @@ function load(){const d=freshState();try{const r=JSON.parse(localStorage.getItem
   const up=(r.base&&r.base.up)||{};
   const perEx=EXAM_IDS.some(id=>up[id]); // older saves kept Network+ upgrade levels flat in base.up
   d.base.up=perExam(id=>perEx?Object.assign({},up[id]):(id==="net"?Object.assign({},up):{}));
-  d.ach=Object.assign({},r.ach||{});d.borrow=Object.assign({},r.borrow||{});d.seen=Object.assign({},r.seen||{});
+  d.ach=Object.assign({},r.ach||{});d.borrow=Object.assign({},r.borrow||{});d.seen=Object.assign({},r.seen||{});d.endless=Object.assign(d.endless,r.endless||{});
   // Saves from before each exam had its own night counter: the shared night goes to the exam played last.
   if(!d.base.perNight){const last=EXAM_IDS.includes(d.exam)?d.exam:"net";d.ex[last].night=Math.max(d.ex[last].night||1,d.base.night||1);d.ex[last].bestNight=Math.max(d.ex[last].bestNight||0,d.base.bestNight||0);d.base.perNight=1;}
   // Mocks passed before achievements existed unlock their achievement (without the bonus).
@@ -1846,11 +1863,13 @@ const reward=d=>TIERS[TIER[d]];
 // The admin panel exists only in the owner's testing preview: ADMIN is false here, and the preview build sets it to true.
 const ADMIN=false;
 const infXP=()=>ADMIN&&!!(S.settings.admin&&S.settings.admin.xp), infScrap=()=>ADMIN&&!!(S.settings.admin&&S.settings.admin.scrap);
-function xpAvail(){return infXP()?Infinity:Math.max(0,S.xp-(S.base.xpSpent||0));}
-const xpTxt=()=>infXP()?"∞":xpAvail(), scrapTxt=()=>infScrap()?"∞":S.base.scrap;
-const hasScrap=c=>infScrap()||S.base.scrap>=c;
-function spendScrap(c){if(!infScrap())S.base.scrap-=c;}
-function spendXP(c){if(!infXP())S.base.xpSpent=(S.base.xpSpent||0)+c;}
+// An Endless Horde run (RUN, see "Endless Horde") has its own wallet and upgrades; while one is on, these read and spend it.
+let RUN=null;
+function xpAvail(){return infXP()?Infinity:RUN?RUN.xp:Math.max(0,S.xp-(S.base.xpSpent||0));}
+const xpTxt=()=>infXP()?"∞":xpAvail(), scrapTxt=()=>infScrap()?"∞":RUN?RUN.scrap:S.base.scrap;
+const hasScrap=c=>infScrap()||(RUN?RUN.scrap:S.base.scrap)>=c;
+function spendScrap(c){if(infScrap())return;if(RUN)RUN.scrap-=c;else S.base.scrap-=c;}
+function spendXP(c){if(infXP())return;if(RUN)RUN.xp-=c;else S.base.xpSpent=(S.base.xpSpent||0)+c;}
 const NET_UPG=[ // bought with scrap
  {k:"caliber",n:"Heavy caliber",d:"+0.8 turret damage a round. Level 5 adds explosive rounds",max:5,cost:l=>40+40*l},
  {k:"autoload",n:"Autoloader",d:"+0.38 shots a second per turret. Level 5 adds armor-piercing rounds",max:5,cost:l=>40+35*l},
@@ -1864,6 +1883,12 @@ const NET_WPN=[ // unlocked with XP, then upgraded with scrap
  {k:"mortar",n:"Tank bunker",d:"Tanks roll out to fight, then return to the bunker to reload. Level 4 adds damage and ammo.",xp:450,max:4,cost:l=>150+100*(l-1),tank:true},
  {k:"rail",n:"Railgun",d:"A beam that pierces every hostile in its lane.",xp:650,max:3,cost:l=>180+120*(l-1)}
 ];
+const END_UPG=NET_UPG.filter(u=>u.k!=="cache").concat([{k:"cache",n:"Salvage crew",d:"+1 round of ammo salvaged from every kill",max:5,cost:l=>30+30*l}]);
+const END_WPN=[ // the run's towers, unlocked with the run's XP
+ {k:"flame",n:"Flame bunker",d:"Burns hostiles that reach the wall. Uses no ammo.",xp:100,max:3,cost:l=>90+70*(l-1)},
+ {k:"tesla",n:"Tesla coil",d:"Chain lightning that jumps between hostiles and stuns them.",xp:200,max:3,cost:l=>130+90*(l-1)},
+ {k:"mortar",n:"Mortar pit",d:"Lobs shells at the densest pack; the blast knocks zombies back.",xp:300,max:3,cost:l=>150+100*(l-1)},
+ {k:"rail",n:"Railgun",d:"A beam that pierces every hostile in its lane.",xp:450,max:3,cost:l=>180+120*(l-1)}];
 // Weapon stats by level (set by the owner): every exam's weapons share these mechanics under their own names.
 // Ranges and radii are in outpost units (U px); 3.84 units is about 1 m on the field ruler.
 // Zombie strength (health, speed, wall damage) climbs every night up to night 10, then only every 5 nights (the owner's rule).
@@ -1928,21 +1953,35 @@ const SUPPLY=[ // ammo: straight to the guns during a night, otherwise stockpile
  {k:"pallet",n:"Ammo pallet",amt:150,scrap:50,d:"150 rounds, best value",boxes:5},
  {k:"airdrop",n:"Airdrop",amt:200,xp:60,d:"200 rounds, paid with XP",boxes:10}
 ];
+// Endless Horde (the owner's design): a separate mode on the main menu, unlocked once any exam's outpost reaches
+// night END_UNLOCK. Endless waves of the whole horde with short breaks between them; kills pay scrap and XP into the run's
+// own wallet (RUN), spent on the dock along the bottom of the screen, and END_BANK of what the run earned is kept.
+const END_UNLOCK=25,END_BANK=0.1;
+const endReach=()=>Math.max(1,...EXAM_IDS.map(id=>(S.ex[id]&&S.ex[id].night)||1));
+const endUnlocked=()=>endReach()>=END_UNLOCK;
+const END_SUPPLY=[
+ {k:"crate",n:"Ammo crate",amt:40,scrap:10,d:"40 rounds",boxes:1},
+ {k:"pallet",n:"Ammo pallet",amt:150,scrap:30,d:"150 rounds",boxes:5},
+ {k:"airdrop",n:"Airdrop",amt:250,xp:40,d:"250 rounds, paid with XP",boxes:10},
+ {k:"repair",n:"Repair crew",wall:40,scrap:25,d:"Patches 40 wall"}];
+const supplyList=()=>RUN?END_SUPPLY:SUPPLY;
 function buySupply(k){
-  const it=SUPPLY.find(x=>x.k===k);if(!it)return false;
+  const it=supplyList().find(x=>x.k===k);if(!it)return false;
+  if(it.wall&&!D.canRepair())return false;
   if(it.xp){if(xpAvail()<it.xp)return false;spendXP(it.xp);}
   else{if(!hasScrap(it.scrap))return false;spendScrap(it.scrap);}
-  if(!D.addAmmo(it.amt,it.boxes))S.base.stock=(S.base.stock||0)+it.amt;
+  if(it.wall)D.repair(it.wall);
+  else if(!D.addAmmo(it.amt,it.boxes))S.base.stock=(S.base.stock||0)+it.amt;
   save();renderHud();return true;
 }
-const upSet=()=>S.base.up[S.exam]||(S.base.up[S.exam]={});
+const upSet=()=>RUN?RUN.up:S.base.up[S.exam]||(S.base.up[S.exam]={});
 // Borrowed weapons (a mock exam reward, designed by the owner): passing a mock lets you send one of that exam's unique
 // weapons (those with a special mode) to another exam. S.borrow[target]={from,k}: it replaces the target's weapon in
 // slot k, at the level it has in its home exam (at least 1), and is upgraded there, not here.
 const uniqueWeapons=id=>(EXAMS[id].WPN||[]).filter(w=>wMode(w));
 function borrowOf(id){const b=S.borrow&&S.borrow[id];if(!b||!EXAMS[b.from])return null;const w=EXAMS[b.from].WPN.find(x=>x.k===b.k);return w&&wMode(w)?Object.assign({},b,{w}):null;}
 const homeL=(id,k)=>Math.max(1,(S.base.up[id]||{})[k]||0);
-const upL=k=>{const bo=borrowOf(S.exam);if(bo&&bo.k===k)return homeL(bo.from,k);return upSet()[k]||0;};
+const upL=k=>{if(RUN)return RUN.up[k]||0;const bo=borrowOf(S.exam);if(bo&&bo.k===k)return homeL(bo.from,k);return upSet()[k]||0;};
 function buy(k){
   const u=UPG.find(x=>x.k===k),w=WPN.find(x=>x.k===k),l=upL(k);if(w&&w.borrowed)return false; // upgraded in its home exam
   if(w&&l===0){if(xpAvail()<w.xp)return false;spendXP(w.xp);upSet()[k]=1;save();renderHud();return true;}
@@ -1990,26 +2029,27 @@ const D=(function(){
   const HOMING_EVERY=6, HOMING_X=3, MISSILE_SPEED=520;
   function cfg(){return{turrets:2+upL("turrets")+(upL("turrets")>=3?1:0),homing:upL("turrets")>=3,dmg:TURRET_DMG0+0.8*upL("caliber"),explosive:upL("caliber")>=5,ap:upL("autoload")>=5,rate:TURRET_RATE+0.38*upL("autoload"),wallMax:100+40*upL("plating"),ammo0:50+20*upL("cache"),bonusAmmo:5*upL("cache"),flame:upL("flame"),tesla:upL("tesla"),mortar:upL("mortar"),rail:upL("rail")};}
 
-  function mount(){
-    if(dock)return;
+  let endHook=null; // Endless Horde: redraws the dock's armory strip as the wallet changes
+  function mount(opt){
+    if(dock)return;const endless=!!(opt&&opt.endless);
     dock=document.createElement("section");
-    dock.className="dock tp";dock.setAttribute("aria-label","Outpost defense");
+    dock.className="dock tp"+(endless?" endless":"");dock.setAttribute("aria-label","Outpost defense");
     dock.innerHTML=`<div class="dock-in">
       <canvas aria-hidden="true"></canvas>
       <div class="dhud">
-        <div class="dh-g"><span class="dtag">NIGHT <b id="dNight">1</b></span><span class="dwall">WALL <span class="dbar"><i id="dWallBar"></i></span><b id="dWall">100</b></span></div>
-        <div class="dh-g"><span>AMMO <b id="dAmmo">0</b></span><span title="Cannon rounds fired per second, over the last 2 seconds">RPS <b id="dRps">0.0</b></span><span title="Zombies destroyed tonight">KILLS <b id="dKills">0</b></span><span>SCRAP <b id="dScrap">0</b></span><button class="tpbtn" id="dPause">Pause</button><button class="tpbtn" id="dShop">Armory</button></div>
+        <div class="dh-g"><span class="dtag">${endless?"WAVE":"NIGHT"} <b id="dNight">1</b></span><span class="dwall">WALL <span class="dbar"><i id="dWallBar"></i></span><b id="dWall">100</b></span></div>
+        <div class="dh-g"><span>AMMO <b id="dAmmo">0</b></span><span title="Cannon rounds fired per second, over the last 2 seconds">RPS <b id="dRps">0.0</b></span><span title="Zombies destroyed tonight">KILLS <b id="dKills">0</b></span><span>SCRAP <b id="dScrap">0</b></span><button class="tpbtn" id="dPause">Pause</button>${endless?"":`<button class="tpbtn" id="dShop">Armory</button>`}</div>
       </div>
       <div class="dstatus" id="dStatus"></div>
       <div class="dbanner" id="dBanner" hidden></div>
       <div class="dpause" id="dPauseMenu" role="dialog" aria-label="Paused" hidden></div>
       <div class="dshop" id="dShopP" hidden><div class="dshop-h"><span>ARMORY</span><button class="tpbtn" id="dShopX">Close</button></div><div id="dShopGrid"></div><p class="dnote">The fight pauses while the armory is open. Purchases take effect immediately, and ammo goes straight to the guns.</p></div>
-    </div>`;
+    </div>${endless?`<div class="edock" id="dEnd" aria-label="Endless armory"></div>`:""}`;
     document.body.appendChild(dock);document.body.classList.add("has-dock");
     cv=dock.querySelector("canvas");ctx=cv.getContext("2d");hudEl=dock.querySelector(".dhud");
     $("dPause").onclick=()=>setPause(!paused);
     document.addEventListener("keydown",onPauseKey);
-    $("dShop").onclick=()=>toggleShop(true);
+    if($("dShop"))$("dShop").onclick=()=>toggleShop(true);
     $("dShopX").onclick=()=>toggleShop(false);
     if(window.ResizeObserver){ro=new ResizeObserver(resize);ro.observe(dock.querySelector(".dock-in"));}else window.addEventListener("resize",resize);
     resize();last=performance.now();raf=requestAnimationFrame(frame);
@@ -2019,7 +2059,7 @@ const D=(function(){
     cancelAnimationFrame(raf);if(ro){ro.disconnect();ro=null;}else window.removeEventListener("resize",resize);
     setPause(false);document.removeEventListener("keydown",onPauseKey);
     dock.remove();dock=null;G=null;document.body.classList.remove("has-dock");
-    shopOpen=false;nextFn=null;restartFn=null;save();
+    shopOpen=false;nextFn=null;restartFn=null;endHook=null;save();
   }
   function resize(){
     if(!dock)return;const box=dock.querySelector(".dock-in");
@@ -2035,13 +2075,53 @@ const D=(function(){
   }
   function newRound(){
     const c=cfg();
-    G={c,shotT:[],night:P.night||1,ammo:c.ammo0,wall:c.wallMax,enemies:[],fx:[],splats:[],shells:[],q:[],status:"live",spawning:false,sT:1.5,bT:30,bomber:null,bombs:[],kills:0,time:0,tcd:3,mcd:4,rcd:5,turrets:[],wave:0,waves:0,rounds:[],missiles:[],quizDone:false,bonus:0,railY:0,fcd:0,fburst:0,craters:[],railBy:null,rcharge:0,spits:[],debris:[],mines:[],jets:[],tbombs:[],squads:[],sqcd:0,ship:null,helis:[],grens:[],planes:[],pallets:0,palT:0,wires:[],wbot:null,drones:[],dstock:null,dcd:0.5,drb:0,tanks:[],tshells:[],cubes:[]};
+    G=freshG(c,P.night||1);
     const stock=S.base.stock||0;if(stock){G.ammo+=stock;S.base.stock=0;save();text(wallX()+46*U(),fTop()+14*U(),"+"+stock+" FROM STOCKPILE","#FFB020");}
     layout();hideBanner();toggleShop(false);setPause(false);hud();
     G.bossDue=G.night%BOSS_EVERY===0;G.bossT=12; // a super boss arrives 12 s into every 10th night
     if(G.bossDue)text(W/2,fTop()+36*U(),`NIGHT ${G.night} · SUPER BOSS NIGHT`,"#FF2BD6");
     else if(G.night>1&&effNight(G.night)>effNight(G.night-1))text(W/2,fTop()+36*U(),`NIGHT ${G.night} · THE HORDE GROWS STRONGER`,"#FF2BD6");
   }
+  function freshG(c,night){
+    return {c,shotT:[],night,ammo:c.ammo0,wall:c.wallMax,enemies:[],fx:[],splats:[],shells:[],q:[],status:"live",spawning:false,sT:1.5,bT:30,bomber:null,bombs:[],kills:0,time:0,tcd:3,mcd:4,rcd:5,turrets:[],wave:0,waves:0,rounds:[],missiles:[],quizDone:false,bonus:0,railY:0,fcd:0,fburst:0,craters:[],railBy:null,rcharge:0,spits:[],debris:[],mines:[],jets:[],tbombs:[],squads:[],sqcd:0,ship:null,helis:[],grens:[],planes:[],pallets:0,palT:0,wires:[],wbot:null,drones:[],dstock:null,dcd:0.5,drb:0,tanks:[],tshells:[],cubes:[]};
+  }
+  // ---- Endless Horde run (see END_UNLOCK): waves with breaks between them, the whole horde mixed together. Every
+  // END_NEW waves a new zombie type joins (END_INTRO, in order), and every BOSS_EVERY waves one of the 12 exams' bosses
+  // arrives, a different one each time, in its exam's color. The wall carries over between waves.
+  const END_BREAK=15,END_NEW=5;
+  const END_INTRO=[["w","worm"],["s","spitter"],["b","ransom"],["s","shield"],["w","surge"],["s","burrow"],["s","storm"],["b","trojan"],["w","bot"],["s","scream"],
+    ["b","apt"],["w","phish"],["s","bloat"],["b","chassis"],["w","spy"],["s","soceng"],["w","rootkit"],["s","overclock"],["b","manager"],["w","intern"],
+    ["s","keylog"],["w","insider"],["s","zeroday"],["w","spark"],["s","macro"],["w","clerk"],["s","circular"],["s","transition"],["s","replyall"],["s","lock"]];
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  function endRoster(n){const R={w:["walker"],b:["brute"],s:[]};END_INTRO.slice(0,Math.floor(n/END_NEW)).forEach(([k,v])=>R[k].push(v));return R;}
+  const endWave=n=>{const nw=Math.min(160,8+3*n),nb=Math.floor(n/2)+(n>=3?1:0);return {nw,nb,gap:Math.max(0.22,(18+0.6*n)/(nw+nb))};};
+  const endBoss=n=>EXAM_IDS[(Math.floor(n/BOSS_EVERY)-1)%EXAM_IDS.length];
+  function startEndless(){
+    const c=cfg();G=freshG(c,1);G.end=true;G.ammo=300;G.ew={n:1,st:"break",t:END_BREAK,q:[],sT:0,gap:1};
+    layout();hideBanner();setPause(false);hud();
+    text(W/2,fTop()+30*U(),"ENDLESS HORDE · BUILD UP, THEN HOLD","#FF2BD6");text(W/2,fTop()+48*U(),`WAVE 1 IN ${END_BREAK}s`,"#19F0FF");
+  }
+  function endStart(){const w=G.ew,n=w.n,P0=endWave(n);G.night=n;w.st="wave";w.sT=1;w.gap=P0.gap;
+    const q=Array(P0.nw).fill("w");for(let i=0;i<P0.nb;i++)q.splice(Math.floor((i+0.5)/P0.nb*q.length),0,"b");w.q=q.reverse();
+    G.bossDue=n%BOSS_EVERY===0;G.bossT=8;
+    text(W/2,fTop()+30*U(),`WAVE ${n}`,"#FF2BD6");
+    if(n%END_NEW===0&&END_INTRO[n/END_NEW-1]){const v=END_INTRO[n/END_NEW-1][1];text(W/2,fTop()+48*U(),`NEW HOSTILE · ${((FOE_INFO[v]||[v])[0]).toUpperCase()}`,"#FFB020");}
+  }
+  function endClear(){const w=G.ew,n=w.n,sc=10+4*n,xp=5+2*n;payLoot(sc,xp);G.wall=Math.min(G.c.wallMax,G.wall+G.c.wallMax*0.05);
+    RUN.best=Math.max(RUN.best||0,n);w.n++;w.st="break";w.t=END_BREAK;G.bossDue=false;
+    text(W/2,fTop()+30*U(),`WAVE ${n} CLEARED · +${sc} SCRAP · +${xp} XP`,"#19F0FF");
+    const nx=w.n;if(nx%BOSS_EVERY===0)text(W/2,fTop()+48*U(),`NEXT: ${(BOSS_NAME[endBoss(nx)]||"SUPER BOSS").toUpperCase()}`,"#FF2BD6");
+    else if(nx%END_NEW===0)text(W/2,fTop()+48*U(),"NEXT WAVE BRINGS A NEW HOSTILE","#FFB020");
+  }
+  // Call the next wave early: the seconds left on the break pay a scrap each.
+  function callWave(){if(!G||!G.end||G.status!=="live"||G.ew.st!=="break")return;const b=Math.ceil(G.ew.t);if(b>0){payLoot(b,0);text(W/2,fTop()+66*U(),`EARLY CALL · +${b} SCRAP`,"#FFB020");}G.ew.t=0;endStart();hud();}
+  // Loot: in a run it goes to the run's wallet (and counts toward what's banked); otherwise to the shared scrap and XP.
+  function payLoot(sc,xp){if(G&&G.end&&RUN){RUN.scrap+=sc;RUN.xp+=xp;RUN.es+=sc;RUN.ex+=xp;}else{S.base.scrap+=sc;if(xp)award(xp);}}
+  // The run ends when the wall falls or you leave: END_BANK of the scrap and XP it earned goes to your main wallet.
+  function endBankRun(){if(!RUN||RUN.over)return null;RUN.over=true;const w=G&&G.ew,reached=w?(w.st==="wave"?w.n:w.n-1):0;
+    const bs=Math.floor(RUN.es*END_BANK),bx=Math.floor(RUN.ex*END_BANK);S.base.scrap+=bs;if(bx)award(bx);
+    const E=S.endless;E.runs=(E.runs||0)+1;E.best=Math.max(E.best||0,reached);if(G)E.bestKills=Math.max(E.bestKills||0,G.kills);save();
+    return {reached,bs,bx};}
   // Variants per exam (e.t, w or b, still sets size, health bar and scrap):
   // Network+: walkers and brutes. Security+: botnet zombies, fast fragile worms, and ransomware brutes that
   // encrypt (wipe) ammo at the wall. A+ Core 1: sparks, fast power surges and armored chassis brutes.
@@ -2057,8 +2137,9 @@ const D=(function(){
     boss:{hp:12,sp:0.3,dm:4}};
   const BOSS_EVERY=10,BOSS_NAME={net:"Broadcast Behemoth",sec:"Botnet Overlord",a1:"Meltdown Titan",a2:"Bluescreen Colossus",cissp:"Nation-State Leviathan",
     wd:"Endless Manuscript",wdx:"Master Document Leviathan",xl:"Spreadsheet Colossus",xlx:"Pivot Titan",pp:"Slide Deck Behemoth",ol:"Inbox Overlord",ac:"Database Juggernaut"};
-  const bossName=()=>BOSS_NAME[S.exam]||"Super boss";
+  const bossName=()=>BOSS_NAME[G&&G.end&&G.bossId||S.exam]||"Super boss";
   function spawnBoss(){const u=U(),y=(fTop()+fBot())/2,e=mkFoe("b","boss",W+30*u,y);snd("roar",W);e.sum=8;e.lx=e.x;G.enemies.push(e);
+    if(G.end){G.bossId=endBoss(G.ew.n);e.bc=WCOL[G.bossId];}
     text(W/2,fTop()+36*u,`${bossName().toUpperCase()} INCOMING`,"#FF2BD6");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)G.shake=0.5;}
   // Specials: five shared types plus one themed type per exam (weighted double). Spitters stop at SPIT_AT and spit acid
   // at the wall or a team in their lane; shield bearers block turret, team and railgun fire until the shield breaks;
@@ -2078,7 +2159,7 @@ const D=(function(){
   // and shields soak up direct fire (turret rounds, team rifles, railgun) until they break.
   const EXAM_DMG={sec:1.15,a2:1.15}; // small boost for the two exams that fell short of night 150 (the owner approved)
   function hurt(e,d,src){
-    if(e.under)return false;d*=EXAM_DMG[S.exam]||1;
+    if(e.under)return false;d*=G.end?1:EXAM_DMG[S.exam]||1;
     if(e.v==="zeroday"){const t=e.imm[src];if(t===undefined){e.imm[src]=G.time+0.4;if(!e.immT||G.time-e.immT>0.8){e.immT=G.time;text(e.x,e.y-34*U(),"IMMUNE","#D9C7FF");}return false;}if(G.time<t)return false;}
     if(e.v==="lock"&&(src==="gun"||src==="ap"||src==="squad"||src==="rail"))d*=0.5; // record lock: direct fire does half damage
     if(e.sh>0&&(src==="gun"||src==="squad"||src==="rail")){e.sh-=d;
@@ -2104,6 +2185,8 @@ const D=(function(){
     return o;
   }
   function spawn(t){
+    if(G.end){const R=endRoster(G.ew.n);let v=pick(t==="b"?R.b:R.w);if(t!=="b"&&R.s.length&&Math.random()<Math.min(0.4,0.08+0.012*G.ew.n))v=pick(R.s);
+      G.enemies.push(mkFoe(t,v,W+rnd(10,40),rnd(fTop()+10,fBot()-2)));return;}
     const V=VARIANTS[S.exam]||VARIANTS.net;let v=t==="b"?V[2]:(Math.random()<0.3?V[1]:V[0]);
     if(t!=="b"&&Math.random()<specialChance()){const p=specialPool();v=p[Math.floor(Math.random()*p.length)];}
     G.enemies.push(mkFoe(t,v,W+rnd(10,40),rnd(fTop()+10,fBot()-2)));
@@ -2132,7 +2215,7 @@ const D=(function(){
   // G.lt counts seconds of live spawning tonight (pauses don't count); rush() is one step per RUSH_STEP s, growing
   // smoothly and capped at RUSH_MAX. Each step: +25% spawn rate, +8% pack chance, +15% brute rate and +8% special
   // chance, and specials can turn up before SPECIAL_NIGHT.
-  const RUSH_STEP=600,RUSH_MAX=6,rush=()=>Math.min(RUSH_MAX,(G.lt||0)/RUSH_STEP);
+  const RUSH_STEP=600,RUSH_MAX=6,rush=()=>G.end?0:Math.min(RUSH_MAX,(G.lt||0)/RUSH_STEP);
   const spawnGap=()=>1/(Math.min(1.6,0.28+0.06*(capN(G.night)-1))*(1+0.25*rush()))*rnd(0.6,1.4);
   const packChance=()=>Math.min(0.85,Math.min(0.6,0.06*(capN(G.night)-1))+0.08*rush()); // the night part keeps its old 0.6 cap
   const bruteGap=()=>Math.max(22,45-2*capN(G.night))/(1+0.15*rush())*rnd(0.85,1.15);
@@ -2168,9 +2251,14 @@ const D=(function(){
     G.carry=Math.max(0,Math.floor(G.ammo));S.base.stock=(S.base.stock||0)+G.carry; // leftover ammo carries over to the next night
     save();showBanner("won");
   }
-  function lose(){G.status="lost";G.q=[];G.rounds=[];G.missiles=[];G.jets=[];G.tbombs=[];G.squads=[];G.ship=null;G.sortie=null;G.helis=[];G.grens=[];G.spits=[];G.drones=[];G.carry=Math.max(0,Math.floor(G.ammo));S.base.stock=(S.base.stock||0)+G.carry;G.ammo=0;S.base.bestKills=Math.max(S.base.bestKills||0,G.kills);save();showBanner("lost");}
+  function lose(){if(G.end){G.status="lost";G.rounds=[];G.missiles=[];G.jets=[];G.tbombs=[];G.squads=[];G.ship=null;G.sortie=null;G.helis=[];G.grens=[];G.spits=[];G.drones=[];
+      G.endRes=endBankRun();showBanner("endover");if(endHook)endHook();return;}
+    G.status="lost";G.q=[];G.rounds=[];G.missiles=[];G.jets=[];G.tbombs=[];G.squads=[];G.ship=null;G.sortie=null;G.helis=[];G.grens=[];G.spits=[];G.drones=[];G.carry=Math.max(0,Math.floor(G.ammo));S.base.stock=(S.base.stock||0)+G.carry;G.ammo=0;S.base.bestKills=Math.max(S.base.bestKills||0,G.kills);save();showBanner("lost");}
   function showBanner(kind){
-    const b=$("dBanner");if(!b)return;b.className="dbanner"+(kind==="lost"||kind==="failed"?" lost":"");
+    const b=$("dBanner");if(!b)return;b.className="dbanner"+(kind==="lost"||kind==="failed"||kind==="endover"?" lost":"");
+    if(kind==="endover"){const R=G.endRes||{reached:0,bs:0,bx:0};
+      b.innerHTML=`<div class="bt">RUN OVER · WAVE ${R.reached}</div><div class="bs">The wall fell on wave ${G.ew.n}. ${G.kills} undead destroyed this run, earning ${RUN?RUN.es:0} scrap and ${RUN?RUN.ex:0} XP. ${Math.round(END_BANK*100)}% goes to your outpost: +${R.bs} scrap, +${R.bx} XP.${R.reached>=S.endless.best&&R.reached>0?" New best wave!":` Best wave: ${S.endless.best}.`}</div><div class="bb"><button class="tpbtn" data-b="menu">Main menu</button><button class="tpbtn hot" data-b="next">New run</button></div>`;
+      b.hidden=false;b.querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>{if(x.dataset.b==="menu")location.hash="menu";else if(nextFn)nextFn();});return;}
     if(kind==="failed"){b.innerHTML=`<div class="bt">NIGHT ${G.night} FAILED</div><div class="bs">Fewer than half your answers were right, so the outpost holds but earns nothing from the air strike and stays on night ${G.night}.${G.carry?` ${G.carry} ammo carried over.`:""}</div><div class="bb"><button class="tpbtn" data-b="shop">Armory</button><button class="tpbtn hot" data-b="next">Retry night ${G.night}</button></div>`;
       b.hidden=false;b.querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>{if(x.dataset.b==="shop")toggleShop(true);else if(nextFn)nextFn();});return;}
     if(kind==="won")b.innerHTML=`<div class="bt">NIGHT ${G.night} SURVIVED</div><div class="bs">${G.kills} undead destroyed · +${G.bonus} scrap bonus · wall ${Math.ceil(G.wall)}/${G.c.wallMax}${G.carry?` · ${G.carry} ammo carried over`:""}</div><div class="bb"><button class="tpbtn" data-b="shop">Armory</button>${nextFn?`<button class="tpbtn hot" data-b="next">Start night ${G.night+1}</button>`:""}</div>`;
@@ -2201,15 +2289,18 @@ const D=(function(){
     const m=$("dPauseMenu");m.hidden=!v;
     if(!v)return;
     m.innerHTML=`<div class="pt">PAUSED</div>
-      <div class="ps">${G.status==="lost"?`The outpost is overrun, and your quick exam is on hold. Finishing it keeps you on night ${G.night}.`:"The horde is frozen and your quick exam is on hold."}</div>
+      ${G.end?`<div class="ps">The horde is frozen. Quitting ends the run and keeps ${Math.round(END_BANK*100)}% of the scrap and XP it earned.</div>
+      <div class="pst"><span>WAVE <b>${G.ew.n}</b></span><span>HOSTILES <b>${G.enemies.length+G.ew.q.length}</b></span><span>WALL <b>${Math.ceil(G.wall)}</b></span><span>AMMO <b>${G.ammo}</b></span><span>KILLS <b>${G.kills}</b></span></div>
+      <div class="bb"><button class="tpbtn hot" data-p="resume">Resume</button><button class="tpbtn" data-p="quit">Quit run</button><span class="mmutes">${muteBtn("music",false)}${muteBtn("sfx",false)}</span>${ADMIN&&G.status==="live"?`<button class="tpbtn" data-p="boss">Admin: spawn boss now</button>`:""}</div>
+      <div class="ps">Press P or Esc to resume.</div>`:`<div class="ps">${G.status==="lost"?`The outpost is overrun, and your quick exam is on hold. Finishing it keeps you on night ${G.night}.`:"The horde is frozen and your quick exam is on hold."}</div>
       <div class="pst"><span>QUESTION <b>${G.wave||1}/${G.waves||"—"}</b></span><span>HOSTILES <b>${G.enemies.length}</b></span><span>WALL <b>${Math.ceil(G.wall)}</b></span><span>AMMO <b>${G.ammo}</b></span><span>KILLS <b>${G.kills}</b></span></div>
       <div class="bb"><button class="tpbtn hot" data-p="resume">Resume</button>${restartFn?`<button class="tpbtn" data-p="restart">Restart exam</button>`:""}<button class="tpbtn" data-p="shop">Armory</button><button class="tpbtn" data-p="quit">Quit to home</button><span class="mmutes">${muteBtn("music",false)}${muteBtn("sfx",false)}</span>${ADMIN&&G.status==="live"?`<button class="tpbtn" data-p="boss">Admin: spawn boss now</button>`:""}</div>
-      <div class="ps">Press P or Esc to resume. Restart begins this quick exam again from question 1 with a fresh night. Quitting ends the night. Answers so far are saved either way.</div>`;
+      <div class="ps">Press P or Esc to resume. Restart begins this quick exam again from question 1 with a fresh night. Quitting ends the night. Answers so far are saved either way.</div>`}`;
     bindMute(m);
     m.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const k=b.dataset.p;
       if(k==="resume")setPause(false);else if(k==="shop")toggleShop(true);else if(k==="restart"){setPause(false);restartFn&&restartFn();}
       else if(k==="boss"){setPause(false);if(G&&G.status==="live")spawnBoss();} // admin test tool: a super boss walks on right away
-      else{setPause(false);location.hash="home";}});
+      else{setPause(false);location.hash=G&&G.end?"menu":"home";}});
     m.querySelector('[data-p="resume"]').focus({preventScroll:true});
   }
   function onPauseKey(e){
@@ -2219,29 +2310,36 @@ const D=(function(){
   }
   function hud(){
     if(!G||!dock)return;
-    $("dNight").textContent=G.night;
+    $("dNight").textContent=G.end?G.ew.n:G.night;
     const p=Math.max(0,G.wall/G.c.wallMax),bar=$("dWallBar");
     bar.style.width=(p*100)+"%";bar.className=p<0.3?"low":p<0.6?"mid":"";
     $("dWall").textContent=Math.ceil(G.wall);$("dAmmo").textContent=G.ammo;const sT=G.shotT;while(sT.length&&sT[0]<G.time-2)sT.shift();$("dRps").textContent=(sT.length/2).toFixed(1);$("dKills").textContent=G.kills;$("dScrap").textContent=scrapTxt();
     const st=$("dStatus");let txt="",alert=false;const dry=G.ammo<=0&&G.enemies.length>0;
-    if(G.status==="live"){txt=G.wave?`QUESTION ${G.wave}/${G.waves} · ${G.enemies.length} HOSTILES · HORDE INCOMING`:"STAND BY";if(dry){txt="NO AMMO · ANSWER CORRECTLY TO RESUPPLY";alert=true;}}
+    if(G.end){const w=G.ew;if(G.status==="live"){txt=w.st==="break"?`WAVE ${w.n} IN ${Math.ceil(w.t)}s · BUILD AND RESUPPLY`:`WAVE ${w.n} · ${G.enemies.length+w.q.length} HOSTILES LEFT`;if(dry){txt="NO AMMO · ORDER AMMO FROM THE DOCK";alert=true;}}else{txt=`RUN OVER · WAVE ${w.n}`;alert=true;}}
+    else if(G.status==="live"){txt=G.wave?`QUESTION ${G.wave}/${G.waves} · ${G.enemies.length} HOSTILES · HORDE INCOMING`:"STAND BY";if(dry){txt="NO AMMO · ANSWER CORRECTLY TO RESUPPLY";alert=true;}}
     else if(G.status==="air"){txt=`AIR STRIKE · ${G.enemies.length} HOSTILES LEFT`;}
     else if(G.status==="lost"){txt=`OUTPOST OVERRUN · NIGHT ${G.night} WILL BE RETRIED`;alert=true;}
     if(paused&&canPause()){txt="PAUSED";alert=false;}
     st.textContent=txt;st.classList.toggle("alert",alert);
+    if(G.end&&endHook)endHook();
   }
 
   // Sound effects for the fight (very quiet; see Music.sfx), panned by where they happen on the field.
   const snd=(n,x)=>Music.sfx(n,x==null?0:(x/Math.max(1,W)*2-1)*0.7);
   function update(dt){
-    G.time+=dt;if(G.status==="live"||G.status==="air")Music.mode(G.night%BOSS_EVERY===0||G.enemies.some(e=>e.v==="boss")?"boss":"night"); // boss music
+    G.time+=dt;if(G.status==="live"||G.status==="air")Music.mode((!G.end&&G.night%BOSS_EVERY===0)||G.enemies.some(e=>e.v==="boss")?"boss":"night"); // boss music
     if(G.shake>0)G.shake=Math.max(0,G.shake-dt);
     for(let i=G.planes.length-1;i>=0;i--){const p=G.planes[i];p.t+=dt;if(!p.drop&&p.t>=3.3){p.drop=true;G.pallets=Math.min(40,G.pallets+p.cargo);}if(p.t>=6)G.planes.splice(i,1);}
     {const b=G.cbot||(G.cbot={f:0,dir:0,load:0,wait:0});const LEG=2.4; // cargo bot: airstrip pile (f=0) to the ammo station (f=1)
       if(b.dir===0){b.wait-=dt;if(b.wait<=0&&G.pallets>0){b.load=Math.min(2,G.pallets);G.pallets-=b.load;b.dir=1;}}
       else{b.f+=b.dir*dt/LEG;if(b.f>=1){b.f=1;b.load=0;b.dir=-1;}else if(b.f<=0){b.f=0;b.dir=0;b.wait=0.4;}}}
     for(let i=G.q.length-1;i>=0;i--)if(G.q[i].at<=G.time){spawn(G.q[i].t);G.q.splice(i,1);}
-    if(G.spawning&&G.status==="live"&&G.enemies.length<120){
+    if(G.end&&G.status==="live"){const w=G.ew;
+      if(w.st==="break"){w.t-=dt;if(w.t<=0)endStart();}
+      else{if(w.q.length&&G.enemies.length<120){w.sT-=dt;if(w.sT<=0){w.sT=w.gap*rnd(0.6,1.4);spawn(w.q.pop());}}
+        if(G.bossDue){G.bossT-=dt;if(G.bossT<=0){G.bossDue=false;spawnBoss();}}
+        if(!w.q.length&&!G.bossDue&&!G.enemies.length)endClear();}}
+    else if(G.spawning&&G.status==="live"&&G.enemies.length<120){
       G.lt=(G.lt||0)+dt;G.sT-=dt;if(G.sT<=0){spawn("w");if(Math.random()<packChance()){spawn("w");if(Math.random()<packChance()*0.5)spawn("w");}G.sT=spawnGap();}
       if(G.bossDue){G.bossT-=dt;if(G.bossT<=0){G.bossDue=false;spawnBoss();}}
       G.bT-=dt;if(G.bT<=0){spawn("b");G.bT=bruteGap();}
@@ -2296,7 +2394,7 @@ const D=(function(){
       if(wst&&!e.under)for(const f of G.wires){if(!f.up||Math.abs(e.x-f.x)>=WIRE_W*U()||Math.abs(e.y-f.y)>=f.h/2)continue;
         mul*=e.v==="boss"?(1+wst.slow)/2:wst.slow;hurt(e,wst.dmg*dt,"wire");f.hp-=e.dps*0.3*dt;f.hit=0.1;break;} // caught in the wire (bosses half as much)
       if(e.x>line){e.x-=e.spd*mul*dt;e.ph+=dt*e.spd*mul*0.12;}else{e.x=line;e.ph+=dt*9;snd("thud",line);
-      if(e.v==="keylog"){e.kl=(e.kl||0)+dt;if(e.kl>=1){e.kl=0;if(S.base.scrap>0&&!infScrap()){S.base.scrap--;if(!G.klT||G.time-G.klT>2.5){G.klT=G.time;text(wallX()+46*U(),e.y-30*U(),"SCRAP STOLEN","#9CFF57");}}}}
+      if(e.v==="keylog"){e.kl=(e.kl||0)+dt;if(e.kl>=1){e.kl=0;if((G.end&&RUN?RUN.scrap:S.base.scrap)>0&&!infScrap()){if(G.end&&RUN)RUN.scrap--;else S.base.scrap--;if(!G.klT||G.time-G.klT>2.5){G.klT=G.time;text(wallX()+46*U(),e.y-30*U(),"SCRAP STOLEN","#9CFF57");}}}}
       if(e.v==="ransom"){e.lk+=dt;if(e.lk>=1){e.lk=0;if(G.ammo>0){G.ammo=Math.max(0,G.ammo-3);if(!G.lkT||G.time-G.lkT>2.5){G.lkT=G.time;text(wallX()+46*U(),e.y-30*U(),"AMMO ENCRYPTED","#FF2BD6");}}}}G.wall-=e.dps*dt;}}
     G.gT=(G.gT==null?3:G.gT)-dt;if(G.gT<=0&&G.enemies.length){G.gT=rnd(2.5,6);const z=G.enemies[Math.floor(Math.random()*G.enemies.length)];if(!z.under)snd("groan",z.x);} // the odd groan from the horde
     for(const f of G.fx)if(!f.snd&&(f.k==="b"||f.k==="z"||(f.k==="shock"&&(f.r||0)>40*u))){f.snd=1;snd(f.k==="z"?"zap":f.k==="shock"||(f.r||0)>40*u?"bigboom":"boom",f.x!=null?f.x:(f.pts?f.pts[f.pts.length-1][0]:W/2));}
@@ -2304,7 +2402,7 @@ const D=(function(){
     // Fire control (the owner asked, to save ammo): each turret starts at its own one of the three nearest zombies and
     // skips any zombie that the rounds and missiles already flying at it will finish, so the turrets spread out over the
     // horde instead of wasting rounds on a zombie that's about to drop. With every zombie in range already covered, it holds fire.
-    const est=(e,d,ap,src)=>d*(EXAM_DMG[S.exam]||1)*(ap&&e.t==="b"?1.5:1)*(e.v==="lock"&&src!=="missile"?0.5:1);
+    const est=(e,d,ap,src)=>d*(G.end?1:EXAM_DMG[S.exam]||1)*(ap&&e.t==="b"?1.5:1)*(e.v==="lock"&&src!=="missile"?0.5:1);
     const inc=new Map();for(const r of G.rounds)if(r.e&&r.e.hp>0)inc.set(r.e,(inc.get(r.e)||0)+r.est);
     for(const m of G.missiles)if(m.e&&m.e.hp>0)inc.set(m.e,(inc.get(m.e)||0)+m.est);
     const left=e=>e.hp+(G.c.ap?0:(e.sh||0))-(inc.get(e)||0);
@@ -2622,12 +2720,12 @@ const D=(function(){
       if(e.v==="trojan"){for(let k=0;k<2;k++)born.push(mkFoe("w","phish",e.x+rnd(-8,8),Math.min(fBot()-2,Math.max(fTop()+10,e.y+rnd(-16,16)))));text(e.x,e.y-52*u,"PAYLOAD RELEASED","#9CFF57");}
       if(e.v==="replyall"){for(let k=0;k<2;k++)born.push(mkFoe("w","email",e.x+rnd(-8,8)*u,Math.min(fBot()-2,Math.max(fTop()+10,e.y+rnd(-14,14)*u))));text(e.x,e.y-40*u,"REPLY ALL","#4FC3F7");}
       const noLoot=G.failed&&G.status!=="live"; // the bomber's kills on a failed night pay nothing
-      if(e.v==="boss"&&!noLoot){S.base.scrap+=60;award(30);text(e.x,e.y-70*u,`${bossName().toUpperCase()} DESTROYED · +60 SCRAP · +30 XP`,"#FFB020");
+      if(e.v==="boss"&&!noLoot){payLoot(60,30);text(e.x,e.y-70*u,`${bossName().toUpperCase()} DESTROYED · +60 SCRAP · +30 XP`,"#FFB020");
         G.fx.push({k:"b",x:e.x,y:e.y,r:70*u,life:0.6,m:0.6},{k:"shock",x:e.x,y:e.y,r:120*u,life:0.7,m:0.7});if(!matchMedia("(prefers-reduced-motion: reduce)").matches)G.shake=0.6;}
-      snd(e.v==="boss"?"bossdie":"squish",e.x);G.kills++;S.base.kills=(S.base.kills||0)+1;const sc=noLoot?0:e.t==="b"?6:1;S.base.scrap+=sc;
+      snd(e.v==="boss"?"bossdie":"squish",e.x);G.kills++;S.base.kills=(S.base.kills||0)+1;const sc=noLoot?0:G.end?(e.t==="b"?10:2):e.t==="b"?6:1;payLoot(sc,G.end?(e.t==="b"?4:1):0);if(G.end)G.ammo+=upL("cache");
       if(G.splats.length>70)G.splats.shift();
       G.splats.push({x:e.x,y:e.y,r:(e.t==="b"?10:5)*u*depth(e.y),life:8});
-      if(e.t==="b"&&!noLoot)text(e.x,e.y-40*u,"+6 SCRAP","#FFB020");
+      if(e.t==="b"&&!noLoot)text(e.x,e.y-40*u,`+${sc} SCRAP`,"#FFB020");
       return false;
     });
     if(born.length)G.enemies.push(...born);
@@ -2946,7 +3044,7 @@ const D=(function(){
       ctx.fillStyle="rgba(240,244,248,.8)";ctx.fillRect(sx+0.4*s,y-15*s,2.6*s,1*s); // white band
       if(f<0.5){ctx.strokeStyle="#C8D4DE";ctx.lineWidth=0.5*s;ctx.beginPath();ctx.moveTo(sx+0.5*s,y-18*s);ctx.lineTo(sx+2.5*s,y-14*s);ctx.lineTo(sx+0.8*s,y-10*s);ctx.stroke();}}
     if(e.boost&&V!=="overclock"){ctx.strokeStyle="rgba(255,59,92,.5)";ctx.lineWidth=0.6*s;ctx.beginPath();ctx.moveTo(x+5*s,y-10*s);ctx.lineTo(x+9*s,y-10*s);ctx.moveTo(x+5*s,y-14*s);ctx.lineTo(x+8*s,y-14*s);ctx.stroke();}
-    if(V==="boss"){const g=0.35+0.25*Math.sin(G.time*3);ctx.strokeStyle=`rgba(255,43,214,${g})`;ctx.lineWidth=1*s;ctx.beginPath();ctx.ellipse(x,y-14*s,11*s,17*s,0,0,7);ctx.stroke();
+    if(V==="boss"){const g=0.35+0.25*Math.sin(G.time*3);ctx.strokeStyle=`rgba(${e.bc||"255,43,214"},${g})`;ctx.lineWidth=1*s;ctx.beginPath();ctx.ellipse(x,y-14*s,11*s,17*s,0,0,7);ctx.stroke();
       ctx.fillStyle="#2A1A22";ctx.beginPath();ctx.moveTo(x-4*s,y-24*s);ctx.lineTo(x-7*s,y-30*s);ctx.lineTo(x-2.5*s,y-25*s);ctx.moveTo(x+1*s,y-24.5*s);ctx.lineTo(x+3*s,y-31*s);ctx.lineTo(x+2.5*s,y-24*s);ctx.fill();
       ctx.fillStyle="#3A3036";ctx.fillRect(x-4.5*s,y-19*s,9*s,3*s);ctx.fillStyle="#FF2BD6";ctx.fillRect(x-3.5*s,y-18*s,1.5*s,1*s);ctx.fillRect(x+0.5*s,y-18*s,1.5*s,1*s);}
     if(V==="trojan"){ctx.strokeStyle="rgba(40,24,10,.7)";ctx.lineWidth=0.6*s;ctx.beginPath();for(let k=1;k<4;k++){ctx.moveTo(x-3.5*s,y-19*s+k*2.75*s);ctx.lineTo(x+3.5*s,y-19*s+k*2.75*s);}ctx.stroke();}
@@ -3405,8 +3503,14 @@ const D=(function(){
     saveT+=dt;if(saveT>3){saveT=0;save();}
   }
   const live=()=>!!(G&&(G.status==="live"||G.status==="air"));
+  // Endless Horde controls for the dock's armory strip.
+  function refit(){if(!G)return;const o=G.c;G.c=cfg();if(G.status!=="lost")G.wall=Math.min(G.c.wallMax,G.wall+(G.c.wallMax-o.wallMax));layout();hud();}
+  const canRepair=()=>!!(G&&live()&&G.wall<G.c.wallMax);
+  function repair(n){if(!canRepair())return false;G.wall=Math.min(G.c.wallMax,G.wall+n);text(wallX()+46*U(),fTop()+14*U(),"+"+n+" WALL","#19F0FF");hud();return true;}
+  const endState=()=>G&&G.end?{wave:G.ew.n,brk:G.ew.st==="break"&&G.status==="live",t:G.ew.t,over:G.status==="lost",kills:G.kills}:null;
   function addAmmo(n,boxes){if(!live())return false;G.ammo+=n;supplyFlight(boxes||1);text(wallX()+46*U(),fTop()+14*U(),"+"+n+" AMMO","#FFB020");hud();return true;}
-  return {codex:()=>({VARIANTS,SPECIALS,THEMED,FOE,BOSS_NAME,DPS,speed:ZOMBIE_SPEED,specialNight:SPECIAL_NIGHT,bossEvery:BOSS_EVERY}),portrait,mount,unmount,newRound,wave,correct,wrong,final,live,addAmmo,lost:()=>!!(G&&G.status==="lost"),failed:()=>!!(G&&G.failed),night:()=>G?G.night:(P.night||1),info:()=>({cfg:cfg(),V:VARIANTS[S.exam]||VARIANTS.net,FOE,DPS,speed:ZOMBIE_SPEED,nightDmg:NIGHT_DMG,specials:[...SPECIALS,THEMED[S.exam]].filter(Boolean),specialNight:SPECIAL_NIGHT,bossEvery:BOSS_EVERY,bossName:bossName()}),isPaused:()=>paused,setNext:f=>{nextFn=f;},setRestart:f=>{restartFn=f;}};
+  return {codex:()=>({VARIANTS,SPECIALS,THEMED,FOE,BOSS_NAME,DPS,speed:ZOMBIE_SPEED,specialNight:SPECIAL_NIGHT,bossEvery:BOSS_EVERY}),portrait,mount,unmount,newRound,wave,correct,wrong,final,live,addAmmo,lost:()=>!!(G&&G.status==="lost"),failed:()=>!!(G&&G.failed),night:()=>G?G.night:(P.night||1),info:()=>({cfg:cfg(),V:VARIANTS[S.exam]||VARIANTS.net,FOE,DPS,speed:ZOMBIE_SPEED,nightDmg:NIGHT_DMG,specials:[...SPECIALS,THEMED[S.exam]].filter(Boolean),specialNight:SPECIAL_NIGHT,bossEvery:BOSS_EVERY,bossName:bossName()}),isPaused:()=>paused,setNext:f=>{nextFn=f;},setRestart:f=>{restartFn=f;},
+    startEndless,callWave,refit,repair,canRepair,endState,endBankRun,setEndHook:f=>{endHook=f;}};
 })();
 
 function setExam(id){
@@ -3466,13 +3570,48 @@ function viewMenu(cat){
     ${C?`<div class="ogroup" style="--oc:${C.c}"><span class="tp-label">${esc(C.label)}</span><p>${esc(C.d)}</p></div>
     <div class="ocards${C.ids().length===1?" one":""}">${C.ids().map(card).join("")}</div>`
     :`<div class="mcats" role="list">${Object.entries(MENU_CATS).map(([k,c])=>{const ids=c.ids();
-      return `<a class="mcat" role="listitem" href="#${k}" style="--oc:${c.c}"><span class="mci"><b>${esc(c.n)}</b><small>${ids.map(id=>esc(EXAMS[id].name)).join(" · ")}</small></span><span class="mgo">${ids.length} exam${ids.length>1?"s":""} →</span></a>`;}).join("")}</div>`}
+      return `<a class="mcat" role="listitem" href="#${k}" style="--oc:${c.c}"><span class="mci"><b>${esc(c.n)}</b><small>${ids.map(id=>esc(EXAMS[id].name)).join(" · ")}</small></span><span class="mgo">${ids.length} exam${ids.length>1?"s":""} →</span></a>`;}).join("")}
+      ${(u=>`<a class="mcat mend${u?"":" locked"}" role="listitem" href="#endless" style="--oc:#FF2BD6"><span class="mci"><b>Endless Horde</b><small>${u?`Waves without end, every exam's horde together · best wave ${S.endless.best||0}`:`Locked · reach night ${END_UNLOCK} in any exam's outpost (furthest: night ${endReach()})`}</small></span><span class="mgo">${u?"Play →":"Locked"}</span></a>`)(endUnlocked())}</div>`}
     <div class="mrow mfoot${C?" has-back":""}">${C?`<a class="tpbtn mbk" href="#menu">← Back</a><i class="mbr" aria-hidden="true"></i>`:""}<a class="tpbtn" href="#scores">High scores</a><a class="tpbtn" href="#settings">Settings</a><span class="mmutes">${muteBtn("music")}${muteBtn("sfx")}</span></div>
   </div></section></div><div class="crt-base"><span class="crt-grille"></span><span class="crt-power" aria-hidden="true"></span></div></div>`;
   $app.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{setExam(b.dataset.ex);save();location.hash="home";});
   // mute buttons beside Settings (the owner asked): the music note is Settings › Music, the speaker Settings › Sound effects
   bindMute(document.querySelector(".mfoot"));
   cleanup=menuHorde(document.getElementById("mz"));
+}
+// Endless Horde (see END_UNLOCK): the whole screen is the outpost, with the run's armory strip along the bottom.
+function viewEndless(){
+  if(!endUnlocked()){$app.innerHTML=`<div class="panel stack"><span class="label">Endless Horde · locked</span><h2 style="font-size:28px">Endless Horde</h2>
+    <p>Waves of zombies without end, with every exam's horde and bosses together. Kills pay scrap and XP that you spend on ammo, towers and upgrades from a dock along the bottom of the screen, and ${Math.round(END_BANK*100)}% of what a run earns goes to your outpost.</p>
+    <p><b>Reach night ${END_UNLOCK} in any exam's outpost to unlock it.</b> Your furthest so far: night ${endReach()}.</p><div class="row"><a class="btn" href="#menu">Main menu</a></div></div>`;return;}
+  document.body.classList.add("focus-mode","endless-mode");
+  $app.innerHTML=`<h1 style="position:absolute;left:-9999px">Endless Horde</h1>`;
+  WPN=END_WPN;UPG=END_UPG; // the run's own towers and upgrades; route()'s cleanup puts the exam's back
+  const strip=()=>document.getElementById("dEnd");
+  const go=()=>{RUN={scrap:150,xp:0,up:{},es:0,ex:0,best:0,over:false};D.startEndless();const r=strip();if(r){r.dataset.key="";endDock(r);}};
+  D.mount({endless:true});D.setNext(go);D.setEndHook(()=>{const r=strip();if(r)endDock(r);});go();
+  const ph=()=>{D.endBankRun();save();};window.addEventListener("pagehide",ph);
+  cleanup=()=>{window.removeEventListener("pagehide",ph);D.endBankRun();RUN=null;document.body.classList.remove("endless-mode");if(S.exam&&EXAMS[S.exam])setExam(S.exam);};
+}
+// The run's armory strip: supplies, towers and upgrades, bought without pausing. Its buttons are rebuilt only when
+// levels or the wave state change, and their wallet and disabled states are updated in place, so a click isn't lost
+// to a redraw while kills keep changing the wallet.
+const endSupDis=(it,st)=>st.over||(it.xp?xpAvail()<it.xp:!hasScrap(it.scrap))||(it.wall&&!D.canRepair());
+const endWpnDis=(w,st)=>{const l=upL(w.k);return st.over||l>=w.max||(l?!hasScrap(w.cost(l)):xpAvail()<w.xp);};
+const endUpDis=(u,st)=>{const l=upL(u.k);return st.over||l>=u.max||!hasScrap(u.cost(l));};
+function endDock(root){const st=D.endState()||{over:true};
+  const key=[st.brk,st.over,st.wave,WPN.map(w=>upL(w.k)).join(),UPG.map(u=>upL(u.k)).join()].join("|");
+  if(root.dataset.key!==key){root.dataset.key=key;
+    const sup=END_SUPPLY.map(it=>`<button class="ec" data-s="${it.k}"><span>${it.n}</span><b>${it.wall?"+"+it.wall+" wall":"+"+it.amt+" ammo"}</b><i${it.xp?' class="x"':""}>${it.xp?it.xp+" XP":it.scrap+" scrap"}</i></button>`).join("");
+    const wp=WPN.map(w=>{const l=upL(w.k),mx=l>=w.max;return `<button class="ec${l?" own":""}" data-k="${w.k}" title="${esc(w.d)}"><span>${w.n}</span><b>${l?pips(l,w.max):"Not built"}</b><i${l?"":' class="x"'}>${mx?"Maxed":l?"Upgrade "+w.cost(l)+" scrap":"Build "+w.xp+" XP"}</i></button>`;}).join("");
+    const up=UPG.map(u=>{const l=upL(u.k),mx=l>=u.max;return `<button class="ec" data-k="${u.k}" title="${esc(u.d)}"><span>${u.n}</span><b>${pips(l,u.max)}</b><i>${mx?"Maxed":u.cost(l)+" scrap"}</i></button>`;}).join("");
+    root.innerHTML=`<div class="ewal"><span>XP <b class="x" data-v="xp"></b></span><span>SCRAP <b data-v="sc"></b></span>${st.brk?`<button class="tpbtn hot" data-w="go">Send wave ${st.wave}</button>`:""}</div>
+      <div class="egrp"><span class="egh">Supplies</span>${sup}</div><div class="egrp"><span class="egh">Towers</span>${wp}</div><div class="egrp"><span class="egh">Upgrades</span>${up}</div>`;
+    root.querySelectorAll(".ec").forEach(b=>b.onclick=()=>{const ok=b.dataset.s?buySupply(b.dataset.s):buy(b.dataset.k);if(ok&&b.dataset.k)D.refit();endDock(root);});
+    const g=root.querySelector("[data-w]");if(g)g.onclick=()=>{D.callWave();endDock(root);};}
+  root.querySelector('[data-v="xp"]').textContent=xpTxt();root.querySelector('[data-v="sc"]').textContent=scrapTxt();
+  root.querySelectorAll("[data-s]").forEach(b=>{b.disabled=endSupDis(END_SUPPLY.find(x=>x.k===b.dataset.s),st);});
+  root.querySelectorAll("[data-k]").forEach(b=>{const k=b.dataset.k,w=WPN.find(x=>x.k===k);b.disabled=w?endWpnDis(w,st):endUpDis(UPG.find(x=>x.k===k),st);});
 }
 // A slow horde shuffling across the bottom of the title screen.
 function menuHorde(cv){
@@ -3600,6 +3739,7 @@ function viewScores(){
         <div><small>Most undead in one night</small><b>${B.bestKills||"—"}</b><small>Single quick exam</small></div>
         <div><small>Undead destroyed</small><b>${B.kills||0}</b><small>All time</small></div>
         <div><small>Level</small><b>${level()}</b><small>${S.xp} XP earned</small></div>
+        <div><small>Endless Horde best wave</small><b>${S.endless.best||"—"}</b><small>${endUnlocked()?`${S.endless.runs||0} run${S.endless.runs===1?"":"s"} · most kills in a run ${S.endless.bestKills||0}`:`Unlocks at night ${END_UNLOCK} in any exam`}</small></div>
       </div>
     </div>
     <div class="panel stack">
@@ -3725,7 +3865,7 @@ function setupScoreCard(){
 /* ---------------- Router ---------------- */
 let cleanup = null;
 const VIEWS = {home:viewHome,mock:viewMock,quiz:viewQuizSetup,review:viewReview,ports:viewPorts,osi:viewOsi,subnet:viewSubnet,control:viewControl,attack:viewAttack,hardware:viewHardware,command:viewCommand,wintool:viewWintool,concept:viewConcept,acro:viewAcro,steps:viewSteps,fw:viewFw,armory:viewArmory,ribbon:viewRibbon,keys:viewKeys,lab:viewLab};
-const GLOBAL_VIEWS = {menu:()=>viewMenu(),comptia:()=>viewMenu("comptia"),isc2:()=>viewMenu("isc2"),microsoft:()=>viewMenu("microsoft"),scores:viewScores,settings:viewSettings};
+const GLOBAL_VIEWS = {endless:viewEndless,menu:()=>viewMenu(),comptia:()=>viewMenu("comptia"),isc2:()=>viewMenu("isc2"),microsoft:()=>viewMenu("microsoft"),scores:viewScores,settings:viewSettings};
 /* ---------------- Music ---------------- */
 // Relaxing 8-bit background music (the owner asked), synthesized live with the Web Audio API: no audio files. Each
 // mode has its own original loop: the menu screens, an exam's home, armory and review pages, quick exam nights, and the
@@ -3863,7 +4003,7 @@ document.addEventListener("wheel",e=>{if(e.deltaY<=0||e.ctrlKey)return;const scr
   const room=document.documentElement.scrollHeight-innerHeight-window.scrollY;if(room>1){e.preventDefault();window.scrollBy(0,Math.min(room,e.deltaY*(e.deltaMode===1?16:1)));}},{passive:false});
 new MutationObserver(crtify).observe($app,{childList:true});
 // The music for a route: menu screens, an exam's pages, quick exam nights, mini-games; the mock exam is silent.
-const musicFor=name=>GLOBAL_VIEWS[name]?"menu":name==="mock"?null:name==="quiz"?"night":GAMES[name]?"arcade":"base";
+const musicFor=name=>name==="endless"?"night":GLOBAL_VIEWS[name]?"menu":name==="mock"?null:name==="quiz"?"night":GAMES[name]?"arcade":"base";
 
 function route(){crtScroll=null;document.body.classList.remove("crt-scroll");
   if(cleanup){cleanup();cleanup=null;}
@@ -3872,7 +4012,7 @@ function route(){crtScroll=null;document.body.classList.remove("crt-scroll");
   let name=(location.hash||"").slice(1)||"menu";
   if(S.exam&&EXAMS[S.exam]&&EXAMS[S.exam].ready&&(!EX||EX.id!==S.exam))setExam(S.exam);
   document.body.classList.toggle("menu-mode",name==="menu"||name==="comptia"||name==="isc2"||name==="microsoft");
-  document.body.classList.toggle("global-mode",name==="scores"||name==="settings");
+  document.body.classList.toggle("global-mode",name==="scores"||name==="settings"||name==="endless");
   if(GLOBAL_VIEWS[name]){Music.mode(musicFor(name));renderChrome(name);window.scrollTo(0,0);return GLOBAL_VIEWS[name]();}
   if(!EX){location.hash="menu";return;}
   if(name==="lab")name=EX.LAB?"mock":"home";

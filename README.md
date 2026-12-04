@@ -7,7 +7,7 @@ A browser study game for **CompTIA Network+ (N10-009)**, **CompTIA Security+ (SY
 - **Main menu:** the title screen where you pick the exam to study. Three buttons, top to bottom, open each certification category: CompTIA (Network+, Security+, A+ Core 1 and Core 2), ISC2 (CISSP) and Microsoft (the seven Office Specialist exams). High Scores, Settings and two mute buttons sit side by side below them: a music note for the music and, to its right, a speaker for the sound effects. Each shows an X over its icon while that sound is off, and they're the same switches as Settings › Music and Sound effects. On phones, a category page puts its Back button on the top row with the mute buttons, and High Scores and Settings below. A category page has a short description of that certification family above its exam cards, and a Back button to the left of High Scores returns to the list. Each exam card shows your accuracy, questions seen, review queue and best mock score. Use **Menu** in the tabs, or the logo, to switch exams.
 - **Exam home page:** the Exam domains card shows your overall accuracy, how much of the question bank you've covered, how many questions you've ever missed, and your mock exam count and best score. Under each domain's bar are its answers (right and wrong), questions seen out of the bank, questions never missed, a link to any of its questions in review, and its weakest objective.
 - **Settings:** turn spelled-out abbreviations in answer choices on or off, and reset any one exam's progress, the outpost, or everything. Each reset asks you to confirm first.
-- **High scores:** the outpost's records (highest night, most undead in one night, total kills, level) and, for each exam, the best mock score, best quick exam, mini-game records and recent mock attempts.
+- **High scores:** the outpost's records (highest night, most undead in one night, total kills, level, Endless Horde's best wave) and, for each exam, the best mock score, best quick exam, mini-game records and recent mock attempts.
 - **Score card:** High Scores draws a 1200×630 image of your records, with an optional name. Save it as a PNG, copy it, share it from a phone through the share sheet, or open a post on X with your scores as text and attach the image. Scores stay on your device; there is no online leaderboard yet.
 - **Progress:** each exam keeps its own stats, review queue, mock exams and high scores. XP, your level, your streak and the outpost are shared, but each exam has its own base upgrades and weapons.
 
@@ -194,6 +194,16 @@ Seven exams, each with its own progress, outpost night and upgrades:
 - **Nights:** keep the wall standing until the bomber clears the field to advance to the next night, where the horde gets bigger and tougher. If the outpost is overrun, the banner lets you pause or restart the quick exam with a fresh night. You can also keep answering: correct answers still earn scrap and XP, but you stay on the night you lost and your next quick exam retries it. On night 1, walkers take about 38–50 seconds to reach the wall and brutes about 75, and the horde gets 4% faster each night.
 
 The home screen shows your accuracy in each domain next to that domain's exam weight. It also tracks XP, levels, a daily streak and your best scores.
+
+## Endless Horde
+
+A separate tower-defense mode on the main menu, below the three certification buttons. It's locked until any exam's outpost reaches night 25; the menu shows how far you've got.
+
+- **Waves:** zombies come in numbered waves with a 15-second break between them. Use the break to buy and build, or press **Send wave** to start the next one early; each second left on the break pays 1 scrap. Clearing a wave pays bonus scrap and XP and patches 5% of the wall. The wall doesn't reset between waves.
+- **The whole horde:** every exam's zombies fight together. Waves start with walkers and brutes, and every 5 waves a new type joins (fast worms, spitters, ransomware brutes, shield bearers and so on, through all the exams' specials). Every 10th wave brings a super boss, a different exam's boss each time in that exam's color.
+- **Run wallet:** kills pay scrap and XP into the run's own wallet (2 scrap and 1 XP a walker, 10 scrap and 4 XP a brute, 60 scrap and 30 XP a boss). A run starts with 150 scrap, 300 ammo and nothing built.
+- **Armory dock:** a strip along the bottom of the screen sells ammo crates, pallets and airdrops, a repair crew for the wall, towers (flame bunker, tesla coil, mortar pit and railgun, built with XP and upgraded with scrap) and upgrades (heavy caliber, autoloader, turret mounts, wall plating and a salvage crew that recovers ammo from every kill). Buying doesn't pause the fight.
+- **Run over:** when the wall falls (or you quit), 10% of the scrap and XP the run earned goes to your outpost. High Scores keeps your best wave, your runs and your most kills in a run.
 
 ## Abbreviations
 
