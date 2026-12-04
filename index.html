@@ -3112,8 +3112,8 @@ const D=(function(){
       if(!own){ctx.fillStyle=sel===i?`rgba(${c},.85)`:"rgba(214,244,255,.3)";const k=Math.max(3,5*s);ctx.fillRect(px+w/2-k,py+h/2-0.6*s,2*k,1.2*s);ctx.fillRect(px+w/2-0.6*s,py+h/2-k,1.2*s,2*k);}});
     if(sel==="rail"){const ry=G.railY||(L.ft+L.fh/2),u=U();ctx.strokeStyle=`rgba(${c},${0.65+0.3*Math.sin(G.time*5)})`;ctx.lineWidth=1.5;ctx.strokeRect(L.wx-14*u,ry-7*u,34*u,14*u);}}
   // The weapon structures in the yard: one slot's structure, at the tower's own pad in the Endless Horde.
-  // Holdout towers show their level (the owner asked): lvLook(l) is the level in a run, 1 on exam nights.
-  const lvLook=l=>G&&G.end?l||1:1;
+  // Towers show their level (the owner asked, Holdout first, then exam nights too): lvLook(l) is the level, at least 1.
+  const lvLook=l=>l||1;
   function drawStructs(L){const s=L.ys,t=G.time,c=wcol();
     // flame bunker: a concrete dome whose firing slit glows during a burst
     if(G.c.flame&&wMode(WPN.find(w=>w.k==="flame"))==="drone"){const [x,y]=L.flame,st=WSTAT.drone(G.c.flame),t=G.time;
@@ -3152,7 +3152,7 @@ const D=(function(){
             ctx.fillStyle="rgba(255,245,200,.9)";ctx.beginPath();ctx.arc(tx,ty,0.9*s,0,7);ctx.fill();}}}
       ctx.fillStyle="rgba(232,253,255,.75)";ctx.font=`600 ${Math.max(8,Math.round(8*s))}px "IBM Plex Mono", monospace`;ctx.textAlign="center";ctx.fillText(n+" READY",x+19*s,y);}
     else if(G.c.flame&&wMode(WPN.find(w=>w.k==="flame"))==="wire"){const [x,y]=L.flame,st=WSTAT.wire(G.c.flame),lv=lvLook(G.c.flame);ctx.fillStyle="#232A30";ctx.fillRect(x,y+6*s,34*s,16*s);ctx.fillStyle="#2E3842";ctx.fillRect(x-1*s,y+4*s,36*s,3*s);
-      if(G.end){ctx.fillStyle=["#C9C2B0","#2F6FD6","#2EC4C4","#FF3B5C"][lv-1]||"#C9C2B0";ctx.fillRect(x-1*s,y+4*s,36*s,1.1*s);
+      {ctx.fillStyle=["#C9C2B0","#2F6FD6","#2EC4C4","#FF3B5C"][lv-1]||"#C9C2B0";ctx.fillRect(x-1*s,y+4*s,36*s,1.1*s);
         for(let k=0;k<lv;k++){ctx.fillStyle=Math.sin(G.time*4+k)>0?"#9CFF57":"#3C6B2A";ctx.fillRect(x+(2+k*3)*s,y+8*s,1.6*s,1.6*s);}}
       const cols={rj11:"#C9C2B0",rj45:"#2F6FD6",fiber:"#2EC4C4",laser:"#FF3B5C"};["rj11","rj45","fiber"].forEach((q,i)=>{const cx=x+(7+i*10)*s,cy=y+16*s;ctx.fillStyle="#14181C";ctx.beginPath();ctx.arc(cx,cy,4.2*s,0,7);ctx.fill();
         ctx.strokeStyle=cols[st.kind==="laser"?"laser":q];ctx.lineWidth=Math.max(1,1.6*s);ctx.beginPath();ctx.arc(cx,cy,3*s,0,7);ctx.stroke();});
@@ -3697,7 +3697,7 @@ const D=(function(){
     // railgun on the wall: slides to its lane and glows as it charges
     if(G.c.rail){const ry=G.railY||mid,rc=G.rcharge||0,cc=wcol();ctx.fillStyle="#2A2033";ctx.fillRect(wx-12*u,ry-4.5*u,30*u,9*u);
       ctx.fillStyle=`rgba(${cc},${0.5+0.5*rc})`;ctx.fillRect(wx+2*u,ry-3*u,16*u,1.5*u);ctx.fillRect(wx+2*u,ry+1.5*u,16*u,1.5*u);
-      {const lv=G.end?G.c.rail:1;if(lv>=2)ctx.fillRect(wx+2*u,ry-0.6*u,18*u,1.2*u);
+      {const lv=G.c.rail||1;if(lv>=2)ctx.fillRect(wx+2*u,ry-0.6*u,18*u,1.2*u);
         if(lv>=3){ctx.fillStyle="#E2BE52";for(let k=0;k<4;k++)ctx.fillRect(wx+(4+k*4)*u,ry-4*u,1.3*u,8*u);}}
       if(rc>0){ctx.save();ctx.globalCompositeOperation="lighter";ctx.fillStyle=`rgba(${cc},${0.35*rc})`;ctx.beginPath();ctx.arc(wx+18*u,ry,(3+6*rc)*u,0,7);ctx.fill();
         ctx.fillStyle=`rgba(${cc},${0.08*rc})`;ctx.fillRect(wx+18*u,ry-1*u,W,2*u);ctx.restore();}
