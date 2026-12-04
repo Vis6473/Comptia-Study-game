@@ -353,7 +353,7 @@ details.obj summary .chips{grid-column:2;display:flex;gap:6px;flex-wrap:wrap}
 .hdr-links{display:flex;gap:14px;font-size:13px}
 .hdr-links a{color:var(--muted);text-decoration:none}
 .hdr-links a:hover{color:var(--ink);text-decoration:underline}
-.btn.danger{background:var(--bad);border-color:var(--bad);color:var(--surface)}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:#14030D;font-weight:700;text-shadow:none} /* dark text: --surface is see-through on the terminal, so the label vanished into the button (the owner noticed) */
 .set-row{display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
 .set-row:first-of-type{border-top:0}
 .set-row b{display:block;font-size:16px}
@@ -1204,6 +1204,17 @@ ol.labres small{flex-basis:100%;padding-left:24px;color:var(--muted)}
   .lab-access .lab-left,.lab-outlook .lab-left{width:108px}
   .lab-ppt .lab-left{width:76px}
 }
+/* ---------- Colorblind modes (Settings, the owner asked) ----------
+   html[data-cb]: "sym" adds check and cross marks to right and wrong answers; "rg" (protanopia and deuteranopia) also
+   makes right blue and wrong orange; "by" (tritanopia) also makes wrong a plain red. */
+html[data-cb="rg"]{--cb-ok:#4DA6FF;--cb-bad:#FF8A1F}
+html[data-cb="by"]{--cb-ok:#5CFF9D;--cb-bad:#FF4545}
+html[data-cb="rg"],html[data-cb="by"],html[data-cb="rg"] .crt .crt-screen,html[data-cb="by"] .crt .crt-screen{--ok:var(--cb-ok);--bad:var(--cb-bad)}
+html[data-cb="rg"] .crt,html[data-cb="by"] .crt{--ph-ok:var(--cb-ok);--ph-bad:var(--cb-bad)}
+html[data-cb] :is(.opt,.chip,.layer,.sslot).right::before{content:"\2713\00a0";font-weight:700}
+html[data-cb] :is(.opt,.chip,.layer,.sslot).wrong::before{content:"\2717\00a0";font-weight:700}
+html[data-cb] .explain.verdict-ok>b:first-child::before{content:"\2713\00a0"}
+html[data-cb] .explain.verdict-bad>b:first-child::before{content:"\2717\00a0"}
 </style>
 </head>
 <body>
@@ -1674,7 +1685,7 @@ const EXAM_IDS=["net","sec","a1","a2","cissp","wd","wdx","xl","xlx","pp","ol","a
 const perExam=f=>Object.fromEntries(EXAM_IDS.map(id=>[id,f(id)]));
 const EX_FIELDS=["qs","dom","review","reviewHits","missedEver","mock","mockLast","mockHistory","best","missedPorts","answered","night","bestNight","rounds","labs","labHist"];
 function exFresh(){return {qs:{},dom:{},review:[],reviewHits:{},missedEver:[],mock:null,mockLast:null,mockHistory:[],best:{ports:0,osi:0,subnet:0,quick:0,control:0,attack:0,hardware:0,command:0,wintool:0,concept:0,acro:0,steps:0,fw:0,ribbon:0,keys:0,lab:0,mock:null},missedPorts:{},answered:0,night:1,bestNight:0,rounds:[],labs:{},labHist:[]};} // labs: best tasks done per practice project; labHist: timed practice exam scores // rounds: each finished quick exam {t,c,n}, for the home chart // night: each exam has its own night counter (the owner asked)
-function freshState(){return {xp:0,streak:0,lastDay:null,exam:null,settings:{expandChoices:true,playerName:"",music:true,musicVol:0.5,sfx:true,sfxVol:0.5},ach:{},borrow:{},seen:{},ex:perExam(()=>exFresh()),
+function freshState(){return {xp:0,streak:0,lastDay:null,exam:null,settings:{expandChoices:true,playerName:"",music:true,musicVol:0.5,sfx:true,sfxVol:0.5,cb:"off"},ach:{},borrow:{},seen:{},ex:perExam(()=>exFresh()),
   base:{scrap:0,up:perExam(()=>({})),night:1,bestNight:0,xpSpent:0,stock:0,kills:0,bestKills:0}};}
 function mergeEx(src){
   const e=exFresh();if(!src||typeof src!=="object")return e;
@@ -1812,6 +1823,9 @@ const GL_ONE=new RegExp(GL_RE.source);
 // In that case the choices stay abbreviated until you answer, so the full term does not give it away.
 const isTermQ=a=>GL_ONE.test(a);
 const choice=o=>S.settings.expandChoices?expand(o):o;
+// Colorblind modes (the owner asked): the CSS under "Colorblind modes" does the work from html[data-cb].
+const CB_MODES=[["off","Off"],["sym","Symbols only"],["rg","Red-green (blue and orange)"],["by","Blue-yellow (green and red)"]];
+function applyCB(){const v=S.settings.cb;if(v&&v!=="off")document.documentElement.dataset.cb=v;else delete document.documentElement.dataset.cb;}
 
 function renderHud(){
   const into = S.xp%250;
@@ -3509,6 +3523,8 @@ function viewSettings(){
         <label class="row" for="musVol" style="gap:10px;align-items:center"><span class="small">Music volume</span><input type="range" id="musVol" min="0" max="1" step="0.05" value="${S.settings.musicVol==null?0.5:S.settings.musicVol}" style="flex:1;max-width:260px"></label>
         <label class="toggle" for="sfxOpt"><input type="checkbox" id="sfxOpt"${S.settings.sfx!==false?" checked":""}><span><b>Sound effects.</b> Very quiet sounds for the outpost's weapons and the zombies during quick exam nights.</span></label>
         <label class="row" for="sfxVol" style="gap:10px;align-items:center"><span class="small">Sound effects volume</span><input type="range" id="sfxVol" min="0" max="1" step="0.05" value="${S.settings.sfxVol==null?0.5:S.settings.sfxVol}" style="flex:1;max-width:260px"></label>
+        <label class="stack" for="cbOpt" style="gap:6px"><span><b>Colorblind mode.</b> <span class="muted small">Every mode marks right answers with a check (✓) and wrong ones with a cross (✗). Red-green, for protanopia and deuteranopia, also shows right in blue and wrong in orange. Blue-yellow, for tritanopia, shows right in green and wrong in red. Symbols only keeps the usual colors.</span></span>
+          <select id="cbOpt" style="max-width:360px">${CB_MODES.map(([v,n])=>`<option value="${v}"${(S.settings.cb||"off")===v?" selected":""}>${n}</option>`).join("")}</select></label>
       </div>
       ${ADMIN?`<div class="panel stack">
         <div><span class="label">Admin</span><h3 style="font-size:20px;margin:4px 0 0">Admin</h3></div>
@@ -3528,6 +3544,7 @@ function viewSettings(){
     document.getElementById("musVol").oninput=e=>{S.settings.musicVol=+e.target.value;save();Music.refresh();};
     document.getElementById("sfxOpt").onchange=e=>{S.settings.sfx=e.target.checked;save();Music.refresh();};
     document.getElementById("sfxVol").oninput=e=>{S.settings.sfxVol=+e.target.value;save();Music.refresh();};
+    document.getElementById("cbOpt").onchange=e=>{S.settings.cb=e.target.value;save();applyCB();};
     if(ADMIN){[["admXP","xp"],["admScrap","scrap"]].forEach(([el,k])=>document.getElementById(el).onchange=e=>{S.settings.admin=Object.assign({},S.settings.admin,{[k]:e.target.checked});save();renderHud();});bindAdm();}
     $app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{armed=b.dataset.r;done="";draw();});
     if(armed){document.getElementById("no").onclick=()=>{armed=null;draw();};document.getElementById("yes").onclick=()=>{done=resetPart(armed);armed=null;draw();};}
@@ -3786,10 +3803,13 @@ const Music=(()=>{
       case "thump":sTone(t,"sine",160,60,0.18,0.08,out);sNoise(t,0.08,0.04,"lowpass",900,0.7,out);break; // mortar leaving the tube
       case "boom":sNoise(t,0.45,0.1,"lowpass",r(380,520),0.8,out);sTone(t,"sine",80,35,0.35,0.1,out);break;
       case "bigboom":sNoise(t,0.9,0.14,"lowpass",300,0.8,out);sTone(t,"sine",60,28,0.7,0.14,out);break;
-      case "zap":{ // tesla discharge: a mains buzz under a falling arc, with two bursts of crackle
-        const b=sTone(t,"square",r(100,130),r(80,95),0.26,0.045,out);b.detune.setValueAtTime(0,t);b.detune.linearRampToValueAtTime(r(-150,150),t+0.2);
-        const o=sTone(t,"sawtooth",r(2200,2600),r(260,380),0.2,0.06,out);o.detune.setValueAtTime(0,t);o.detune.linearRampToValueAtTime(r(-500,500),t+0.1);
-        sNoise(t,0.16,0.09,"bandpass",r(2200,3000),0.9,out);sNoise(t+r(0.05,0.09),0.1,0.06,"bandpass",r(1500,2200),1.2,out);break;}
+      case "zap":{ // cartoon zap (the owner asked): a quick "zwip" up, then a warbling square-wave "bzzzt" that drops in pitch
+        const o=ac.createOscillator(),g=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain(),d=0.34;
+        o.type="square";o.frequency.setValueAtTime(r(1100,1300),t);o.frequency.exponentialRampToValueAtTime(r(170,230),t+d);
+        lfo.type="square";lfo.frequency.value=r(36,46);lg.gain.setValueAtTime(280,t);lg.gain.linearRampToValueAtTime(50,t+d);lfo.connect(lg);lg.connect(o.frequency);
+        g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.025,t+0.012);g.gain.setValueAtTime(0.025,t+d*0.65);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+        o.connect(g);g.connect(out);o.start(t);lfo.start(t);o.stop(t+d+0.02);lfo.stop(t+d+0.02);
+        sTone(t,"sine",r(450,550),r(2400,2900),0.06,0.05,out);sNoise(t,0.07,0.025,"bandpass",3200,1.5,out);break;}
       case "flame":{const f=sNoise(t,0.3,0.05,"bandpass",700,0.6,out);f.frequency.exponentialRampToValueAtTime(400,t+0.3);break;}
       case "rail":sTone(t,"square",1400,120,0.32,0.035,out);sNoise(t,0.2,0.05,"highpass",2500,0.7,out);break;
       case "jet":{const f=sNoise(t,1.6,0.04,"bandpass",500,0.8,out);f.frequency.exponentialRampToValueAtTime(1800,t+0.8);f.frequency.exponentialRampToValueAtTime(400,t+1.6);break;}
@@ -11130,7 +11150,7 @@ const EXAMS={
 // The current exam's content and progress. setExam() points these at one exam.
 let EX=null,P=null,DOMAINS=NET_DOMAINS,Q=NET_Q,OBJ=NET_OBJ,GUIDE=NET_GUIDE,TIER=NET_TIER,MOCK_SPLIT=NET_MOCK_SPLIT,PASS=720,UPG=NET_UPG,WPN=NET_WPN;
 /* ---------------- Boot ---------------- */
-renderHud();route();
+applyCB();renderHud();route();
 })();
 </script>
 </body>
