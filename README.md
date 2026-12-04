@@ -7,7 +7,7 @@ A browser study game for **CompTIA Network+ (N10-009)**, **CompTIA Security+ (SY
 - **Main menu:** the title screen where you pick the exam to study. Three buttons, top to bottom, open each certification category: CompTIA (Network+, Security+, A+ Core 1 and Core 2), ISC2 (CISSP) and Microsoft (the seven Office Specialist exams). High Scores, Settings and two mute buttons sit side by side below them: a music note for the music and, to its right, a speaker for the sound effects. Each shows an X over its icon while that sound is off, and they're the same switches as Settings › Music and Sound effects. On phones, a category page puts its Back button on the top row with the mute buttons, and High Scores and Settings below. A category page has a short description of that certification family above its exam cards, and a Back button to the left of High Scores returns to the list. Each exam card shows your accuracy, questions seen, review queue and best mock score. Use **Menu** in the tabs, or the logo, to switch exams.
 - **Exam home page:** the Exam domains card shows your overall accuracy, how much of the question bank you've covered, how many questions you've ever missed, and your mock exam count and best score. Under each domain's bar are its answers (right and wrong), questions seen out of the bank, questions never missed, a link to any of its questions in review, and its weakest objective.
 - **Settings:** turn spelled-out abbreviations in answer choices on or off, and reset any one exam's progress, the outpost, or everything. **Save file** downloads all your progress and high scores as a `.json` file, and **Load save file** loads one back (on another device or browser, or after clearing your browser's data). It shows what's in the file and asks before it replaces your progress. Each reset asks you to confirm first.
-- **High scores:** the outpost's records (highest night, most undead in one night, total kills, level, Endless Horde's best wave) and, for each exam, the best mock score, best quick exam, mini-game records and recent mock attempts.
+- **High scores:** the outpost's records (highest night, most undead in one night, total kills, level, Holdout's and Maze Defense's best waves) and, for each exam, the best mock score, best quick exam, mini-game records and recent mock attempts.
 - **Score card:** High Scores draws a 1200×630 image of your records, with an optional name. Save it as a PNG, copy it, share it from a phone through the share sheet, or open a post on X with your scores as text and attach the image. Scores stay on your device; there is no online leaderboard yet.
 - **Progress:** each exam keeps its own stats, review queue, mock exams and high scores. XP, your level, your streak and the outpost are shared, but each exam has its own base upgrades and weapons.
 
@@ -199,7 +199,11 @@ The home screen shows your accuracy in each domain next to that domain's exam we
 
 ## Endless Horde
 
-A separate tower-defense mode on the main menu, below the three certification buttons. It's locked until any exam's outpost reaches night 25; the menu shows how far you've got.
+Two separate tower-defense games on the main menu, below the three certification buttons. The Endless Horde button opens a page where you pick **Holdout** or **Maze Defense**, with each game's best wave, runs and saved run. The button is locked until any exam's outpost reaches night 25; the menu shows how far you've got.
+
+### Holdout
+
+The outpost fills the screen and the waves never stop. (Before Maze Defense, this was all of Endless Horde.)
 
 - **Waves:** zombies come in numbered waves with a 15-second break between them. Use the break to buy and build, or press **Send wave** to start the next one early; each second left on the break pays 1 scrap. Clearing a wave pays bonus scrap and XP and patches 5% of the wall. The wall doesn't reset between waves.
 - **The whole horde:** every exam's zombies fight together. Waves start with walkers and brutes, and every 5 waves a new type joins (fast worms, spitters, ransomware brutes, shield bearers and so on, through all the exams' specials). Every 10th wave brings a super boss, a different exam's boss each time in that exam's color.
@@ -210,6 +214,20 @@ A separate tower-defense mode on the main menu, below the three certification bu
 - **Armory dock:** a strip along the bottom of the screen sells ammo crates, pallets and airdrops, a repair crew for the wall, the selected pad's towers, and upgrades (heavy caliber, autoloader, turret mounts, wall plating and a salvage crew that recovers ammo from every kill). Buying doesn't pause the fight.
 - **Saved runs:** a run carries on until the wall falls. Leave from the pause menu (**Save and quit**), go back to the menu or close the page, and the Endless Horde button shows the saved run; opening it picks up where you left off, with your towers, upgrades, wallet, wall and ammo. The run is saved at the start of every wave and whenever you leave during a break, so leaving in the middle of a wave starts that wave again.
 - **Run over:** when the wall falls, or you choose **End run** in the pause menu (it asks first), 10% of the scrap and XP the run earned goes to your outpost and the saved run is cleared. High Scores keeps your best wave, your runs and your most kills in a run.
+
+### Maze Defense
+
+A classic grid tower defense. It unlocks once any exam's outpost reaches night 50.
+
+- **The maze:** the horde comes in through a breach on one edge of a 19 × 13 grid and walks a winding road to your base at the far edge. Every new run draws a new maze. On a tall phone screen the maze turns on its side, so it runs top to bottom, and rotating mid-run just redraws it.
+- **The base:** 100 health. Every zombie that gets through costs base health (1 for walkers, runners and swarmlings, 2 for field medics and EMP saboteurs, 3 for brutes and juggernauts, 10 for the Labyrinth Titan). The run ends only when the base falls.
+- **Waves:** numbered waves with a 12-second break between them (30 seconds before the first). **Send wave** starts the next one early and pays 2 scrap for each second left. Clearing a wave pays 10 scrap plus 2 a wave. The horde gets tougher every wave, and every exam's walkers and brutes are mixed in.
+- **New zombies:** runners (fast and fragile, from wave 3), swarmlings (packs of six tiny ones, from wave 5), field medics (heal the zombies around them, from wave 7), EMP saboteurs (knock out the towers next to them for 3 seconds, from wave 9) and juggernauts (plate armor takes a flat amount off every hit except fire, cable fences and the railgun, from wave 12). Every 10th wave brings the **Labyrinth Titan**, a boss that can't be stunned, shakes off half of any slow and sends out swarmlings as it walks.
+- **Towers:** pick one in the tower bar along the bottom (on the right on a short landscape screen), then tap a lit square to build it. Autocannon, flame bunker, EDR pulse (slows everything in reach), tesla coil (chain lightning and stun), mortar pit (long range, can't hit right beside it), missile pod (homing, double damage against brutes), railgun (pierces every zombie in line) and drone depot go on the open squares; honeypot mines and cable fences go on the road. Each tower has three levels.
+- **Upgrade and sell:** tap a tower on the field to see its reach and stats, with one **Upgrade** button and **Sell** (half of what it cost back).
+- **Scrap and XP:** a run starts with 200 scrap and the Autocannon. Kills pay scrap and XP into the run's wallet. Scrap builds and upgrades towers; XP only unlocks new tower types for the run (30 to 140 XP each).
+- **Saved runs and run over:** like the Holdout, a run is saved at the start of every wave and when you leave during a break (Pause › **Save and quit**, the menu, or closing the page), and picks up with the same maze, towers and wallet. When the base falls, or you choose **End run** (it asks first), 10% of the scrap and XP the run earned goes to your outpost. High Scores keeps the best wave, runs and most kills.
+- **The zombie encyclopedia** in the Armory has a Maze Defense filter for the new zombies.
 
 ## Abbreviations
 

@@ -1255,6 +1255,29 @@ body.endless-mode .dock::before{display:none}
 .epad .tpbtn{padding:2px 10px;font-size:13px;line-height:1}.epad small{font-size:9px;color:var(--tp-dim);text-transform:none;letter-spacing:0;text-align:center}
 .ec.etw{width:170px;cursor:default}.ec.etw>i{color:var(--tp-dim);white-space:normal;font-size:10px;line-height:1.3}
 .mcat.locked{opacity:.62}.mcat.mend .mgo{color:var(--oc)}
+/* Endless Horde page: Holdout or Maze Defense */
+.epks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.epk{display:flex;flex-direction:column;gap:8px;padding:16px;border:1px solid var(--line);border-top:3px solid var(--oc);background:var(--surface);color:var(--ink);text-decoration:none;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.epk b{font-family:var(--f-display);font-size:22px;letter-spacing:.04em;color:var(--oc)}.epk p{margin:0;font-size:14px;color:var(--muted)}
+.epk .eps{font-family:var(--f-mono);font-size:12px;color:var(--ink)}.epk .epg{margin-top:auto;font-family:var(--f-mono);font-size:13px;color:var(--oc);letter-spacing:.06em}
+a.epk:hover,a.epk:focus-visible{border-color:var(--oc);box-shadow:0 0 16px color-mix(in srgb,var(--oc) 30%,transparent)}.epk.locked{opacity:.62}
+/* Maze Defense: the field fills the screen with the HUD along the bottom (on the right on short landscape screens) */
+body.maze-mode{padding:0!important;overflow:hidden}
+.mzw{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:#05080B;color:var(--tp-ink)}
+.mzf{position:relative;flex:1;min-height:0}
+.mzf canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.mzh{flex:none;display:flex;flex-direction:column;gap:6px;padding:8px max(10px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));border-top:1px solid var(--tp-cyan);background:#070B10;font-family:var(--f-mono);box-shadow:0 -8px 30px rgba(25,240,255,.12)}
+.mzs{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:12px;letter-spacing:.08em;color:var(--tp-dim)}
+.mzs b{color:var(--tp-ink);font-variant-numeric:tabular-nums}.mzs b.x{color:#C9A8FF}
+.mzbtns{margin-left:auto;display:flex;gap:6px}.mzbtns .tpbtn{padding:5px 10px;font-size:11px}
+.mzhp{display:inline-block;width:64px;height:7px;border:1px solid var(--tp-line);vertical-align:middle;margin:0 6px 0 4px}.mzhp i{display:block;height:100%;background:var(--tp-cyan)}.mzhp i.low{background:var(--ph-bad,#FF3B5C)}
+html[data-cb] .mzhp i.low{background-image:repeating-linear-gradient(135deg,transparent 0 4px,rgba(0,0,0,.45) 4px 8px)}
+.mzt{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+.mzt .ec{width:112px;border-left:3px solid var(--tc,var(--tp-line))}.mzt .ec.etw{width:220px}
+.mzhint{font-size:11px;color:var(--tp-dim);min-height:14px}
+@media (max-width:640px){.mzt.sel{flex-wrap:wrap;overflow:visible}.mzt.sel .ec.etw{width:100%}.mzt.sel .ec:not(.etw){flex:1;width:auto;min-width:0}}
+@media (orientation:landscape) and (max-height:600px){.mzw{flex-direction:row}.mzh{width:min(340px,42vw);border-top:0;border-left:1px solid var(--tp-cyan);overflow-y:auto;padding-top:max(8px,env(safe-area-inset-top,0px))}
+  .mzt{flex-wrap:wrap;overflow:visible}.mzt .ec,.mzt .ec.etw{width:calc(50% - 3px)}.mzbtns{margin-left:0}}
 </style>
 </head>
 <body>
@@ -1725,7 +1748,7 @@ const EXAM_IDS=["net","sec","a1","a2","cissp","wd","wdx","xl","xlx","pp","ol","a
 const perExam=f=>Object.fromEntries(EXAM_IDS.map(id=>[id,f(id)]));
 const EX_FIELDS=["qs","dom","review","reviewHits","missedEver","mock","mockLast","mockHistory","best","missedPorts","answered","night","bestNight","rounds","labs","labHist"];
 function exFresh(){return {qs:{},dom:{},review:[],reviewHits:{},missedEver:[],mock:null,mockLast:null,mockHistory:[],best:{ports:0,osi:0,subnet:0,quick:0,control:0,attack:0,hardware:0,command:0,wintool:0,concept:0,acro:0,steps:0,fw:0,ribbon:0,keys:0,lab:0,mock:null},missedPorts:{},answered:0,night:1,bestNight:0,rounds:[],labs:{},labHist:[]};} // labs: best tasks done per practice project; labHist: timed practice exam scores // rounds: each finished quick exam {t,c,n}, for the home chart // night: each exam has its own night counter (the owner asked)
-function freshState(){return {xp:0,streak:0,lastDay:null,exam:null,settings:{expandChoices:true,playerName:"",music:true,musicVol:0.5,sfx:true,sfxVol:0.5,cb:"off"},ach:{},borrow:{},seen:{},endless:{best:0,bestKills:0,runs:0,run:null},ex:perExam(()=>exFresh()),
+function freshState(){return {xp:0,streak:0,lastDay:null,exam:null,settings:{expandChoices:true,playerName:"",music:true,musicVol:0.5,sfx:true,sfxVol:0.5,cb:"off"},ach:{},borrow:{},seen:{},endless:{best:0,bestKills:0,runs:0,run:null},maze:{best:0,bestKills:0,runs:0,run:null},ex:perExam(()=>exFresh()),
   base:{scrap:0,up:perExam(()=>({})),night:1,bestNight:0,xpSpent:0,stock:0,kills:0,bestKills:0}};}
 function mergeEx(src){
   const e=exFresh();if(!src||typeof src!=="object")return e;
@@ -1745,7 +1768,7 @@ function load(src){const d=freshState();try{const r=src!==undefined?src:JSON.par
   const up=(r.base&&r.base.up)||{};
   const perEx=EXAM_IDS.some(id=>up[id]); // older saves kept Network+ upgrade levels flat in base.up
   d.base.up=perExam(id=>perEx?Object.assign({},up[id]):(id==="net"?Object.assign({},up):{}));
-  d.ach=Object.assign({},r.ach||{});d.borrow=Object.assign({},r.borrow||{});d.seen=Object.assign({},r.seen||{});d.endless=Object.assign(d.endless,r.endless||{});
+  d.ach=Object.assign({},r.ach||{});d.borrow=Object.assign({},r.borrow||{});d.seen=Object.assign({},r.seen||{});d.endless=Object.assign(d.endless,r.endless||{});d.maze=Object.assign(d.maze,r.maze||{});
   // Saves from before each exam had its own night counter: the shared night goes to the exam played last.
   if(!d.base.perNight){const last=EXAM_IDS.includes(d.exam)?d.exam:"net";d.ex[last].night=Math.max(d.ex[last].night||1,d.base.night||1);d.ex[last].bestNight=Math.max(d.ex[last].bestNight||0,d.base.bestNight||0);d.base.perNight=1;}
   // Mocks passed before achievements existed unlock their achievement (without the bonus).
@@ -2324,8 +2347,8 @@ const D=(function(){
   function showBanner(kind){
     const b=$("dBanner");if(!b)return;b.className="dbanner"+(kind==="lost"||kind==="failed"||kind==="endover"?" lost":"");
     if(kind==="endover"){const R=G.endRes||{reached:0,bs:0,bx:0};
-      b.innerHTML=`<div class="bt">RUN OVER · WAVE ${R.reached}</div><div class="bs">${G.quitRun?"You ended the run":"The wall fell"} on wave ${G.ew.n}. ${G.kills} undead destroyed this run, earning ${RUN?RUN.es:0} scrap and ${RUN?RUN.ex:0} XP. ${Math.round(END_BANK*100)}% goes to your outpost: +${R.bs} scrap, +${R.bx} XP.${R.reached>=S.endless.best&&R.reached>0?" New best wave!":` Best wave: ${S.endless.best}.`}</div><div class="bb"><button class="tpbtn" data-b="menu">Main menu</button><button class="tpbtn hot" data-b="next">New run</button></div>`;
-      b.hidden=false;b.querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>{if(x.dataset.b==="menu")location.hash="menu";else if(nextFn)nextFn();});return;}
+      b.innerHTML=`<div class="bt">RUN OVER · WAVE ${R.reached}</div><div class="bs">${G.quitRun?"You ended the run":"The wall fell"} on wave ${G.ew.n}. ${G.kills} undead destroyed this run, earning ${RUN?RUN.es:0} scrap and ${RUN?RUN.ex:0} XP. ${Math.round(END_BANK*100)}% goes to your outpost: +${R.bs} scrap, +${R.bx} XP.${R.reached>=S.endless.best&&R.reached>0?" New best wave!":` Best wave: ${S.endless.best}.`}</div><div class="bb"><button class="tpbtn" data-b="menu">Endless Horde</button><button class="tpbtn hot" data-b="next">New run</button></div>`;
+      b.hidden=false;b.querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>{if(x.dataset.b==="menu")location.hash="endless";else if(nextFn)nextFn();});return;}
     if(kind==="failed"){b.innerHTML=`<div class="bt">NIGHT ${G.night} FAILED</div><div class="bs">Fewer than half your answers were right, so the outpost holds but earns nothing from the air strike and stays on night ${G.night}.${G.carry?` ${G.carry} ammo carried over.`:""}</div><div class="bb"><button class="tpbtn" data-b="shop">Armory</button><button class="tpbtn hot" data-b="next">Retry night ${G.night}</button></div>`;
       b.hidden=false;b.querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>{if(x.dataset.b==="shop")toggleShop(true);else if(nextFn)nextFn();});return;}
     if(kind==="won")b.innerHTML=`<div class="bt">NIGHT ${G.night} SURVIVED</div><div class="bs">${G.kills} undead destroyed · +${G.bonus} scrap bonus · wall ${Math.ceil(G.wall)}/${G.c.wallMax}${G.carry?` · ${G.carry} ammo carried over`:""}</div><div class="bb"><button class="tpbtn" data-b="shop">Armory</button>${nextFn?`<button class="tpbtn hot" data-b="next">Start night ${G.night+1}</button>`:""}</div>`;
@@ -2368,7 +2391,7 @@ const D=(function(){
       if(k==="resume")setPause(false);else if(k==="shop")toggleShop(true);else if(k==="set")pauseSettings(m);else if(k==="restart"){setPause(false);restartFn&&restartFn();}
       else if(k==="boss"){setPause(false);if(G&&G.status==="live")spawnBoss();} // admin test tool: a super boss walks on right away
       else if(k==="endrun")endRunAsk(m);
-      else{setPause(false);location.hash=G&&G.end?"menu":"home";}});
+      else{setPause(false);location.hash=G&&G.end?"endless":"home";}});
     m.querySelector('[data-p="resume"]').focus({preventScroll:true});
   }
   // End run from the pause menu: asks first, then banks the run like a fallen wall and shows the run-over banner.
@@ -3170,11 +3193,14 @@ const D=(function(){
   // Encyclopedia portraits: draw one zombie into its own small canvas with the field's drawing code. PS overrides the
   // field scale while a portrait is drawn; G gets a stand-in clock when no night is running.
   let PS=0;
-  function portrait(c,v,t,ph){const x=c.getContext("2d"),r=c.width/c.clientWidth||1,w=c.clientWidth,h=c.clientHeight,old=ctx,oldG=G,mult=v==="boss"?3.2:t==="b"?1.9:v==="bloat"?1.25:v==="packet"||v==="email"?0.7:1;
+  const zMul=(v,t)=>v==="boss"||v==="titan"?3.2:t==="b"?1.9:v==="bloat"?1.25:v==="packet"||v==="email"?0.7:v==="swarm"?0.55:1;
+  function portrait(c,v,t,ph){const x=c.getContext("2d"),r=c.width/c.clientWidth||1,w=c.clientWidth,h=c.clientHeight,old=ctx,oldG=G,mult=zMul(v,t);
     x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);x.setTransform(r,0,0,r,0,0);
     ctx=x;if(!G)G={time:performance.now()/1000};PS=2.1*Math.pow(mult,0.5)/mult*(h/88);
     const e={t,v,x:v==="worm"?w/2-8*PS:w/2,y:h-12,hp:10,max:10,ph,hit:0,lk:0,sc:1,imm:{},stun:0,burn:0,rev:true,boost:false,sh:v==="shield"?1:0,shMax:1};
     try{drawZ(e);}finally{PS=0;ctx=old;G=oldG;}}
+  // Maze Defense draws its zombies with this code too: e at (e.x,e.y) on another canvas, ps pixels per unit, clock t.
+  function drawFoeAt(c2,e,ps,t){const old=ctx,oldG=G,oldPS=PS;ctx=c2;G={time:t};PS=ps;try{drawZ(e);}finally{ctx=old;G=oldG;PS=oldPS;}}
   function drawWorm(e){
     const u=PS||U(),s=(PS?1:depth(e.y))*u,x=e.x,y=e.y;
     ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(x+6*s,y,11*s,2*s,0,0,7);ctx.fill();
@@ -3187,7 +3213,7 @@ const D=(function(){
     if(e.v==="worm")return drawWorm(e);
     if(e.under){const u=U(),d=depth(e.y)*u;ctx.fillStyle="#3B2F22";ctx.beginPath();ctx.ellipse(e.x,e.y,7*d,2.6*d,0,Math.PI,0);ctx.fill(); // burrowing: a moving dirt mound
       ctx.fillStyle="#5A4630";for(let k=0;k<3;k++){ctx.beginPath();ctx.arc(e.x+(k-1)*3*d+Math.sin(e.ph*4+k)*1.5*d,e.y-2*d-Math.abs(Math.sin(e.ph*3+k))*3*d,1*d,0,7);ctx.fill();}return;}
-    const u=PS||U(),s=(PS?1:depth(e.y))*(e.v==="boss"?3.2:e.t==="b"?1.9:e.v==="bloat"?1.25:e.v==="packet"||e.v==="email"?0.7:1)*u,x=e.x,y=e.y,sw=Math.sin(e.ph),b=e.t==="b",ran=e.v==="ransom",V=e.v;
+    const u=PS||U(),s=(PS?1:depth(e.y))*zMul(e.v,e.t)*u,x=e.x,y=e.y,sw=Math.sin(e.ph),b=e.t==="b",ran=e.v==="ransom",V=e.v;
     const pal=PAL[V]||PAL.walker,eye=EYE[V]||(b?EYE.brute:EYE.walker);
     if(V==="rootkit")ctx.globalAlpha=Math.min(1,0.3+0.35*(1+Math.sin(e.ph*1.3)));
     if(V==="transition"&&e.fade>0)ctx.globalAlpha=Math.max(0.15,1-e.fade/0.6); // fading back in after a jump
@@ -3241,6 +3267,20 @@ const D=(function(){
       ctx.fillStyle="rgba(240,244,248,.8)";ctx.fillRect(sx+0.4*s,y-15*s,2.6*s,1*s); // white band
       if(f<0.5){ctx.strokeStyle="#C8D4DE";ctx.lineWidth=0.5*s;ctx.beginPath();ctx.moveTo(sx+0.5*s,y-18*s);ctx.lineTo(sx+2.5*s,y-14*s);ctx.lineTo(sx+0.8*s,y-10*s);ctx.stroke();}}
     if(e.boost&&V!=="overclock"){ctx.strokeStyle="rgba(255,59,92,.5)";ctx.lineWidth=0.6*s;ctx.beginPath();ctx.moveTo(x+5*s,y-10*s);ctx.lineTo(x+9*s,y-10*s);ctx.moveTo(x+5*s,y-14*s);ctx.lineTo(x+8*s,y-14*s);ctx.stroke();}
+    // Maze Defense zombies
+    if(V==="runner"){ctx.fillStyle="#FFB020";ctx.fillRect(x-4.6*s,y-24.4*s,6.2*s,1.1*s);ctx.strokeStyle="rgba(255,176,32,.55)";ctx.lineWidth=0.6*s;ctx.beginPath();for(const yy of [-16,-12.5,-9]){ctx.moveTo(x+5*s,y+yy*s);ctx.lineTo(x+(9+Math.sin(e.ph*3+yy)*1.5)*s,y+yy*s);}ctx.stroke();} // headband and speed lines
+    if(V==="jugg"){ctx.fillStyle=e.hit>0?"#FFFFFF":"#6E7882";ctx.fillRect(x-4.4*s,y-19.6*s,8.8*s,5.4*s);ctx.fillRect(x-4*s,y-13.6*s,8*s,4.6*s); // plate armor and a helmet
+      ctx.fillStyle="#A9B4BE";[[-3.3,-18.6],[3.3,-18.6],[-3,-12.6],[3,-12.6]].forEach(([a,c])=>{ctx.beginPath();ctx.arc(x+a*s,y+c*s,0.45*s,0,7);ctx.fill();});
+      ctx.fillStyle="#4A535C";ctx.beginPath();ctx.arc(x-1.5*s,y-22.6*s,3.7*s,Math.PI,Math.PI*2.05);ctx.fill();ctx.fillStyle="#FF3B3B";ctx.fillRect(x-5.2*s,y-22.8*s,3*s,0.9*s);}
+    if(V==="medic"){ctx.fillStyle="#E8ECEF";ctx.fillRect(x-2*s,y-17.4*s,4*s,4*s);ctx.fillStyle="#E5484D";ctx.fillRect(x-0.5*s,y-16.9*s,1*s,3*s);ctx.fillRect(x-1.5*s,y-15.9*s,3*s,1*s); // a red cross, and the healing ring
+      const pr=(G.time*0.9+e.ph*0.1)%1;ctx.strokeStyle=`rgba(61,220,132,${0.55*(1-pr)})`;ctx.lineWidth=0.7*s;ctx.beginPath();ctx.ellipse(x,y-6*s,(4+14*pr)*s,(1.6+5*pr)*s,0,0,7);ctx.stroke();}
+    if(V==="sabot"){ctx.fillStyle="#2A3140";ctx.fillRect(x+2.6*s,y-19*s,3.6*s,7*s);ctx.strokeStyle="#8FA3B3";ctx.lineWidth=0.6*s;ctx.beginPath();ctx.moveTo(x+5*s,y-19*s);ctx.lineTo(x+6*s,y-25*s);ctx.stroke(); // an EMP pack
+      ctx.fillStyle=Math.sin(G.time*6+e.ph)>0?"#19F0FF":"#0E5560";ctx.beginPath();ctx.arc(x+6*s,y-25.4*s,0.9*s,0,7);ctx.fill();
+      if(e.emp>0){ctx.strokeStyle=`rgba(25,240,255,${Math.min(0.8,e.emp)})`;ctx.lineWidth=0.7*s;ctx.beginPath();ctx.moveTo(x+6*s,y-25*s);for(let k=1;k<5;k++)ctx.lineTo(x+(6+k*1.6)*s,y-(25-(k%2?2:-1))*s);ctx.stroke();}}
+    if(V==="titan"){const g=0.35+0.25*Math.sin(G.time*2.4);ctx.strokeStyle=`rgba(179,136,255,${g})`;ctx.lineWidth=1*s;ctx.beginPath();ctx.ellipse(x,y-14*s,11*s,17*s,0,0,7);ctx.stroke(); // a stone crown cut like a maze
+      ctx.fillStyle="#4A4458";ctx.fillRect(x-5.4*s,y-27.4*s,8*s,2.6*s);for(let k=0;k<4;k++)ctx.fillRect(x+(-5.4+k*2.2)*s,y-29.4*s,1.2*s,2.2*s);
+      ctx.strokeStyle="#B388FF";ctx.lineWidth=0.4*s;ctx.beginPath();ctx.moveTo(x-4.6*s,y-26*s);ctx.lineTo(x-2*s,y-26*s);ctx.lineTo(x-2*s,y-25.4*s);ctx.lineTo(x+1.6*s,y-25.4*s);ctx.stroke();
+      ctx.fillStyle="#3A3446";ctx.fillRect(x-4.5*s,y-19*s,9*s,3*s);ctx.fillStyle="#B388FF";ctx.fillRect(x-3.5*s,y-18*s,1.5*s,1*s);ctx.fillRect(x+0.5*s,y-18*s,1.5*s,1*s);}
     if(V==="boss"){const g=0.35+0.25*Math.sin(G.time*3);ctx.strokeStyle=`rgba(${e.bc||"255,43,214"},${g})`;ctx.lineWidth=1*s;ctx.beginPath();ctx.ellipse(x,y-14*s,11*s,17*s,0,0,7);ctx.stroke();
       ctx.fillStyle="#2A1A22";ctx.beginPath();ctx.moveTo(x-4*s,y-24*s);ctx.lineTo(x-7*s,y-30*s);ctx.lineTo(x-2.5*s,y-25*s);ctx.moveTo(x+1*s,y-24.5*s);ctx.lineTo(x+3*s,y-31*s);ctx.lineTo(x+2.5*s,y-24*s);ctx.fill();
       ctx.fillStyle="#3A3036";ctx.fillRect(x-4.5*s,y-19*s,9*s,3*s);ctx.fillStyle="#FF2BD6";ctx.fillRect(x-3.5*s,y-18*s,1.5*s,1*s);ctx.fillRect(x+0.5*s,y-18*s,1.5*s,1*s);}
@@ -3253,9 +3293,9 @@ const D=(function(){
     spark:["#4D4A33","#C9B46A"],surge:["#55502F","#E0CC70"],chassis:["#5B6470","#8C8F7A"],phish:["#2F3D55","#7FA0C8"],rootkit:["#3A2A4A","#8E7AA8"],trojan:["#6B4B2A","#A88B62"],insider:["#2E3440","#B8A08A"],spy:["#1B1B22","#9C8C7A"],apt:["#3B2B5A","#8F7FB0"],
     spitter:["#3F5A2A","#8DB86A"],shield:["#1F2A3A","#8FA37F"],burrow:["#5A4630","#A88B62"],scream:["#4A2A34","#C08A96"],bloat:["#55603A","#A3B070"],
     storm:["#1F3A4A","#6FC8E0"],packet:["#1F3A4A","#6FC8E0"],soceng:["#2F3A4F","#D8C0A0"],overclock:["#4D3A2A","#D8A070"],keylog:["#2A4A2E","#8FC88A"],zeroday:["#2A2040","#A898D0"],
-    clerk:["#9AA3AD","#8DA08A"],intern:["#4F6F96","#93A88A"],manager:["#262B36","#8A9A82"],macro:["#2C3E66","#86A3C8"],circular:["#2A5A3E","#8FC8A0"],transition:["#6A3A22","#D89A70"],replyall:["#2A4F66","#8FC0D8"],email:["#2A4F66","#8FC0D8"],lock:["#5A2A3E","#C08AA0"]};
+    clerk:["#9AA3AD","#8DA08A"],runner:["#5A4632","#B39272"],swarm:["#38472C","#A9C27E"],jugg:["#3B4148","#8C968A"],medic:["#C8CED4","#8FA08A"],sabot:["#252B3D","#8995B5"],titan:["#2E2A3A","#8A7E9A"],intern:["#4F6F96","#93A88A"],manager:["#262B36","#8A9A82"],macro:["#2C3E66","#86A3C8"],circular:["#2A5A3E","#8FC8A0"],transition:["#6A3A22","#D89A70"],replyall:["#2A4F66","#8FC0D8"],email:["#2A4F66","#8FC0D8"],lock:["#5A2A3E","#C08AA0"]};
   const OFF=["rgba(91,155,255,.4)","#BFD6FF"],RED=["rgba(255,59,59,.4)","#FF8A8A"],AMB=["rgba(255,176,32,.45)","#FFD27A"],BLU=["rgba(110,150,255,.45)","#B9CCFF"],PUR=["rgba(179,136,255,.45)","#D9C7FF"];
-  const EYE={walker:["rgba(156,255,87,.35)","#C8FF8A"],brute:["rgba(255,43,214,.35)","#FF7BEA"],bot:RED,ransom:RED,spark:AMB,surge:AMB,chassis:AMB,phish:BLU,rootkit:BLU,trojan:BLU,insider:PUR,spy:PUR,apt:PUR,clerk:OFF,intern:OFF,manager:OFF};
+  const EYE={walker:["rgba(156,255,87,.35)","#C8FF8A"],brute:["rgba(255,43,214,.35)","#FF7BEA"],bot:RED,ransom:RED,spark:AMB,surge:AMB,chassis:AMB,phish:BLU,rootkit:BLU,trojan:BLU,insider:PUR,spy:PUR,apt:PUR,clerk:OFF,intern:OFF,manager:OFF,runner:AMB,jugg:RED,medic:["rgba(61,220,132,.4)","#9CFFC4"],sabot:BLU,titan:PUR};
   const TRC={sec:"120,240,255",a2:"156,255,87",cissp:"179,136,255",wd:"91,155,255",wdx:"157,193,255",xl:"61,220,132",xlx:"166,245,194",pp:"255,138,80",ol:"79,195,247",ac:"255,107,154"}; // tracer colors; others amber
   // Field team: arrives by helicopter (flies in from the base and hovers) or drop pod (falls with a fiery trail),
   // builds a sandbag bunker, and shows its health and supplies; a helicopter returns to lift it out.
@@ -3730,7 +3770,7 @@ const D=(function(){
   function repair(n){if(!canRepair())return false;G.wall=Math.min(G.c.wallMax,G.wall+n);text(wallX()+46*U(),fTop()+14*U(),"+"+n+" WALL","#19F0FF");hud();return true;}
   const endState=()=>G&&G.end?{wave:G.ew.n,brk:G.ew.st==="break"&&G.status==="live",t:G.ew.t,over:G.status==="lost",kills:G.kills,sel:G.sel,placing}:null;
   function addAmmo(n,boxes){if(!live())return false;G.ammo+=n;supplyFlight(boxes||1);text(wallX()+46*U(),fTop()+14*U(),"+"+n+" AMMO","#FFB020");hud();return true;}
-  return {codex:()=>({VARIANTS,SPECIALS,THEMED,FOE,BOSS_NAME,DPS,speed:ZOMBIE_SPEED,specialNight:SPECIAL_NIGHT,bossEvery:BOSS_EVERY}),portrait,mount,unmount,newRound,wave,correct,wrong,final,live,addAmmo,lost:()=>!!(G&&G.status==="lost"),failed:()=>!!(G&&G.failed),night:()=>G?G.night:(P.night||1),info:()=>({cfg:cfg(),V:VARIANTS[S.exam]||VARIANTS.net,FOE,DPS,speed:ZOMBIE_SPEED,nightDmg:NIGHT_DMG,specials:[...SPECIALS,THEMED[S.exam]].filter(Boolean),specialNight:SPECIAL_NIGHT,bossEvery:BOSS_EVERY,bossName:bossName()}),isPaused:()=>paused,setNext:f=>{nextFn=f;},setRestart:f=>{restartFn=f;},
+  return {codex:()=>({VARIANTS,SPECIALS,THEMED,FOE,BOSS_NAME,DPS,speed:ZOMBIE_SPEED,specialNight:SPECIAL_NIGHT,bossEvery:BOSS_EVERY}),portrait,drawFoeAt,mount,unmount,newRound,wave,correct,wrong,final,live,addAmmo,lost:()=>!!(G&&G.status==="lost"),failed:()=>!!(G&&G.failed),night:()=>G?G.night:(P.night||1),info:()=>({cfg:cfg(),V:VARIANTS[S.exam]||VARIANTS.net,FOE,DPS,speed:ZOMBIE_SPEED,nightDmg:NIGHT_DMG,specials:[...SPECIALS,THEMED[S.exam]].filter(Boolean),specialNight:SPECIAL_NIGHT,bossEvery:BOSS_EVERY,bossName:bossName()}),isPaused:()=>paused,setNext:f=>{nextFn=f;},setRestart:f=>{restartFn=f;},
     startEndless,callWave,refit,repair,canRepair,endState,endBankRun,endSave,setEndHook:f=>{endHook=f;},clearMode,
     sel:v=>{if(!G)return null;if(v!==undefined){G.sel=v;}return G.sel;},placing:setPlacing,placeAuto,placeMax};
 })();
@@ -3793,7 +3833,7 @@ function viewMenu(cat){
     <div class="ocards${C.ids().length===1?" one":""}">${C.ids().map(card).join("")}</div>`
     :`<div class="mcats" role="list">${Object.entries(MENU_CATS).map(([k,c])=>{const ids=c.ids();
       return `<a class="mcat" role="listitem" href="#${k}" style="--oc:${c.c}"><span class="mci"><b>${esc(c.n)}</b><small>${ids.map(id=>esc(EXAMS[id].name)).join(" · ")}</small></span><span class="mgo">${ids.length} exam${ids.length>1?"s":""} →</span></a>`;}).join("")}
-      ${(u=>`<a class="mcat mend${u?"":" locked"}" role="listitem" href="#endless" style="--oc:#FF2BD6"><span class="mci"><b>Endless Horde</b><small>${u?`${S.endless.run?`Saved run · continue from wave ${S.endless.run.n}`:"Waves without end, every exam's horde together"} · best wave ${S.endless.best||0}`:`Locked · reach night ${END_UNLOCK} in any exam's outpost (furthest: night ${endReach()})`}</small></span><span class="mgo">${u?"Play →":"Locked"}</span></a>`)(endUnlocked())}</div>`}
+      ${(u=>`<a class="mcat mend${u?"":" locked"}" role="listitem" href="#endless" style="--oc:#FF2BD6"><span class="mci"><b>Endless Horde</b><small>${u?`Holdout ${S.endless.run?`· saved on wave ${S.endless.run.n}`:`· best wave ${S.endless.best||0}`} · Maze ${mazeUnlocked()?(S.maze.run?`· saved on wave ${S.maze.run.n}`:`· best wave ${S.maze.best||0}`):`unlocks at night ${MAZE_UNLOCK}`}`:`Locked · reach night ${END_UNLOCK} in any exam's outpost (furthest: night ${endReach()})`}</small></span><span class="mgo">${u?"Play →":"Locked"}</span></a>`)(endUnlocked())}</div>`}
     <div class="mrow mfoot${C?" has-back":""}">${C?`<a class="tpbtn mbk" href="#menu">← Back</a><i class="mbr" aria-hidden="true"></i>`:""}<a class="tpbtn" href="#scores">High scores</a><a class="tpbtn" href="#settings">Settings</a><span class="mmutes">${muteBtn("music")}${muteBtn("sfx")}</span></div>
   </div></section></div><div class="crt-base"><span class="crt-grille"></span><span class="crt-power" aria-hidden="true"></span></div></div>`;
   $app.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{setExam(b.dataset.ex);save();location.hash="home";});
@@ -3805,7 +3845,7 @@ function viewMenu(cat){
 function viewEndless(){
   if(!endUnlocked()){$app.innerHTML=`<div class="panel stack"><span class="label">Endless Horde · locked</span><h2 style="font-size:28px">Endless Horde</h2>
     <p>Waves of zombies without end, with every exam's horde and bosses together. Kills pay scrap and XP that you spend on ammo, towers and upgrades from a dock along the bottom of the screen, and ${Math.round(END_BANK*100)}% of what a run earns goes to your outpost.</p>
-    <p><b>Reach night ${END_UNLOCK} in any exam's outpost to unlock it.</b> Your furthest so far: night ${endReach()}.</p><div class="row"><a class="btn" href="#menu">Main menu</a></div></div>`;return;}
+    <p><b>Reach night ${END_UNLOCK} in any exam's outpost to unlock it.</b> Your furthest so far: night ${endReach()}.</p><div class="row"><a class="btn" href="#endless">Back</a></div></div>`;return;}
   document.body.classList.add("focus-mode","endless-mode");
   $app.innerHTML=`<h1 style="position:absolute;left:-9999px">Endless Horde</h1>`;
   WPN=END_WPN;UPG=END_UPG; // the run's own towers and upgrades; route()'s cleanup puts the exam's back
@@ -3878,6 +3918,357 @@ function endDock(root){const st=D.endState()||{over:true};
   root.querySelectorAll("[data-tu]").forEach(b=>{const T=endTw(b.dataset.tu),l=RUN.tw[T.m]||0;b.disabled=st.over||l>=T.max||!hasScrap(T.cost(l));});
   root.querySelectorAll("[data-ts],[data-tp]").forEach(b=>{b.disabled=st.over;});
 }
+/* ---------------- Maze Defense (the owner's design) ----------------
+   The second Endless game: a classic grid tower defense. The horde walks a maze (a new one every run, rebuilt from a
+   seed kept with a saved run) to the base at its far end, and every zombie that gets through costs base health. The
+   run ends only when the base falls. Scrap from kills builds and upgrades towers on the open squares (mines and
+   fences go on the path); the run's XP only unlocks tower types. Unlocks at night MAZE_UNLOCK in any exam's outpost. */
+const MAZE_UNLOCK=50,MZ_C=19,MZ_R=13,MZ_HP=100,MZ_START=200,MZ_BREAK=12,MZ_FIRST=30,MZ_BOSS=10;
+const mazeUnlocked=()=>endReach()>=MAZE_UNLOCK;
+// The horde: health on wave 1, speed in squares a second, scrap and XP for a kill, base damage when it gets through,
+// armor (taken off every hit except fire, fences and the railgun) and the first wave it shows up on.
+const MZ_FOE={walker:{hp:6,sp:1.3,sc:3,xp:1,dm:1},runner:{hp:3.5,sp:2.5,sc:3,xp:1,dm:1,from:3},brute:{t:"b",hp:30,sp:0.8,sc:12,xp:4,dm:3},
+  swarm:{hp:1.6,sp:1.8,sc:1,xp:0,dm:1,from:5},medic:{hp:12,sp:1.15,sc:8,xp:2,dm:2,from:7},sabot:{hp:10,sp:1.4,sc:8,xp:2,dm:2,from:9},
+  jugg:{t:"b",hp:44,sp:0.7,sc:15,xp:4,dm:3,ar:2,from:12},titan:{t:"b",hp:420,sp:0.5,sc:100,xp:30,dm:10,from:MZ_BOSS}};
+// Every exam's horde walks the maze too: walkers and brutes take these looks (and their health and speed) at random.
+const MZ_MIXW=["bot","spark","phish","insider","clerk","worm","surge","rootkit","spy","intern"],MZ_MIXB=["brute","ransom","chassis","trojan","apt","manager"];
+const mzHpScale=n=>1+0.2*(n-1)+0.01*(n-1)*(n-1);
+// Towers: XP to unlock for the run (the Autocannon is free), scrap to build and to reach levels 2 and 3, and stats by level.
+const MZ_TW=[
+  {k:"gun",n:"Autocannon",xp:0,cost:[50,60,110],col:"#19F0FF",rng:[2.6,2.9,3.3],rate:[1.8,2.4,3.2],dmg:[2,3,4.5]},
+  {k:"flame",n:"Flame bunker",xp:30,cost:[70,80,140],col:"#FF7A2A",rng:[1.6,1.8,2],dps:[6,10,16]},
+  {k:"pulse",n:"EDR pulse",xp:30,cost:[60,70,120],col:"#3DDC84",rng:[1.8,2.1,2.4],slow:[0.6,0.5,0.4]},
+  {k:"tesla",n:"Tesla coil",xp:50,cost:[90,100,170],col:"#9FD8FF",rng:[2.4,2.7,3],cd:[1.6,1.4,1.2],dmg:[6,10,16],chain:[3,4,5],stun:[0.4,0.6,0.8]},
+  {k:"mine",n:"Honeypot mine",xp:40,cost:[40,45,80],col:"#FFB020",path:true,dmg:[25,40,65],r:[0.8,0.9,1],rearm:[6,5,4]},
+  {k:"wire",n:"Cable fence",xp:40,cost:[45,50,90],col:"#C9A8FF",path:true,slow:[0.55,0.45,0.35],dps:[1,2,3.5],hp:[40,70,110],fix:[12,10,8]},
+  {k:"mortar",n:"Mortar pit",xp:70,cost:[100,110,190],col:"#B5C26A",rng:[4.5,5,5.5],min:1.2,cd:[2.6,2.3,2],dmg:[12,20,32],r:[0.9,1,1.1]},
+  {k:"missile",n:"Missile pod",xp:90,cost:[110,120,200],col:"#FFD27A",rng:[4,4.5,5],cd:[1.8,1.5,1.2],dmg:[10,16,26]},
+  {k:"rail",n:"Railgun",xp:120,cost:[140,150,250],col:"#FF2BD6",rng:[5,5.5,6],cd:[3,2.6,2.2],dmg:[30,50,80]},
+  {k:"drone",n:"Drone depot",xp:140,cost:[120,130,220],col:"#8FA3B3",rng:[4,5,6],cnt:[2,3,4],dmg:[14,20,30],rb:[4,3.5,3]}];
+const mzT=k=>MZ_TW.find(t=>t.k===k);
+function mzDesc(T,l){const i=Math.max(0,Math.min(2,l-1)),r=T.rng?`Range ${T.min?T.min+"–":""}${T.rng[i]} squares. `:"Goes on the path. ";
+  return r+({gun:()=>`${T.rate[i]} rounds a second, ${T.dmg[i]} damage each, at the zombie furthest along.`,
+    flame:()=>`Burns everything in reach for ${T.dps[i]} a second and sets it alight. Fire ignores armor.`,
+    pulse:()=>`Slows every zombie in reach to ${Math.round(T.slow[i]*100)}% speed (bosses half as much). No damage.`,
+    tesla:()=>`Every ${T.cd[i]} s a bolt hits for ${T.dmg[i]}, jumps to ${T.chain[i]} more and stuns them ${T.stun[i]} s (not bosses).`,
+    mine:()=>`Blows for ${T.dmg[i]} across ${T.r[i]} squares when a zombie steps on it, then rearms in ${T.rearm[i]} s.`,
+    wire:()=>`Slows zombies on it to ${Math.round(T.slow[i]*100)}% speed and cuts for ${T.dps[i]} a second. They wear it down; it's restrung ${T.fix[i]} s after it's cut.`,
+    mortar:()=>`A shell every ${T.cd[i]} s for ${T.dmg[i]} damage across ${T.r[i]} squares. Can't hit zombies right beside it.`,
+    missile:()=>`A homing missile every ${T.cd[i]} s at the toughest zombie in reach: ${T.dmg[i]} damage, double against brutes.`,
+    rail:()=>`Every ${T.cd[i]} s a slug goes through every zombie in line for ${T.dmg[i]}, ignoring armor.`,
+    drone:()=>`${T.cnt[i]} drones dive at zombies for ${T.dmg[i]} splash damage and are rebuilt ${T.rb[i]} s after each dive.`})[T.k]();}
+// A seeded random generator, so a saved run rebuilds the same maze.
+function mzRng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
+// The maze: a random walk over a 9×6 grid of junctions (every other square), from the left edge to the right edge,
+// that doesn't cross itself and passes about half to two thirds of the junctions, so the path winds back and forth with
+// a row of open squares between its legs. Returns the path squares in walking order and the grid (1 = path).
+function mzMake(seed){const R=mzRng(seed),NX=(MZ_C-1)/2,NY=(MZ_R-1)/2,min=Math.round(NX*NY*0.5),max=Math.round(NX*NY*0.68),seen=new Uint8Array(NX*NY),path=[];
+  let best=null,steps=0,done=false;
+  const walk=(x,y)=>{if(++steps>80000)return;seen[y*NX+x]=1;path.push([x,y]);
+    if(x===NX-1){if(!best||path.length>best.length&&path.length<=max)best=path.slice();if(path.length>=min){best=path.slice();done=true;return;}}
+    if(path.length<max){const d=[[1,0],[-1,0],[0,1],[0,-1]];for(let i=3;i>0;i--){const j=Math.floor(R()*(i+1));[d[i],d[j]]=[d[j],d[i]];}
+      for(const [dx,dy] of d){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=NX||ny>=NY||seen[ny*NX+nx])continue;walk(nx,ny);if(done)return;}}
+    seen[y*NX+x]=0;path.pop();};
+  walk(0,Math.floor(R()*NY));
+  const N=best,cells=[[0,N[0][1]*2+1]];
+  N.forEach((p,i)=>{if(i){const q=N[i-1];cells.push([q[0]+p[0]+1,q[1]+p[1]+1]);}cells.push([p[0]*2+1,p[1]*2+1]);});
+  cells.push([MZ_C-1,N[N.length-1][1]*2+1]);
+  const grid=new Uint8Array(MZ_C*MZ_R);cells.forEach(([x,y])=>grid[y*MZ_C+x]=1);return {path:cells,grid};}
+
+let MZ=null; // the game on screen
+const mzHas=c=>infScrap()||MZ.run.scrap>=c,mzSpend=c=>{if(!infScrap())MZ.run.scrap-=c;};
+const mzXpHas=c=>infXP()||MZ.run.xp>=c;
+const mzSc=()=>infScrap()?"∞":String(Math.floor(MZ.run.scrap)),mzXp=()=>infXP()?"∞":String(Math.floor(MZ.run.xp));
+// The saved run (S.maze.run): written at the start of every wave and when you leave during a break, so leaving
+// mid-wave replays that wave from its start, like the Holdout.
+function mzSnap(){const R=MZ.run;S.maze.run={seed:R.seed,n:R.n,hp:R.hp,scrap:R.scrap,xp:R.xp,es:R.es,ex:R.ex,kills:R.kills,un:R.un.slice(),
+  tw:MZ.tw.map(t=>({k:t.k,x:t.x,y:t.y,l:t.l,s:t.spent})),d:new Date().toISOString().slice(0,10)};}
+function mzSave(){if(MZ&&!MZ.over&&MZ.st==="break")mzSnap();save();}
+
+function viewMaze(){
+  if(!mazeUnlocked()){$app.innerHTML=`<div class="panel stack"><span class="label">Endless Horde · Maze Defense · locked</span><h2 style="font-size:28px">Maze Defense</h2>
+    <p>A classic tower defense: the horde walks a maze to your base, and a new maze is drawn every run. Build towers on the open squares with the scrap the run earns, and unlock new tower types with its XP. ${Math.round(END_BANK*100)}% of what a run earns goes to your outpost.</p>
+    <p><b>Reach night ${MAZE_UNLOCK} in any exam's outpost to unlock it.</b> Your furthest so far: night ${endReach()}.</p><div class="row"><a class="btn" href="#endless">Back</a></div></div>`;return;}
+  document.body.classList.add("focus-mode","maze-mode");
+  $app.innerHTML=`<div class="mzw tp" id="mzw"><h1 style="position:absolute;left:-9999px">Maze Defense</h1>
+    <div class="mzf"><canvas id="mzc" aria-label="Maze Defense field: tap an open square to build the tower you picked, or a tower to upgrade or sell it"></canvas><div class="dpause" id="mzPause" hidden></div></div>
+    <div class="mzh" id="mzh"></div></div>`;
+  const cv=document.getElementById("mzc"),fld=cv.parentNode,hud=document.getElementById("mzh"),c=cv.getContext("2d"),still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let W=0,H=0,dpr=1,cs=20,ox=0,oy=0,tr=false,bg=null,raf=0,last=performance.now(),hudT=0;
+  // ---- the run ----
+  const start=sv=>{const seed=sv?sv.seed:(Math.random()*2**31)>>>0,m=mzMake(seed);
+    MZ={run:Object.assign({seed,n:1,hp:MZ_HP,scrap:MZ_START,xp:0,es:0,ex:0,kills:0,un:["gun"]},sv?JSON.parse(JSON.stringify(sv)):{}),
+      path:m.path,grid:m.grid,L:m.path.length,tw:[],occ:new Map(),en:[],rounds:[],shells:[],missiles:[],bolts:[],beams:[],fx:[],
+      st:"break",t:0,q:[],sT:0,pick:null,sel:null,paused:false,over:false,time:0,bhit:0,hov:null,msg:"",msgT:0,ask:false};
+    delete MZ.run.tw;delete MZ.run.d;
+    ((sv&&sv.tw)||[]).forEach(o=>{if(mzT(o.k))addTower(o.k,o.x,o.y,o.l,o.s);});
+    MZ.t=MZ.run.n===1?MZ_FIRST:MZ_BREAK;if(!sv)mzSnap();save();layout();hudKey="";drawHud(true);showPause(false);};
+  const key=(x,y)=>x+","+y;
+  function addTower(k,x,y,l,spent){const T=mzT(k),t={k,x,y,l:l||1,spent:spent||T.cost[0],cd:0.4+Math.random()*0.4,a:-Math.PI/2,off:0,fire:0,flash:0,ch:0};
+    if(k==="drone")t.dr=[];if(k==="wire")t.hp=T.hp[t.l-1];if(k==="mine")t.rt=0;MZ.tw.push(t);MZ.occ.set(key(x,y),t);return t;}
+  const lv=(t,arr)=>arr[t.l-1];
+  // ---- geometry: logical squares (x across 0..18, y down 0..12); portrait screens turn the maze on its side ----
+  const cp=(x,y)=>tr?[ox+(y+0.5)*cs,oy+(x+0.5)*cs]:[ox+(x+0.5)*cs,oy+(y+0.5)*cs];
+  const cellAt=(X,Y)=>{const dx=Math.floor((X-ox)/cs),dy=Math.floor((Y-oy)/cs),x=tr?dy:dx,y=tr?dx:dy;return x>=0&&y>=0&&x<MZ_C&&y<MZ_R?[x,y]:null;};
+  const posAt=(d,off)=>{const P=MZ.path,L=MZ.L;let i=Math.floor(d),f=d-i;if(i<0){i=0;f=d;}if(i>L-2){i=L-2;f=1;}
+    const a=P[i],b=P[i+1],dx=b[0]-a[0],dy=b[1]-a[1];return [a[0]+dx*f-dy*off,a[1]+dy*f+dx*off,dx,dy];};
+  const pan=x=>Math.max(-0.8,Math.min(0.8,(cp(x,0)[0]/Math.max(1,W)*2-1)*0.7));
+  const snd=(n,x)=>Music.sfx(n,x==null?0:pan(x));
+  function layout(){const r=fld.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);dpr=Math.min(2,window.devicePixelRatio||1);
+    cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);tr=H>W*1.08;const cols=tr?MZ_R:MZ_C,rows=tr?MZ_C:MZ_R;
+    cs=Math.max(8,Math.floor(Math.min((W-8)/cols,(H-8)/rows)));ox=Math.round((W-cols*cs)/2);oy=Math.round((H-rows*cs)/2);bg=null;}
+  // ---- the static field: ground squares, the road through the maze, the frame ----
+  function buildBg(){bg=document.createElement("canvas");bg.width=cv.width;bg.height=cv.height;const g=bg.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);
+    g.fillStyle="#05080B";g.fillRect(0,0,W,H);const cols=tr?MZ_R:MZ_C,rows=tr?MZ_C:MZ_R;
+    g.fillStyle="#0A1116";g.fillRect(ox,oy,cols*cs,rows*cs);
+    for(let y=0;y<MZ_R;y++)for(let x=0;x<MZ_C;x++){if(MZ.grid[y*MZ_C+x])continue;const [X,Y]=cp(x,y),h=cs/2,i=cs*0.05;
+      g.fillStyle="#111B21";g.fillRect(X-h+i,Y-h+i,cs-2*i,cs-2*i);g.fillStyle="rgba(25,240,255,.05)";g.fillRect(X-h+i,Y-h+i,cs-2*i,Math.max(1,cs*0.04));
+      const hs=((x*73856093)^(y*19349663))>>>0;if(hs%5===0){g.fillStyle="#1A262E";g.beginPath();g.arc(X+((hs>>3)%7-3)*cs*0.06,Y+((hs>>6)%7-3)*cs*0.06,cs*0.06,0,7);g.fill();}
+      g.fillStyle="rgba(25,240,255,.12)";g.fillRect(X-1,Y-1,2,2);}
+    const pts=MZ.path.map(([x,y])=>cp(x,y)),[a0,a1]=[pts[0],pts[1]],in0=[a0[0]-(a1[0]-a0[0])*0.6,a0[1]-(a1[1]-a0[1])*0.6];
+    const road=(w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.lineJoin="miter";g.lineCap="butt";g.beginPath();g.moveTo(in0[0],in0[1]);pts.forEach(p=>g.lineTo(p[0],p[1]));g.stroke();};
+    road(cs*0.9,"#3A434A");road(cs*0.78,"#1E2428");
+    g.setLineDash([cs*0.16,cs*0.2]);road(Math.max(1,cs*0.05),"rgba(255,176,32,.55)");g.setLineDash([]);
+    g.strokeStyle="rgba(25,240,255,.28)";g.lineWidth=1;g.strokeRect(ox-0.5,oy-0.5,cols*cs+1,rows*cs+1);}
+  // ---- waves ----
+  function waveList(n){const q=[],add=(v,k)=>{for(let i=0;i<k;i++)q.push(v);};
+    add("walker",6+2*n);add("brute",Math.floor(n/3));if(n>=3)add("runner",2+Math.floor(n/2));if(n>=5)add("swarm",Math.floor((n-2)/3));
+    if(n>=7)add("medic",1+Math.floor((n-7)/5));if(n>=9)add("sabot",1+Math.floor((n-9)/5));if(n>=12)add("jugg",1+Math.floor((n-12)/4));
+    const s=shuffle(q);if(n%MZ_BOSS===0)s.splice(Math.floor(s.length/3),0,"titan");return s;}
+  const FX=D.codex().FOE;
+  function mkZ(v,d,n){const F=MZ_FOE[v],sc=mzHpScale(n),sp=Math.min(1.25,1+0.005*(n-1));let look=v,hm=1,sm=1;
+    if(v==="walker"&&Math.random()<0.4){look=MZ_MIXW[Math.floor(Math.random()*MZ_MIXW.length)];hm=(FX[look]&&FX[look].hp)||1;sm=(FX[look]&&FX[look].sp)||1;}
+    if(v==="brute"&&Math.random()<0.5){look=MZ_MIXB[Math.floor(Math.random()*MZ_MIXB.length)];hm=(FX[look]&&FX[look].hp)||1;}
+    if(S.seen&&!S.seen[look])S.seen[look]={d:new Date().toISOString().slice(0,10),ex:"maze"};
+    const hp=F.hp*sc*hm;return {v:look,k:v,t:F.t||"w",hp,max:hp,d,sp:F.sp*sp*(v==="titan"?1:sm),dm:F.dm,sc:F.sc,xp:F.xp,ar:F.ar?F.ar+Math.floor(n/8):0,
+      off:(Math.random()-0.5)*(v==="titan"?0:0.24),ph:Math.random()*6,hit:0,stun:0,burn:0,bd:0,emp:0,ec:2+Math.random()*2,sum:6,face:1,x:0,y:0,lk:0,sc2:1,imm:{},rev:true,boost:false,sh:0,shMax:1};}
+  function spawn(v){const n=MZ.run.n;if(v==="swarm"){for(let i=0;i<6;i++){const e=mkZ("swarm",-i*0.22,n);e.off=(Math.random()-0.5)*0.4;MZ.en.push(e);}return;}
+    const e=mkZ(v,0,n);MZ.en.push(e);if(v==="titan"){snd("roar",0);MZ.msg="LABYRINTH TITAN";MZ.msgT=3;}}
+  function startWave(){if(MZ.st!=="break"||MZ.over)return;mzSnap();save();MZ.st="wave";MZ.q=waveList(MZ.run.n);MZ.sT=0;hudKey="";}
+  function sendNow(){if(MZ.st!=="break"||MZ.over)return;const b=Math.ceil(Math.min(MZ.t,MZ_BREAK))*2;if(b>0){MZ.run.scrap+=b;MZ.run.es+=b;}startWave();}
+  function clearWave(){const R=MZ.run,b=10+2*R.n;R.scrap+=b;R.es+=b;S.maze.best=Math.max(S.maze.best||0,R.n);S.maze.bestKills=Math.max(S.maze.bestKills||0,R.kills);
+    MZ.msg=`WAVE ${R.n} CLEARED · +${b} SCRAP`;MZ.msgT=2.5;R.n++;MZ.st="break";MZ.t=MZ_BREAK;mzSnap();save();hudKey="";}
+  function lose(quit){if(MZ.over)return;const R=MZ.run;MZ.over=true;MZ.paused=false;MZ.st="over";MZ.quit=!!quit;
+    const bs=Math.floor(R.es*END_BANK),bx=Math.floor(R.ex*END_BANK),M=S.maze;M.run=null;M.runs=(M.runs||0)+1;M.bestKills=Math.max(M.bestKills||0,R.kills);
+    S.base.scrap=(S.base.scrap||0)+bs;MZ.res={bs,bx,reached:R.n-1};save();if(bx)award(bx);hudKey="";drawHud(true);showOver();}
+  // ---- damage ----
+  function hurt(e,dmg,src){if(e.hp<=0)return;let d=dmg;if(e.ar&&src!=="fire"&&src!=="rail"&&src!=="wire")d=Math.max(d*0.25,d-e.ar);e.hp-=d;e.hit=0.08;if(e.hp<=0)kill(e);}
+  function kill(e){const R=MZ.run;R.scrap+=e.sc;R.es+=e.sc;R.xp+=e.xp;R.ex+=e.xp;R.kills++;S.base.kills=(S.base.kills||0)+1;
+    MZ.fx.push({k:"pop",x:e.x,y:e.y,t:0,T:0.45,c:e.k==="titan"?"#B388FF":"#9CFF57",r:e.t==="b"?0.7:0.4});snd(e.k==="titan"?"bossdie":"squish",e.x);}
+  const blast=(x,y,r,dmg,src)=>{MZ.en.forEach(e=>{if(e.hp>0&&(e.x-x)**2+(e.y-y)**2<=r*r)hurt(e,dmg,src);});MZ.fx.push({k:"boom",x,y,t:0,T:0.5,r});};
+  const inR=(t,e,r)=>(e.x-t.x)**2+(e.y-t.y)**2<=r*r;
+  const first=(t,r,ok)=>{let b=null;for(const e of MZ.en)if(e.hp>0&&e.d>=0&&inR(t,e,r)&&(!ok||ok(e))&&(!b||e.d>b.d))b=e;return b;};
+  // ---- the frame ----
+  function update(dt){MZ.time+=dt;const R=MZ.run;if(MZ.msgT>0)MZ.msgT-=dt;if(MZ.bhit>0)MZ.bhit-=dt;
+    if(MZ.st==="break"){MZ.t-=dt;if(MZ.t<=0)startWave();}
+    else if(MZ.st==="wave"){MZ.sT-=dt;if(MZ.q.length&&MZ.sT<=0){spawn(MZ.q.shift());MZ.sT=Math.max(0.3,1.05-0.015*R.n)*(0.7+Math.random()*0.6);}
+      if(!MZ.q.length&&!MZ.en.length)clearWave();}
+    Music.mode(MZ.en.some(e=>e.k==="titan")?"boss":"night");
+    const pulses=MZ.tw.filter(t=>t.k==="pulse"&&t.off<=0),traps=MZ.tw.filter(t=>t.k==="wire");
+    // zombies
+    for(const e of MZ.en){if(e.hp<=0)continue;e.ph+=dt*(2+e.sp*1.6);if(e.hit>0)e.hit-=dt;if(e.emp>0)e.emp-=dt*1.5;
+      let mul=1;for(const t of pulses)if(inR(t,e,lv(t,mzT("pulse").rng)))mul=Math.min(mul,lv(t,mzT("pulse").slow));
+      for(const t of traps)if(t.hp>0&&Math.abs(e.x-t.x)<0.5&&Math.abs(e.y-t.y)<0.5&&e.d>=0){const T=mzT("wire");mul=Math.min(mul,lv(t,T.slow));hurt(e,lv(t,T.dps)*dt,"wire");t.hp-=dt*(e.t==="b"?3:1);if(t.hp<=0){t.hp=0;t.rt=lv(t,T.fix);snd("zap",t.x);}}
+      if(e.k==="titan")mul=1-(1-mul)/2;
+      if(e.stun>0)e.stun-=dt;else e.d+=e.sp*mul*dt;
+      if(e.burn>0){e.burn-=dt;hurt(e,e.bd*dt,"fire");if(e.hp<=0)continue;}
+      const p=posAt(e.d,e.off);e.x=p[0];e.y=p[1];const sx=tr?p[3]:p[2];if(sx)e.face=sx;
+      if(e.k==="medic")for(const o of MZ.en)if(o!==e&&o.hp>0&&o.hp<o.max&&(o.x-e.x)**2+(o.y-e.y)**2<2.25)o.hp=Math.min(o.max,o.hp+o.max*(o.k==="titan"?0.01:0.04)*dt);
+      if(e.k==="sabot"){e.ec-=dt;if(e.ec<=0){const near=MZ.tw.filter(t=>!mzT(t.k).path&&(t.x-e.x)**2+(t.y-e.y)**2<=2.25);
+        if(near.length){near.forEach(t=>{t.off=3;});e.emp=1;e.ec=5;MZ.fx.push({k:"emp",x:e.x,y:e.y,t:0,T:0.6,r:1.5});snd("zap",e.x);}else e.ec=0.3;}}
+      if(e.k==="titan"){e.sum-=dt;if(e.sum<=0){e.sum=8;for(let i=0;i<4;i++){const z=mkZ("swarm",Math.max(0,e.d-0.3-i*0.2),R.n);z.sc=1;MZ.en.push(z);}MZ.fx.push({k:"ring",x:e.x,y:e.y,t:0,T:0.6,r:1.2,c:"#B388FF"});snd("roar",e.x);}}
+      if(e.d>=MZ.L-1){e.hp=0;e.leak=true;R.hp-=e.dm;MZ.bhit=0.5;snd(e.k==="titan"?"bigboom":"thud",MZ_C);if(R.hp<=0){R.hp=0;}}}
+    // towers
+    for(const t of MZ.tw){const T=mzT(t.k);if(t.flash>0)t.flash-=dt;if(t.off>0){t.off-=dt;continue;}t.cd-=dt;t.fire=Math.max(0,t.fire-dt);
+      if(t.k==="gun"&&t.cd<=0){const e=first(t,lv(t,T.rng));if(e){t.a=Math.atan2(e.y-t.y,e.x-t.x);MZ.rounds.push({x:t.x+Math.cos(t.a)*0.35,y:t.y+Math.sin(t.a)*0.35,e,dmg:lv(t,T.dmg),side:t.ch^=1,l:t.l});t.cd=1/lv(t,T.rate);t.flash=0.06;snd("gun",t.x);}else t.cd=0.1;}
+      else if(t.k==="flame"){let any=null;const r=lv(t,T.rng),dps=lv(t,T.dps);for(const e of MZ.en)if(e.hp>0&&e.d>=0&&inR(t,e,r)){hurt(e,dps*dt,"fire");e.burn=1.5;e.bd=Math.max(e.bd,dps*0.3);if(!any||e.d>any.d)any=e;}
+        if(any){t.a=Math.atan2(any.y-t.y,any.x-t.x);t.fire=0.15;if(t.cd<=0){snd("flame",t.x);t.cd=0.5;}}}
+      else if(t.k==="tesla"&&t.cd<=0){const e=first(t,lv(t,T.rng));if(e){const hit=[e];let cur=e;for(let k=0;k<lv(t,T.chain);k++){let nb=null,bd=2.56;for(const o of MZ.en){if(o.hp<=0||o.d<0||hit.includes(o))continue;const dd=(o.x-cur.x)**2+(o.y-cur.y)**2;if(dd<bd){bd=dd;nb=o;}}if(!nb)break;hit.push(nb);cur=nb;}
+          MZ.bolts.push({pts:[[t.x,t.y]].concat(hit.map(o=>[o.x,o.y])),t:0.25});hit.forEach(o=>{hurt(o,lv(t,T.dmg),"tesla");if(o.k!=="titan")o.stun=Math.max(o.stun,lv(t,T.stun));});t.cd=lv(t,T.cd);t.flash=0.2;snd("zap",t.x);}else t.cd=0.1;}
+      else if(t.k==="mortar"&&t.cd<=0){const e=first(t,lv(t,T.rng),o=>!inR(t,o,T.min));if(e){const fl=0.9,p=posAt(e.d+e.sp*fl*(e.stun>0?0:1),e.off);MZ.shells.push({sx:t.x,sy:t.y,tx:p[0],ty:p[1],t:0,T:fl,dmg:lv(t,T.dmg),r:lv(t,T.r)});
+          t.a=Math.atan2(p[1]-t.y,p[0]-t.x);t.cd=lv(t,T.cd);t.flash=0.15;snd("thump",t.x);}else t.cd=0.1;}
+      else if(t.k==="missile"&&t.cd<=0){let e=null;const r=lv(t,T.rng);for(const o of MZ.en)if(o.hp>0&&o.d>=0&&inR(t,o,r)&&(!e||o.hp>e.hp))e=o;
+        if(e){const a=Math.atan2(e.y-t.y,e.x-t.x)+(Math.random()-0.5)*1.4;MZ.missiles.push({x:t.x,y:t.y,a,e,dmg:lv(t,T.dmg),t:0,tr:[]});t.cd=lv(t,T.cd);t.flash=0.2;t.ch=(t.ch+1)%4;snd("jet",t.x);}else t.cd=0.1;}
+      else if(t.k==="rail"){const e=first(t,lv(t,T.rng));if(e)t.a=Math.atan2(e.y-t.y,e.x-t.x);if(t.cd<=0&&e){const r=lv(t,T.rng),ux=Math.cos(t.a),uy=Math.sin(t.a),x1=t.x+ux*r,y1=t.y+uy*r;
+          for(const o of MZ.en){if(o.hp<=0||o.d<0)continue;const px=o.x-t.x,py=o.y-t.y,s=px*ux+py*uy;if(s<0||s>r)continue;if(Math.abs(px*uy-py*ux)<=0.38)hurt(o,lv(t,T.dmg),"rail");}
+          MZ.beams.push({x0:t.x,y0:t.y,x1,y1,t:0.35});t.cd=lv(t,T.cd);t.flash=0.25;snd("rail",t.x);}else if(t.cd<=0)t.cd=0.1;}
+      else if(t.k==="drone"){const n=lv(t,T.cnt),r=lv(t,T.rng);while(t.dr.length<n)t.dr.push({st:"hover",x:t.x,y:t.y,rt:0,e:null,ph:Math.random()*6});
+        t.dr.forEach((q,i)=>{const ha=MZ.time*1.6+i*Math.PI*2/n,hx=t.x+Math.cos(ha)*0.42,hy=t.y+Math.sin(ha)*0.42-0.2;
+          if(q.st==="build"){q.rt-=dt;q.x=t.x;q.y=t.y;if(q.rt<=0)q.st="hover";return;}
+          if(q.st==="hover"){q.x+=(hx-q.x)*Math.min(1,dt*6);q.y+=(hy-q.y)*Math.min(1,dt*6);
+            if(t.cd<=0){const tgt=first(t,r,o=>o.t==="b"||!t.dr.some(z=>z.st==="dive"&&z.e===o));if(tgt){q.st="dive";q.e=tgt;t.cd=0.4;}}return;}
+          if(q.e&&q.e.hp<=0)q.e=first(t,r);if(!q.e){q.st="hover";return;}
+          const dx=q.e.x-q.x,dy=q.e.y-q.y,dd=Math.hypot(dx,dy),sp=6*dt;if(dd<=sp+0.1){blast(q.e.x,q.e.y,0.6,lv(t,T.dmg),"drone");snd("boom",q.x);q.st="build";q.rt=lv(t,T.rb);q.e=null;}else{q.x+=dx/dd*sp;q.y+=dy/dd*sp;}});}
+      else if(t.k==="mine"){if(t.rt>0){t.rt-=dt;}else if(MZ.en.some(e=>e.hp>0&&e.d>=0&&Math.abs(e.x-t.x)<0.45&&Math.abs(e.y-t.y)<0.45)){blast(t.x,t.y,lv(t,T.r),lv(t,T.dmg),"mine");t.rt=lv(t,T.rearm);snd("boom",t.x);}}
+      else if(t.k==="wire"&&t.hp<=0){t.rt-=dt;if(t.rt<=0)t.hp=lv(t,T.hp);}}
+    // shots in flight
+    MZ.rounds=MZ.rounds.filter(r=>{if(r.e.hp<=0)return false;const dx=r.e.x-r.x,dy=r.e.y-r.y,dd=Math.hypot(dx,dy),sp=16*dt;if(dd<=sp){hurt(r.e,r.dmg,"gun");return false;}r.x+=dx/dd*sp;r.y+=dy/dd*sp;return true;});
+    MZ.shells=MZ.shells.filter(s=>{s.t+=dt;if(s.t>=s.T){blast(s.tx,s.ty,s.r,s.dmg,"mortar");snd("boom",s.tx);return false;}return true;});
+    MZ.missiles=MZ.missiles.filter(m=>{m.t+=dt;if(m.t>3)return false;if(!m.e||m.e.hp<=0){let nb=null,bd=9;for(const o of MZ.en){if(o.hp<=0||o.d<0)continue;const dd=(o.x-m.x)**2+(o.y-m.y)**2;if(dd<bd){bd=dd;nb=o;}}m.e=nb;if(!nb){m.x+=Math.cos(m.a)*6*dt;m.y+=Math.sin(m.a)*6*dt;return true;}}
+      const want=Math.atan2(m.e.y-m.y,m.e.x-m.x);let da=((want-m.a+Math.PI*3)%(Math.PI*2))-Math.PI;const turn=(3+m.t*10)*dt;m.a+=Math.max(-turn,Math.min(turn,da));
+      const sp=(4+m.t*5)*dt;m.x+=Math.cos(m.a)*sp;m.y+=Math.sin(m.a)*sp;m.tr.push([m.x,m.y]);if(m.tr.length>8)m.tr.shift();
+      if((m.e.x-m.x)**2+(m.e.y-m.y)**2<0.06){hurt(m.e,m.dmg*(m.e.t==="b"?2:1),"missile");blast(m.x,m.y,0.4,m.dmg*0.3,"missile");snd("boom",m.x);return false;}return true;});
+    MZ.bolts=MZ.bolts.filter(b=>(b.t-=dt)>0);MZ.beams=MZ.beams.filter(b=>(b.t-=dt)>0);MZ.fx=MZ.fx.filter(f=>(f.t+=dt)<f.T);
+    MZ.en=MZ.en.filter(e=>e.hp>0);
+    if(R.hp<=0&&!MZ.over)lose(false);}
+  // ---- drawing ----
+  const zm=e=>e.v==="titan"?3.2:e.t==="b"?1.9:e.v==="swarm"?0.55:1,zPS=e=>cs*0.0296/Math.sqrt(zm(e)); // drawn about 0.8 of a square tall, brutes and the titan bigger
+  function drawTower(t){const T=mzT(t.k),[X,Y]=cp(t.x,t.y),s=cs,h=s*0.4,off=t.off>0,col=T.col;c.save();
+    if(T.path){if(t.k==="mine"){const arm=t.rt<=0;c.fillStyle="#2B2A22";c.beginPath();c.arc(X,Y,s*0.2,0,7);c.fill();c.strokeStyle=arm?col:"#6A5A30";c.lineWidth=Math.max(1,s*0.04);c.stroke();
+        c.fillStyle=arm&&Math.sin(MZ.time*6)>0?"#FFB020":"#5A4A20";c.beginPath();c.arc(X,Y,s*0.06,0,7);c.fill();
+        if(!arm){c.strokeStyle="rgba(255,176,32,.6)";c.lineWidth=2;c.beginPath();c.arc(X,Y,s*0.27,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-t.rt/lv(t,T.rearm)));c.stroke();}}
+      else{const up=t.hp>0,i=Math.max(1,MZ.path.findIndex(p=>p[0]===t.x&&p[1]===t.y)),hz=(MZ.path[i-1][1]===MZ.path[i][1])!==tr; // strung across the roadc.strokeStyle=up?["#9A8FB0","#C9A8FF","#FF2BD6"][t.l-1]:"rgba(201,168,255,.25)";c.lineWidth=Math.max(1,s*0.035);
+        for(let k=0;k<3;k++){c.beginPath();const o=(k-1)*s*0.14;for(let j=0;j<=8;j++){const u=-s*0.42+j*s*0.105,v=o+(j%2?1:-1)*s*0.05*(up?1:0.3);hz?c.lineTo(X+v,Y+u):c.lineTo(X+u,Y+v);}c.stroke();}
+        c.fillStyle="#3A3446";for(const k of [-1,1]){hz?c.fillRect(X-s*0.24,Y+k*s*0.42-2,s*0.48,4):c.fillRect(X+k*s*0.42-2,Y-s*0.24,4,s*0.48);}
+        if(up&&t.hp<lv(t,T.hp)){c.fillStyle="rgba(0,0,0,.6)";c.fillRect(X-s*0.3,Y-s*0.44,s*0.6,3);c.fillStyle="#C9A8FF";c.fillRect(X-s*0.3,Y-s*0.44,s*0.6*t.hp/lv(t,T.hp),3);}}
+      c.restore();return;}
+    c.fillStyle="#141E25";c.strokeStyle=col+(off?"44":"99");c.lineWidth=Math.max(1,s*0.035);c.beginPath();c.rect(X-h,Y-h,h*2,h*2);c.fill();c.stroke();
+    c.fillStyle="#0C1318";c.fillRect(X-h*0.75,Y-h*0.75,h*1.5,h*1.5);
+    const a=tr?Math.atan2(Math.cos(t.a),Math.sin(t.a)):t.a,rot=(len,w,colr)=>{c.save();c.translate(X,Y);c.rotate(a);c.fillStyle=colr;c.fillRect(0,-w/2,len,w);c.restore();};
+    if(t.k==="gun"){const n=t.l>1?2:1;for(let k=0;k<n;k++){c.save();c.translate(X,Y);c.rotate(a);c.fillStyle="#9FB4C2";c.fillRect(s*0.05,(n>1?(k?1:-1)*s*0.07:0)-s*0.035,s*(0.34+t.l*0.03),s*0.07);c.restore();}
+      c.fillStyle="#2A3A46";c.beginPath();c.arc(X,Y,s*0.17,0,7);c.fill();c.fillStyle=col;c.beginPath();c.arc(X,Y,s*0.06,0,7);c.fill();
+      if(t.flash>0){c.fillStyle="rgba(255,220,120,.9)";c.beginPath();c.arc(X+Math.cos(a)*s*0.46,Y+Math.sin(a)*s*0.46,s*0.08,0,7);c.fill();}}
+    else if(t.k==="flame"){c.fillStyle="#4A3528";c.fillRect(X-s*0.22,Y-s*0.16,s*0.44,s*0.32);rot(s*0.36,s*0.1,"#7A5A40");c.fillStyle="#FF7A2A";c.beginPath();c.arc(X,Y,s*0.07,0,7);c.fill();
+      if(t.fire>0){for(let k=0;k<7;k++){const f=((MZ.time*5+k*0.37)%1),r=lv(t,T.rng)*cs*f,sp=(Math.sin(k*12.9+MZ.time*9))*0.35*f;
+        c.fillStyle=`rgba(255,${(180-140*f)|0},40,${0.75*(1-f)})`;c.beginPath();c.arc(X+Math.cos(a+sp)*(s*0.36+r*0.85),Y+Math.sin(a+sp)*(s*0.36+r*0.85),s*(0.06+0.16*f),0,7);c.fill();}}}
+    else if(t.k==="pulse"){c.fillStyle="#1F3A2E";c.beginPath();c.arc(X,Y,s*0.22,0,7);c.fill();c.fillStyle=off?"#2A4A3A":col;c.beginPath();c.arc(X,Y,s*0.08,0,7);c.fill();
+      if(!off){const pr=(MZ.time*0.8)%1,r=lv(t,T.rng)*cs;c.strokeStyle=`rgba(61,220,132,${0.35*(1-pr)})`;c.lineWidth=2;c.beginPath();c.arc(X,Y,s*0.2+(r-s*0.2)*pr,0,7);c.stroke();}}
+    else if(t.k==="tesla"){for(let k=0;k<3;k++){c.strokeStyle=k===2?"#C9E9FF":"#5A7A90";c.lineWidth=Math.max(1,s*0.04);c.beginPath();c.ellipse(X,Y+s*(0.12-k*0.1),s*(0.2-k*0.04),s*0.06,0,0,7);c.stroke();}
+      c.fillStyle=t.flash>0?"#FFFFFF":col;c.beginPath();c.arc(X,Y-s*0.2,s*0.09,0,7);c.fill();if(t.cd<0.4&&!off){c.strokeStyle="rgba(159,216,255,.6)";c.lineWidth=1;c.beginPath();c.arc(X,Y-s*0.2,s*(0.13+Math.random()*0.04),0,7);c.stroke();}}
+    else if(t.k==="mortar"){c.fillStyle="#3A3828";c.beginPath();c.arc(X,Y,s*0.24,0,7);c.fill();c.fillStyle="#6A6440";for(let k=0;k<8;k++){const aa=k*Math.PI/4;c.beginPath();c.arc(X+Math.cos(aa)*s*0.26,Y+Math.sin(aa)*s*0.26,s*0.06,0,7);c.fill();}
+      rot(s*0.26,s*0.12,"#8A9470");c.fillStyle="#1A1C14";c.beginPath();c.arc(X,Y,s*0.08,0,7);c.fill();}
+    else if(t.k==="missile"){c.fillStyle="#3E3A2A";c.fillRect(X-s*0.24,Y-s*0.24,s*0.48,s*0.48);for(let k=0;k<4;k++){const ready=t.cd<=0||k!==t.ch;c.fillStyle=ready&&!off?col:"#2A2618";c.beginPath();c.arc(X+(k%2?1:-1)*s*0.11,Y+(k<2?-1:1)*s*0.11,s*0.07,0,7);c.fill();}}
+    else if(t.k==="rail"){rot(s*(0.42+t.l*0.03),s*0.09,"#8A5A80");rot(s*0.3,s*0.04,"#FF7BEA");c.fillStyle="#3A2238";c.beginPath();c.arc(X,Y,s*0.16,0,7);c.fill();
+      const ch=1-Math.max(0,t.cd)/lv(t,T.cd);c.fillStyle=`rgba(255,43,214,${0.2+0.7*ch})`;c.beginPath();c.arc(X,Y,s*0.07,0,7);c.fill();}
+    else if(t.k==="drone"){c.strokeStyle="#5A6A78";c.lineWidth=Math.max(1,s*0.03);c.beginPath();c.arc(X,Y,s*0.24,0,7);c.stroke();c.fillStyle="#8FA3B3";c.font=`700 ${Math.round(s*0.26)}px monospace`;c.textAlign="center";c.textBaseline="middle";c.fillText("H",X,Y+1);
+      c.fillStyle="rgba(143,163,179,.5)";t.dr.forEach((q,i)=>{if(q.st==="build"){c.fillRect(X-s*0.3+i*s*0.16,Y+s*0.3,s*0.12,3);}});}
+    for(let k=0;k<t.l;k++){c.fillStyle=col;c.fillRect(X-h+s*0.05+k*s*0.1,Y+h-s*0.09,s*0.07,s*0.05);}
+    if(off){c.fillStyle="rgba(5,8,11,.55)";c.fillRect(X-h,Y-h,h*2,h*2);c.strokeStyle="#19F0FF";c.lineWidth=1;c.beginPath();for(let k=0;k<4;k++){const aa=MZ.time*9+k*1.7;c.moveTo(X+Math.cos(aa)*s*0.1,Y+Math.sin(aa)*s*0.1);c.lineTo(X+Math.cos(aa+0.4)*s*0.32,Y+Math.sin(aa+0.4)*s*0.32);}c.stroke();}
+    c.restore();}
+  function drawBase(){const P=MZ.path[MZ.L-1],[X,Y]=cp(P[0],P[1]),s=cs,R=MZ.run,f=R.hp/MZ_HP;
+    c.fillStyle=MZ.bhit>0?"#5A2030":"#1E2A34";c.fillRect(X-s*0.48,Y-s*0.48,s*0.96,s*0.96);c.strokeStyle="#19F0FF";c.lineWidth=Math.max(1,s*0.05);c.strokeRect(X-s*0.48,Y-s*0.48,s*0.96,s*0.96);
+    c.fillStyle="#2E4050";c.beginPath();c.arc(X,Y,s*0.3,0,7);c.fill();c.fillStyle="#19F0FF";c.beginPath();c.arc(X,Y,s*0.12,0,7);c.fill();
+    c.strokeStyle="#8FA3B3";c.lineWidth=1;c.beginPath();c.moveTo(X+s*0.3,Y-s*0.3);c.lineTo(X+s*0.3,Y-s*0.62);c.stroke();c.fillStyle=Math.sin(MZ.time*4)>0?"#FF3B3B":"#5A1A1A";c.beginPath();c.arc(X+s*0.3,Y-s*0.64,2,0,7);c.fill();
+    const bw=s*1.2,cb=cbc&&cbc();c.fillStyle="rgba(0,0,0,.7)";c.fillRect(X-bw/2,Y+s*0.56,bw,5);c.fillStyle=f<0.35?((cb&&cb.bad)||"#FF3B5C"):((cb&&cb.ok)||"#19F0FF");c.fillRect(X-bw/2,Y+s*0.56,bw*Math.max(0,f),5);}
+  function drawGate(){const P=MZ.path,[X,Y]=cp(P[0][0],P[0][1]),s=cs,g=0.4+0.3*Math.sin(MZ.time*3);c.save();c.strokeStyle=`rgba(255,43,214,${g})`;c.lineWidth=Math.max(2,s*0.08);c.beginPath();
+    if(tr){c.moveTo(X-s*0.5,Y-s*0.45);for(let k=1;k<=6;k++)c.lineTo(X-s*0.5+k*s/6,Y-s*0.45+(k%2?1:-1)*s*0.07);}else{c.moveTo(X-s*0.45,Y-s*0.5);for(let k=1;k<=6;k++)c.lineTo(X-s*0.45+(k%2?1:-1)*s*0.07,Y-s*0.5+k*s/6);}c.stroke();c.restore();}
+  const cbc=()=>{const m=S.settings.cb;return m==="rg"?{ok:"#4DA6FF",bad:"#FF8A1F"}:m==="by"?{ok:"#3DDC84",bad:"#FF4545"}:null;};
+  function draw(){c.setTransform(1,0,0,1,0,0);if(!bg)buildBg();c.drawImage(bg,0,0);c.setTransform(dpr,0,0,dpr,0,0);const s=cs;
+    // where the picked tower can go
+    if(MZ.pick&&!MZ.over){const T=mzT(MZ.pick);for(let y=0;y<MZ_R;y++)for(let x=0;x<MZ_C;x++)if(canBuild(T,x,y)){const [X,Y]=cp(x,y);c.fillStyle="rgba(25,240,255,.09)";c.fillRect(X-s/2+2,Y-s/2+2,s-4,s-4);}
+      if(MZ.hov&&canBuild(T,MZ.hov[0],MZ.hov[1])){const [X,Y]=cp(MZ.hov[0],MZ.hov[1]);c.strokeStyle=T.col;c.lineWidth=2;c.strokeRect(X-s/2+2,Y-s/2+2,s-4,s-4);if(T.rng){c.strokeStyle="rgba(25,240,255,.4)";c.beginPath();c.arc(X,Y,T.rng[0]*s,0,7);c.stroke();}}}
+    drawGate();
+    MZ.tw.forEach(t=>{if(mzT(t.k).path)drawTower(t);});
+    // zombies, back to front
+    const tm=still?0:MZ.time;MZ.en.slice().sort((a,b)=>cp(a.x,a.y)[1]-cp(b.x,b.y)[1]).forEach(e=>{if(e.d<-0.45)return;const [X,Y]=cp(e.x,e.y),ps=zPS(e),fy=Y+s*0.3;
+      if(e.stun>0||e.burn>0){c.fillStyle=e.burn>0?"rgba(255,122,42,.35)":"rgba(255,226,122,.35)";c.beginPath();c.ellipse(X,fy,s*0.26,s*0.08,0,0,7);c.fill();}
+      c.save();c.translate(X,fy);if(e.face>0)c.scale(-1,1);const ox2=e.x,oy2=e.y;e.x=0;e.y=0;try{D.drawFoeAt(c,e,ps,tm);}finally{e.x=ox2;e.y=oy2;}c.restore();
+      if(e.hp<e.max&&e.k!=="titan"){const w=s*(e.t==="b"?0.7:0.5),hy=fy-ps*29*zm(e)-4;c.fillStyle="rgba(0,0,0,.6)";c.fillRect(X-w/2,hy,w,3);const cb=cbc();c.fillStyle=(cb&&cb.bad)||"#FF3B5C";c.fillRect(X-w/2,hy,w*Math.max(0,e.hp/e.max),3);}
+      if(e.ar){c.fillStyle="#A9B4BE";c.font=`600 ${Math.max(8,Math.round(s*0.2))}px monospace`;c.textAlign="center";c.fillText("◆"+e.ar,X,fy+s*0.22);}});
+    MZ.tw.forEach(t=>{if(!mzT(t.k).path)drawTower(t);});
+    // shots and effects
+    MZ.rounds.forEach(r=>{const [X,Y]=cp(r.x,r.y),dx=r.e.x-r.x,dy=r.e.y-r.y,dd=Math.hypot(dx,dy)||1,[X2,Y2]=cp(r.x-dx/dd*0.25,r.y-dy/dd*0.25);c.strokeStyle="rgba(255,210,120,.9)";c.lineWidth=Math.max(1.2,s*0.04);c.beginPath();c.moveTo(X2,Y2);c.lineTo(X,Y);c.stroke();});
+    MZ.shells.forEach(sh=>{const f=sh.t/sh.T,x=sh.sx+(sh.tx-sh.sx)*f,y=sh.sy+(sh.ty-sh.sy)*f,[X,Y]=cp(x,y),lift=Math.sin(f*Math.PI)*s*1.4;c.fillStyle="rgba(0,0,0,.3)";c.beginPath();c.arc(X,Y,s*0.06,0,7);c.fill();c.fillStyle="#D8D0A0";c.beginPath();c.arc(X,Y-lift,s*0.08,0,7);c.fill();});
+    MZ.missiles.forEach(m=>{c.strokeStyle="rgba(200,200,200,.35)";c.lineWidth=Math.max(1,s*0.05);c.beginPath();m.tr.forEach((p,i)=>{const [X,Y]=cp(p[0],p[1]);i?c.lineTo(X,Y):c.moveTo(X,Y);});c.stroke();
+      const [X,Y]=cp(m.x,m.y),sa=tr?Math.atan2(Math.cos(m.a),Math.sin(m.a)):m.a;c.save();c.translate(X,Y);c.rotate(sa);c.fillStyle="#FFD27A";c.fillRect(-s*0.12,-s*0.035,s*0.24,s*0.07);c.fillStyle="#FF7A2A";c.fillRect(-s*0.18,-s*0.025,s*0.06,s*0.05);c.restore();});
+    MZ.tw.forEach(t=>{if(t.k!=="drone")return;t.dr.forEach(q=>{if(q.st==="build")return;const [X,Y]=cp(q.x,q.y),r=s*0.09;c.fillStyle="#C9D4DC";c.fillRect(X-r,Y-r*0.5,r*2,r);c.strokeStyle="rgba(201,212,220,.7)";c.lineWidth=1;
+      const sp=MZ.time*30;for(const k of [-1,1]){c.beginPath();c.moveTo(X+k*r*1.4-Math.cos(sp)*r*0.7,Y-r*0.7);c.lineTo(X+k*r*1.4+Math.cos(sp)*r*0.7,Y-r*0.7);c.stroke();}if(q.st==="dive"){c.fillStyle="#FF3B3B";c.fillRect(X-1,Y-1,2,2);}});});
+    MZ.bolts.forEach(b=>{c.strokeStyle=`rgba(200,235,255,${Math.min(1,b.t*5)})`;c.lineWidth=Math.max(1.5,s*0.05);c.beginPath();b.pts.forEach((p,i)=>{const [X,Y]=cp(p[0],p[1]);if(!i){c.moveTo(X,Y);return;}
+      const [PX,PY]=cp(b.pts[i-1][0],b.pts[i-1][1]);for(let k=1;k<=4;k++){const f=k/4;c.lineTo(PX+(X-PX)*f+(k<4?(Math.random()-0.5)*s*0.25:0),PY+(Y-PY)*f+(k<4?(Math.random()-0.5)*s*0.25:0));}});c.stroke();});
+    MZ.beams.forEach(b=>{const [X0,Y0]=cp(b.x0,b.y0),[X1,Y1]=cp(b.x1,b.y1),a=b.t/0.35;c.strokeStyle=`rgba(255,43,214,${0.8*a})`;c.lineWidth=s*0.16*a+1;c.beginPath();c.moveTo(X0,Y0);c.lineTo(X1,Y1);c.stroke();c.strokeStyle=`rgba(255,230,250,${a})`;c.lineWidth=Math.max(1,s*0.04);c.stroke();});
+    MZ.fx.forEach(f=>{const [X,Y]=cp(f.x,f.y),p=f.t/f.T;if(f.k==="boom"){c.fillStyle=`rgba(255,${(200-120*p)|0},60,${0.7*(1-p)})`;c.beginPath();c.arc(X,Y,f.r*s*(0.4+0.6*p),0,7);c.fill();}
+      else if(f.k==="pop"){c.fillStyle=f.c;for(let k=0;k<6;k++){const aa=k*1.05+f.x;c.globalAlpha=1-p;c.beginPath();c.arc(X+Math.cos(aa)*f.r*s*p,Y+s*0.1+Math.sin(aa)*f.r*s*p*0.6,s*0.05,0,7);c.fill();}c.globalAlpha=1;}
+      else{c.strokeStyle=f.k==="emp"?`rgba(25,240,255,${1-p})`:`rgba(179,136,255,${1-p})`;c.lineWidth=2;c.beginPath();c.arc(X,Y,f.r*s*p,0,7);c.stroke();}});
+    drawBase();
+    // the selected tower's reach
+    if(MZ.sel){const t=MZ.sel,T=mzT(t.k),[X,Y]=cp(t.x,t.y);c.strokeStyle="#FFB020";c.lineWidth=2;c.strokeRect(X-s/2+1,Y-s/2+1,s-2,s-2);
+      if(T.rng){c.strokeStyle="rgba(255,176,32,.55)";c.setLineDash([5,4]);c.beginPath();c.arc(X,Y,lv(t,T.rng)*s,0,7);c.stroke();if(T.min){c.beginPath();c.arc(X,Y,T.min*s,0,7);c.stroke();}c.setLineDash([]);}}
+    // the titan's health across the top, and callouts
+    const ti=MZ.en.find(e=>e.k==="titan");if(ti){const w=Math.min(W-40,420),x0=(W-w)/2;c.fillStyle="rgba(0,0,0,.7)";c.fillRect(x0,10,w,8);c.fillStyle="#B388FF";c.fillRect(x0,10,w*Math.max(0,ti.hp/ti.max),8);
+      c.fillStyle="#D9C7FF";c.font=`600 11px monospace`;c.textAlign="center";c.fillText("LABYRINTH TITAN",W/2,32);}
+    if(MZ.msgT>0){c.save();c.globalAlpha=Math.min(1,MZ.msgT);c.fillStyle="#FFB020";c.font=`700 ${Math.max(14,Math.min(26,W/24))}px monospace`;c.textAlign="center";c.fillText(MZ.msg,W/2,H*0.14+(ti?24:0));c.restore();}
+    if(MZ.st==="break"&&!MZ.over){c.fillStyle="rgba(25,240,255,.8)";c.font=`600 ${Math.max(11,Math.min(15,W/50))}px monospace`;c.textAlign="center";c.fillText(`WAVE ${MZ.run.n} IN ${Math.ceil(MZ.t)} S`,W/2,Math.max(16,oy-6>12?oy-6:H-8));}}
+  // ---- building ----
+  function canBuild(T,x,y){if(MZ.occ.has(key(x,y)))return false;const p=MZ.grid[y*MZ_C+x];if(!T.path)return !p;if(!p)return false;const i=MZ.path.findIndex(q=>q[0]===x&&q[1]===y);return i>=2&&i<=MZ.L-3;}
+  function build(k,x,y){const T=mzT(k);if(!canBuild(T,x,y)||!mzHas(T.cost[0]))return false;mzSpend(T.cost[0]);addTower(k,x,y,1,T.cost[0]);snd("thump",x);save();return true;}
+  function upgrade(t){const T=mzT(t.k);if(t.l>=3||!mzHas(T.cost[t.l]))return false;const c2=T.cost[t.l];mzSpend(c2);t.spent+=c2;t.l++;if(t.k==="wire")t.hp=lv(t,T.hp);save();return true;}
+  function sell(t){MZ.run.scrap+=Math.floor(t.spent/2);MZ.tw=MZ.tw.filter(o=>o!==t);MZ.occ.delete(key(t.x,t.y));MZ.sel=null;save();}
+  function unlock(k){const T=mzT(k);if(MZ.run.un.includes(k)||!mzXpHas(T.xp))return false;if(!infXP())MZ.run.xp-=T.xp;MZ.run.un.push(k);save();return true;}
+  function onTap(ev){if(!MZ||MZ.over||MZ.paused)return;const r=cv.getBoundingClientRect(),cell=cellAt(ev.clientX-r.left,ev.clientY-r.top);if(!cell)return;const [x,y]=cell,t=MZ.occ.get(key(x,y));
+    if(MZ.pick){const T=mzT(MZ.pick);if(canBuild(T,x,y)){if(build(MZ.pick,x,y))MZ.pick=null;else{MZ.msg="NOT ENOUGH SCRAP";MZ.msgT=1.2;}}
+      else if(t){MZ.pick=null;MZ.sel=t;}else{MZ.msg=T.path?"MINES AND FENCES GO ON THE PATH":"BUILD ON AN OPEN SQUARE";MZ.msgT=1.2;}}
+    else MZ.sel=t||null;hudKey="";drawHud(true);}
+  cv.addEventListener("pointerdown",onTap);
+  cv.addEventListener("pointermove",ev=>{if(!MZ||ev.pointerType!=="mouse")return;const r=cv.getBoundingClientRect();MZ.hov=cellAt(ev.clientX-r.left,ev.clientY-r.top);});
+  cv.addEventListener("pointerleave",()=>{if(MZ)MZ.hov=null;});
+  // ---- the HUD: base, wave and wallet on top, the tower bar (or the selected tower's Upgrade and Sell) below ----
+  let hudKey="";
+  function drawHud(force){if(!MZ)return;const R=MZ.run,st=MZ.st,t=MZ.sel;
+    const k=[st,MZ.over,R.n,MZ.pick,t?MZ.tw.indexOf(t)+":"+t.l:"",R.un.join()].join("|");
+    if(force||k!==hudKey){hudKey=k;
+      let bar;if(t){const T=mzT(t.k),mx=t.l>=3;
+        bar=`<div class="ec own etw" style="--tc:${T.col}"><span>${T.n}</span><b>${pips(t.l,3)}</b><i>${esc(mzDesc(T,t.l))}</i></div>
+          <button class="ec hot" data-mu="1"><span>Upgrade</span><b>${mx?"Top level":"Level "+(t.l+1)}</b><i>${mx?"Maxed":T.cost[t.l]+" scrap"}</i></button>
+          <button class="ec" data-ms="1"><span>Sell</span><b>Returns</b><i>${Math.floor(t.spent/2)} scrap</i></button>
+          <button class="ec" data-mx="1"><span>Close</span><b>Back to towers</b><i>Esc</i></button>`;}
+      else bar=MZ_TW.map(T=>{const un=R.un.includes(T.k);return `<button class="ec${MZ.pick===T.k?" hot":""}" data-mk="${T.k}" style="--tc:${T.col}" title="${esc(mzDesc(T,1))}" aria-pressed="${MZ.pick===T.k}"><span>${T.n}</span><b>${un?(MZ.pick===T.k?"Tap a square":T.path?"On the path":"Build"):"Locked"}</b><i${un?"":' class="x"'}>${un?T.cost[0]+" scrap":"Unlock "+T.xp+" XP"}</i></button>`;}).join("");
+      const hint=t?"Tap another tower to switch, or an empty square to close.":MZ.pick?(T=>`Tap a lit square to build the ${T.n} (${T.cost[0]} scrap). ${T.path?"It goes on the path. ":""}Tap its button again to cancel.`)(mzT(MZ.pick))
+        :"Pick a tower, then tap an open square to build it. Tap a tower on the field to upgrade or sell it. Locked towers unlock with the run's XP.";
+      hud.innerHTML=`<div class="mzs"><span class="mzb">BASE <i class="mzhp"><i></i></i><b data-v="hp"></b></span><span>WAVE <b data-v="wv"></b></span><span>SCRAP <b data-v="sc"></b></span><span>XP <b class="x" data-v="xp"></b></span><span>KILLS <b data-v="k"></b></span>
+        <span class="mzbtns">${st==="break"&&!MZ.over?`<button class="tpbtn hot" data-mw="1"></button>`:""}<button class="tpbtn" data-mp="1">Pause</button></span></div>
+        <div class="mzt${t?" sel":""}" role="toolbar" aria-label="${t?"Selected tower":"Towers"}">${bar}</div><div class="mzhint">${esc(hint)}</div>`;
+      hud.querySelectorAll("[data-mk]").forEach(b=>b.onclick=()=>{const kk=b.dataset.mk;if(!R.un.includes(kk)){if(unlock(kk)){MZ.pick=kk;}}else MZ.pick=MZ.pick===kk?null:kk;MZ.sel=null;drawHud(true);});
+      const q=s=>hud.querySelector(s);
+      if(q("[data-mu]"))q("[data-mu]").onclick=()=>{upgrade(MZ.sel);drawHud(true);};
+      if(q("[data-ms]"))q("[data-ms]").onclick=()=>{sell(MZ.sel);drawHud(true);};
+      if(q("[data-mx]"))q("[data-mx]").onclick=()=>{MZ.sel=null;drawHud(true);};
+      if(q("[data-mw]"))q("[data-mw]").onclick=()=>{sendNow();drawHud(true);};
+      q("[data-mp]").onclick=()=>showPause(true);}
+    const v=n=>hud.querySelector(`[data-v="${n}"]`);v("hp").textContent=Math.max(0,Math.ceil(R.hp));v("wv").textContent=R.n;v("sc").textContent=mzSc();v("xp").textContent=mzXp();v("k").textContent=R.kills;
+    const hb=hud.querySelector(".mzhp i");hb.style.width=Math.max(0,R.hp/MZ_HP*100)+"%";hb.classList.toggle("low",R.hp<MZ_HP*0.35);
+    const w=hud.querySelector("[data-mw]");if(w)w.textContent=`Send wave ${R.n} (+${Math.ceil(Math.min(MZ.t,MZ_BREAK))*2} scrap)`;
+    hud.querySelectorAll("[data-mk]").forEach(b=>{const T=mzT(b.dataset.mk),un=R.un.includes(T.k);b.disabled=MZ.over||(un?!mzHas(T.cost[0])&&MZ.pick!==T.k:!mzXpHas(T.xp));});
+    const u=hud.querySelector("[data-mu]");if(u&&MZ.sel){const T=mzT(MZ.sel.k);u.disabled=MZ.over||MZ.sel.l>=3||!mzHas(T.cost[MZ.sel.l]);}
+    const sb=hud.querySelector("[data-ms]");if(sb)sb.disabled=MZ.over;}
+  // ---- pause, end run and the run-over panel (the outpost's pause styles) ----
+  const pm=document.getElementById("mzPause");
+  function showPause(v){if(!MZ)return;if(MZ.over&&v)return;MZ.paused=v;MZ.ask=false;if(!v){if(!MZ.over)pm.hidden=true;return;}const R=MZ.run;
+    pm.innerHTML=`<div class="pt">PAUSED</div><div class="ps">The horde is frozen. Save and quit keeps the run for later (leaving mid-wave starts that wave again). End run gives up the run and keeps ${Math.round(END_BANK*100)}% of the scrap and XP it earned.</div>
+      <div class="pst"><span>WAVE <b>${R.n}</b></span><span>BASE <b>${Math.ceil(R.hp)}</b></span><span>KILLS <b>${R.kills}</b></span><span>TOWERS <b>${MZ.tw.length}</b></span></div>
+      <div class="bb"><button class="tpbtn hot" data-p="go">Resume</button><button class="tpbtn" data-p="quit">Save and quit</button><button class="tpbtn" data-p="end">End run</button></div>
+      <div class="bb mmutes">${muteBtn("music")}${muteBtn("sfx")}</div><div class="ps">P or Esc to resume.</div>`;
+    pm.hidden=false;bindMute(pm);
+    pm.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const k=b.dataset.p;if(k==="go")showPause(false);else if(k==="quit"){location.hash="endless";}else endAsk();});
+    pm.querySelector('[data-p="go"]').focus({preventScroll:true});}
+  function endAsk(){MZ.ask=true;const R=MZ.run;pm.innerHTML=`<div class="pt">END RUN?</div><div class="ps">The base gives up on wave ${R.n}. You keep ${Math.round(END_BANK*100)}% of what this run earned: +${Math.floor(R.es*END_BANK)} scrap and +${Math.floor(R.ex*END_BANK)} XP for your outpost. The saved run is erased.</div>
+      <div class="bb"><button class="tpbtn" data-p="no">Keep playing</button><button class="btn danger" data-p="yes">End run</button></div>`;
+    pm.querySelector('[data-p="no"]').onclick=()=>showPause(true);pm.querySelector('[data-p="yes"]').onclick=()=>lose(true);pm.querySelector('[data-p="no"]').focus({preventScroll:true});}
+  function showOver(){const R=MZ.run,X=MZ.res;pm.innerHTML=`<div class="pt" style="color:var(--tp-mag)">RUN OVER · WAVE ${R.n}</div>
+      <div class="ps">${MZ.quit?"You ended the run":"The base fell"} on wave ${R.n}, after ${X.reached} wave${X.reached===1?"":"s"} cleared. ${R.kills} undead destroyed, earning ${R.es} scrap and ${R.ex} XP. ${Math.round(END_BANK*100)}% goes to your outpost: +${X.bs} scrap, +${X.bx} XP.${X.reached>0&&X.reached>=S.maze.best?" New best wave!":` Best wave: ${S.maze.best||0}.`}</div>
+      <div class="bb"><button class="tpbtn" data-p="menu">Endless Horde</button><button class="tpbtn hot" data-p="new">New maze</button></div>`;
+    pm.hidden=false;pm.querySelector('[data-p="menu"]').onclick=()=>{location.hash="endless";};pm.querySelector('[data-p="new"]').onclick=()=>start(null);pm.querySelector('[data-p="new"]').focus({preventScroll:true});}
+  const onKey=ev=>{if(!MZ||ev.ctrlKey||ev.metaKey||ev.altKey)return;const k=ev.key;
+    if(k==="p"||k==="P"){if(!MZ.over){showPause(!MZ.paused);ev.preventDefault();}}
+    else if(k==="Escape"){if(MZ.over)return;if(MZ.paused){MZ.ask?showPause(true):showPause(false);}else if(MZ.pick||MZ.sel){MZ.pick=null;MZ.sel=null;drawHud(true);}else showPause(true);ev.preventDefault();}};
+  document.addEventListener("keydown",onKey);
+  const loop=now=>{raf=requestAnimationFrame(loop);if(!MZ)return;const dt=Math.min(0.05,(now-last)/1000);last=now;
+    if(!MZ.paused&&!MZ.over&&!document.hidden)update(dt);draw();hudT-=dt;if(hudT<=0){hudT=0.1;drawHud(false);}};
+  const ro=new ResizeObserver(()=>{if(MZ)layout();});ro.observe(fld);
+  const ph=()=>mzSave();window.addEventListener("pagehide",ph);
+  const sv=S.maze.run&&S.maze.run.seed!=null?S.maze.run:null;start(sv);raf=requestAnimationFrame(loop);
+  viewMaze.api={cp,cellAt,update,build,upgrade,sell,unlock,canBuild,sendNow,lose}; // for the browser tests
+  cleanup=()=>{cancelAnimationFrame(raf);ro.disconnect();document.removeEventListener("keydown",onKey);window.removeEventListener("pagehide",ph);mzSave();MZ=null;document.body.classList.remove("maze-mode");};
+}
+// The Endless Horde page: pick the Holdout (the outpost, endless) or Maze Defense.
+function viewEndlessPick(){const hu=endUnlocked(),mu=mazeUnlocked(),E=S.endless,M=S.maze,far=endReach();
+  const card=(href,on,col,title,d,stats,lock,go)=>on?`<a class="epk" href="${href}" style="--oc:${col}"><b>${title}</b><p>${d}</p><span class="eps">${stats}</span><span class="epg">${go} →</span></a>`
+    :`<div class="epk locked" style="--oc:${col}"><b>${title}</b><p>${d}</p><span class="eps">${lock}</span></div>`;
+  $app.innerHTML=`<div class="panel stack"><div class="row" style="justify-content:space-between"><div><span class="label">Endless Horde</span><h2 style="font-size:28px;margin-top:4px">Pick a game</h2></div><a class="btn" href="#menu">Main menu</a></div>
+    <p class="muted" style="margin:0">Both games run on their own scrap and XP, and ${Math.round(END_BANK*100)}% of what a run earns goes to your outpost when it ends. Runs save, so you can leave and carry on later.</p>
+    <div class="epks">${card("#holdout",hu,"#FF2BD6","Holdout","The outpost fills the screen and the waves never stop, with every exam's horde and bosses together. Build towers on pads and buy upgrades as you go.",
+      `Best wave ${E.best||0} · ${E.runs||0} run${E.runs===1?"":"s"}${E.run?` · saved run on wave ${E.run.n}`:""}`,`Locked · reach night ${END_UNLOCK} in any exam's outpost (furthest: night ${far})`,E.run?"Continue":"Play")}
+    ${card("#maze",mu,"#19F0FF","Maze Defense","A classic tower defense: the horde walks a maze to your base, and a new maze is drawn every run. Place towers on the open squares, mines and fences on the path, and face new zombies like the Juggernaut, the Field medic and the Labyrinth Titan.",
+      `Best wave ${M.best||0} · ${M.runs||0} run${M.runs===1?"":"s"}${M.run?` · saved run on wave ${M.run.n}`:""}`,`Locked · reach night ${MAZE_UNLOCK} in any exam's outpost (furthest: night ${far})`,M.run?"Continue":"Play")}</div></div>`;}
 // A slow horde shuffling across the bottom of the title screen.
 function menuHorde(cv){
   const ctx=cv.getContext("2d");let W=0,H=0,raf=0,last=performance.now();
@@ -3996,7 +4387,7 @@ function saveFileData(){const st=JSON.parse(JSON.stringify(S));if(st.settings)de
 function readSaveFile(text){let d;try{d=JSON.parse(text);}catch(e){return {err:"That file isn't a Cyber Zombie Attack save file."};}
   const st=d&&d.game===SAVE_GAME&&d.state;if(!st||typeof st!=="object"||Array.isArray(st))return {err:"That file isn't a Cyber Zombie Attack save file."};
   const ex=st.ex&&typeof st.ex==="object"?Object.keys(st.ex).filter(id=>EXAMS[id]&&st.ex[id]&&((st.ex[id].answered||0)>0||(st.ex[id].night||1)>1)).length:0;
-  return {state:st,info:`Saved ${String(d.saved||"").slice(0,10)||"at an unknown date"}: ${+st.xp||0} XP, ${ex} exam${ex===1?"":"s"} played, outpost best night ${(st.base&&st.base.bestNight)||0}, Endless best wave ${(st.endless&&st.endless.best)||0}.`};}
+  return {state:st,info:`Saved ${String(d.saved||"").slice(0,10)||"at an unknown date"}: ${+st.xp||0} XP, ${ex} exam${ex===1?"":"s"} played, outpost best night ${(st.base&&st.base.bestNight)||0}, Endless best wave ${(st.endless&&st.endless.best)||0}, Maze best wave ${(st.maze&&st.maze.best)||0}.`};}
 function applySaveFile(st){const keep=S.settings.admin;S=load(JSON.parse(JSON.stringify(st))); // merged like any older save, so missing fields get defaults
   if(keep)S.settings.admin=keep;
   if(S.exam&&EXAMS[S.exam]&&EXAMS[S.exam].ready!==false)setExam(S.exam);else{EX=null;P=null;}
@@ -4034,7 +4425,8 @@ function viewScores(){
         <div><small>Most undead in one night</small><b>${B.bestKills||"—"}</b><small>Single quick exam</small></div>
         <div><small>Undead destroyed</small><b>${B.kills||0}</b><small>All time</small></div>
         <div><small>Level</small><b>${level()}</b><small>${S.xp} XP earned</small></div>
-        <div><small>Endless Horde best wave</small><b>${S.endless.best||"—"}</b><small>${endUnlocked()?`${S.endless.runs||0} run${S.endless.runs===1?"":"s"} · most kills in a run ${S.endless.bestKills||0}`:`Unlocks at night ${END_UNLOCK} in any exam`}</small></div>
+        <div><small>Maze Defense best wave</small><b>${S.maze.best||"—"}</b><small>${mazeUnlocked()?`${S.maze.runs||0} run${S.maze.runs===1?"":"s"} · most kills in a run ${S.maze.bestKills||0}`:`Unlocks at night ${MAZE_UNLOCK} in any exam`}</small></div>
+        <div><small>Holdout best wave</small><b>${S.endless.best||"—"}</b><small>${endUnlocked()?`${S.endless.runs||0} run${S.endless.runs===1?"":"s"} · most kills in a run ${S.endless.bestKills||0}`:`Unlocks at night ${END_UNLOCK} in any exam`}</small></div>
       </div>
     </div>
     <div class="panel stack">
@@ -4160,7 +4552,7 @@ function setupScoreCard(){
 /* ---------------- Router ---------------- */
 let cleanup = null;
 const VIEWS = {home:viewHome,mock:viewMock,quiz:viewQuizSetup,review:viewReview,ports:viewPorts,osi:viewOsi,subnet:viewSubnet,control:viewControl,attack:viewAttack,hardware:viewHardware,command:viewCommand,wintool:viewWintool,concept:viewConcept,acro:viewAcro,steps:viewSteps,fw:viewFw,armory:viewArmory,ribbon:viewRibbon,keys:viewKeys,lab:viewLab};
-const GLOBAL_VIEWS = {endless:viewEndless,menu:()=>viewMenu(),comptia:()=>viewMenu("comptia"),isc2:()=>viewMenu("isc2"),microsoft:()=>viewMenu("microsoft"),scores:viewScores,settings:viewSettings};
+const GLOBAL_VIEWS = {endless:viewEndlessPick,holdout:viewEndless,maze:viewMaze,menu:()=>viewMenu(),comptia:()=>viewMenu("comptia"),isc2:()=>viewMenu("isc2"),microsoft:()=>viewMenu("microsoft"),scores:viewScores,settings:viewSettings};
 /* ---------------- Music ---------------- */
 // Relaxing 8-bit background music (the owner asked), synthesized live with the Web Audio API: no audio files. Each
 // mode has its own original loop: the menu screens, an exam's home, armory and review pages, quick exam nights, and the
@@ -4298,7 +4690,7 @@ document.addEventListener("wheel",e=>{if(e.deltaY<=0||e.ctrlKey)return;const scr
   const room=document.documentElement.scrollHeight-innerHeight-window.scrollY;if(room>1){e.preventDefault();window.scrollBy(0,Math.min(room,e.deltaY*(e.deltaMode===1?16:1)));}},{passive:false});
 new MutationObserver(crtify).observe($app,{childList:true});
 // The music for a route: menu screens, an exam's pages, quick exam nights, mini-games; the mock exam is silent.
-const musicFor=name=>name==="endless"?"night":GLOBAL_VIEWS[name]?"menu":name==="mock"?null:name==="quiz"?"night":GAMES[name]?"arcade":"base";
+const musicFor=name=>name==="holdout"||name==="maze"?"night":GLOBAL_VIEWS[name]?"menu":name==="mock"?null:name==="quiz"?"night":GAMES[name]?"arcade":"base";
 
 function route(){crtScroll=null;document.body.classList.remove("crt-scroll");
   if(cleanup){cleanup();cleanup=null;}
@@ -4307,7 +4699,7 @@ function route(){crtScroll=null;document.body.classList.remove("crt-scroll");
   let name=(location.hash||"").slice(1)||"menu";
   if(S.exam&&EXAMS[S.exam]&&EXAMS[S.exam].ready&&(!EX||EX.id!==S.exam))setExam(S.exam);
   document.body.classList.toggle("menu-mode",name==="menu"||name==="comptia"||name==="isc2"||name==="microsoft");
-  document.body.classList.toggle("global-mode",name==="scores"||name==="settings"||name==="endless");
+  document.body.classList.toggle("global-mode",name==="scores"||name==="settings"||name==="endless"||name==="holdout"||name==="maze");
   if(GLOBAL_VIEWS[name]){Music.mode(musicFor(name));renderChrome(name);window.scrollTo(0,0);return GLOBAL_VIEWS[name]();}
   if(!EX){location.hash="menu";return;}
   if(name==="lab")name=EX.LAB?"mock":"home";
@@ -4455,6 +4847,10 @@ const FOE_INFO={walker:["Walker","The standard zombie."],brute:["Brute","Big and
   macro:["Macro virus","Runs every 10 seconds and writes a new clerk into the horde beside it."],circular:["Circular reference","Comes back once at half health the first time it's destroyed."],
   transition:["Slide transition","Fades out and reappears about 9 m closer to the wall every few seconds."],replyall:["Reply-all chain","Two fast, fragile emails burst out when it's destroyed."],
   email:["Email","A fast fragment of a reply-all chain."],lock:["Record lock","Chained shut: turret rounds (armor-piercing too), team rifles and railgun hits do half damage. Splash, flame, tesla and mines hit it fully."],
+  runner:["Runner","Maze Defense. Twice a walker's speed with little health."],swarm:["Swarmling","Maze Defense. Tiny and fragile, and comes in packs of six."],
+  jugg:["Juggernaut","Maze Defense. A brute in plate armor that takes a flat amount off every hit (more every 8 waves). Fire, cable fences and the railgun ignore the armor."],
+  medic:["Field medic","Maze Defense. Heals zombies around it by 4% of their health a second."],sabot:["EMP saboteur","Maze Defense. Knocks out the towers next to it for 3 seconds, every 5 seconds."],
+  titan:["Labyrinth Titan","Maze Defense boss, every 10th wave. A giant that can't be stunned, shrugs off half of any slow, and sends out four swarmlings every 8 seconds. Getting through costs the base 10 health."],
   boss:["Super boss","A giant with 12 brutes' worth of health. It can't be stunned or knocked back, summons three zombies every 12 seconds, and hits the wall four times as hard as a brute. It walks at a fixed slow pace. Killing it pays 60 scrap and 30 XP."]};
 function viewArmory(){
   const I=D.info(),c=I.cfg,night=P.night||1,n=effNight(night),ramp=Math.min(1.4,1+0.04*(n-1));
@@ -4510,23 +4906,25 @@ function codexEntries(){const C=D.codex(),ids=EXAM_IDS.filter(id=>EXAMS[id].read
   C.SPECIALS.forEach(v=>ids.forEach(id=>add(v,"w","Special",`Mixed into the horde from night ${C.specialNight}, more often every night.`,id)));
   ids.forEach(id=>{const v=C.THEMED[id];if(!v)return;add(v,"w","Themed special",`From night ${C.specialNight}, twice as common as the other specials.`,id);if(v==="storm")add("packet","w","Fragment","Three burst out when a packet storm dies.",id);if(v==="replyall")add("email","w","Fragment","Two burst out when a reply-all chain dies.",id);});
   ids.forEach(id=>add("boss","b","Super boss",`Every ${C.bossEvery}th night (night ${C.bossEvery}, ${C.bossEvery*2}, and so on).`,id));
+  ["runner","swarm","medic","sabot","jugg","titan"].forEach(v=>{const F=MZ_FOE[v];add(v,F.t||"w",v==="titan"?"Maze boss":"Maze zombie",v==="titan"?`Every ${MZ_BOSS}th wave of Maze Defense.`:`Maze Defense, from wave ${F.from}.`);E.get(v).maze=true;});
   return {C,list:[...E.values()]};}
 function codexMount(){const box=document.getElementById("codex");if(!box)return;const {C,list}=codexEntries();
-  const show=list.filter(o=>codexF==="all"?true:codexF==="exam"?o.exams.includes(S.exam):codexF==="special"?/special|fragment/i.test(o.role):o.role==="Super boss");
-  const cards=show.map(o=>{const f=C.FOE[o.v]||{},b=o.t==="b",hp=(b?14:2)*(f.hp||1),secs=(b?60:35)/(C.speed*(f.sp||1)),dps=(b?C.DPS.brute:(f.fast?C.DPS.fast:C.DPS.walker))*(f.dm||1),inf=FOE_INFO[o.v]||[o.v,""];
-    const where=o.exams.length===EXAM_IDS.filter(id=>EXAMS[id].ready!==false).length?"Every exam":o.exams.map(id=>EXAMS[id].name).join(", ");
+  const show=list.filter(o=>codexF==="all"?true:codexF==="exam"?o.exams.includes(S.exam):codexF==="special"?/special|fragment/i.test(o.role):codexF==="maze"?o.maze:/boss/i.test(o.role));
+  const cards=show.map(o=>{const f=C.FOE[o.v]||{},b=o.t==="b",hp=(b?14:2)*(f.hp||1),secs=(b?60:35)/(C.speed*(f.sp||1)),dps=(b?C.DPS.brute:(f.fast?C.DPS.fast:C.DPS.walker))*(f.dm||1),inf=FOE_INFO[o.v]||[o.v,""],MF=o.maze&&MZ_FOE[o.v];
+    const where=o.maze?"Maze Defense":o.exams.length===EXAM_IDS.filter(id=>EXAMS[id].ready!==false).length?"Every exam":o.exams.map(id=>EXAMS[id].name).join(", ");
     const names=o.v==="boss"?`<p class="small muted">${o.exams.map(id=>`${esc(C.BOSS_NAME[id]||"Super boss")} (${esc(EXAMS[id].name)})`).join(" · ")}</p>`:"";
-    const met=S.seen&&S.seen[o.v],metTxt=met?`Encountered${met.d?" "+fmtSeen(met.d):""}${met.ex&&EXAMS[met.ex]?" in "+EXAMS[met.ex].name:""}`:"Not yet encountered";
+    const met=S.seen&&S.seen[o.v],metTxt=met?`Encountered${met.d?" "+fmtSeen(met.d):""}${met.ex==="maze"?" in Maze Defense":met.ex&&EXAMS[met.ex]?" in "+EXAMS[met.ex].name:""}`:"Not yet encountered";
     return `<div class="zc${met?"":" unseen"}"><canvas width="176" height="176" data-z="${o.v}" data-t="${o.t}"${met?"":` data-unseen="1"`} aria-hidden="true"></canvas><div class="zb">
       <b>${esc(inf[0])}</b><span class="zr">${esc(o.role)} · ${esc(where)}${o.exams.includes(S.exam)&&o.exams.length>1?` · <span class="here">in ${esc(EX.name)}</span>`:""}</span>
       <p>${esc(inf[1])}</p>${names}
-      <div class="foe-s"><span>Health <b>${+hp.toFixed(1)}</b></span><span>To the wall <b>~${Math.round(secs)} s</b></span><span>Wall damage <b>${+dps.toFixed(2)}/s</b></span></div>
+      ${MF?`<div class="foe-s"><span>Health <b>${MF.hp}</b></span><span>Speed <b>${MF.sp} sq/s</b></span><span>Base damage <b>${MF.dm}</b></span>${MF.ar?`<span>Armor <b>${MF.ar}</b></span>`:""}</div>`
+        :`<div class="foe-s"><span>Health <b>${+hp.toFixed(1)}</b></span><span>To the wall <b>~${Math.round(secs)} s</b></span><span>Wall damage <b>${+dps.toFixed(2)}/s</b></span></div>`}
       <span class="zr">${esc(o.when)}</span><span class="zseen${met?" on":""}">${met?"✓ ":""}${esc(metTxt)}</span></div></div>`;}).join("");
   const chip=(k,l)=>`<button class="chip" data-cf="${k}" aria-pressed="${codexF===k}">${esc(l)}</button>`;
   box.innerHTML=`<div><span class="label">Zombie encyclopedia</span><h3 style="font-size:22px;margin-top:2px">Know your enemy</h3></div>
     <p style="margin:0"><b>${list.filter(o=>S.seen&&S.seen[o.v]).length} of ${list.length}</b> <span class="muted">encountered so far. A zombie counts once it shows up in one of your nights, in any exam.</span></p>
-    <p class="muted small" style="margin:0">Every zombie in the game. Stats are for night 1; the horde gets stronger as the nights go on (see the horde guide above for tonight's numbers).</p>
-    <div class="row">${chip("all","All zombies")}${chip("exam",EX.name)}${chip("special","Specials")}${chip("boss","Bosses")}</div>
+    <p class="muted small" style="margin:0">Every zombie in the game. Stats are for night 1 (wave 1 in Maze Defense); the horde gets stronger as the nights go on (see the horde guide above for tonight's numbers).</p>
+    <div class="row">${chip("all","All zombies")}${chip("exam",EX.name)}${chip("special","Specials")}${chip("boss","Bosses")}${chip("maze","Maze Defense")}</div>
     <div class="codex">${cards||`<p class="muted">Nothing here.</p>`}</div>`;
   box.querySelectorAll("[data-cf]").forEach(b=>b.onclick=()=>{codexF=b.dataset.cf;codexMount();});
   // animate the portraits while they're on screen (one still frame when the device asks for reduced motion)
