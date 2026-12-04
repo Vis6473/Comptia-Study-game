@@ -3923,30 +3923,34 @@ function endDock(root){const st=D.endState()||{over:true};
    seed kept with a saved run) to the base at its far end, and every zombie that gets through costs base health. The
    run ends only when the base falls. Scrap from kills builds and upgrades towers on the open squares (mines and
    fences go on the path); the run's XP only unlocks tower types. Unlocks at night MAZE_UNLOCK in any exam's outpost. */
-const MAZE_UNLOCK=50,MZ_C=19,MZ_R=13,MZ_HP=100,MZ_START=200,MZ_BREAK=12,MZ_FIRST=30,MZ_BOSS=10;
+const MAZE_UNLOCK=50,MZ_C=19,MZ_R=13,MZ_B=3,MZ_HP=100,MZ_START=200,MZ_BREAK=12,MZ_FIRST=30,MZ_BOSS=10;
 const mazeUnlocked=()=>endReach()>=MAZE_UNLOCK;
 // The horde: health on wave 1, speed in squares a second, scrap and XP for a kill, base damage when it gets through,
 // armor (taken off every hit except fire, fences and the railgun) and the first wave it shows up on.
-const MZ_FOE={walker:{hp:6,sp:1.3,sc:3,xp:1,dm:1},runner:{hp:3.5,sp:2.5,sc:3,xp:1,dm:1,from:3},brute:{t:"b",hp:30,sp:0.8,sc:12,xp:4,dm:3},
-  swarm:{hp:1.6,sp:1.8,sc:1,xp:0,dm:1,from:5},medic:{hp:12,sp:1.15,sc:8,xp:2,dm:2,from:7},sabot:{hp:10,sp:1.4,sc:8,xp:2,dm:2,from:9},
-  jugg:{t:"b",hp:44,sp:0.7,sc:15,xp:4,dm:3,ar:2,from:12},titan:{t:"b",hp:420,sp:0.5,sc:100,xp:30,dm:10,from:MZ_BOSS}};
+// XP comes only from clearing a wave (mzWaveXp) and killing the titan (the owner's rule), so only the titan has xp.
+const MZ_FOE={walker:{hp:6,sp:1.3,sc:3,xp:0,dm:1},runner:{hp:3.5,sp:2.5,sc:3,xp:0,dm:1,from:3},brute:{t:"b",hp:30,sp:0.8,sc:12,xp:0,dm:3},
+  swarm:{hp:1.6,sp:1.8,sc:1,xp:0,dm:1,from:5},medic:{hp:12,sp:1.15,sc:8,xp:0,dm:2,from:7},sabot:{hp:10,sp:1.4,sc:8,xp:0,dm:2,from:9},
+  jugg:{t:"b",hp:44,sp:0.7,sc:15,xp:0,dm:3,ar:2,from:12},titan:{t:"b",hp:420,sp:0.5,sc:100,xp:50,dm:10,from:MZ_BOSS}};
+const mzWaveXp=n=>10+3*n;
 // Every exam's horde walks the maze too: walkers and brutes take these looks (and their health and speed) at random.
 const MZ_MIXW=["bot","spark","phish","insider","clerk","worm","surge","rootkit","spy","intern"],MZ_MIXB=["brute","ransom","chassis","trojan","apt","manager"];
 const mzHpScale=n=>1+0.2*(n-1)+0.01*(n-1)*(n-1);
 // Towers: XP to unlock for the run (the Autocannon is free), scrap to build and to reach levels 2 and 3, and stats by level.
+// Five levels a tower (the owner asked): scrap builds it and buys levels 2–4 (cost), and level 5 costs XP (x5).
 const MZ_TW=[
-  {k:"gun",n:"Autocannon",xp:0,cost:[50,60,110],col:"#19F0FF",rng:[2.6,2.9,3.3],rate:[1.8,2.4,3.2],dmg:[2,3,4.5]},
-  {k:"flame",n:"Flame bunker",xp:30,cost:[70,80,140],col:"#FF7A2A",rng:[1.6,1.8,2],dps:[6,10,16]},
-  {k:"pulse",n:"EDR pulse",xp:30,cost:[60,70,120],col:"#3DDC84",rng:[1.8,2.1,2.4],slow:[0.6,0.5,0.4]},
-  {k:"tesla",n:"Tesla coil",xp:50,cost:[90,100,170],col:"#9FD8FF",rng:[2.4,2.7,3],cd:[1.6,1.4,1.2],dmg:[6,10,16],chain:[3,4,5],stun:[0.4,0.6,0.8]},
-  {k:"mine",n:"Honeypot mine",xp:40,cost:[40,45,80],col:"#FFB020",path:true,dmg:[25,40,65],r:[0.8,0.9,1],rearm:[6,5,4]},
-  {k:"wire",n:"Cable fence",xp:40,cost:[45,50,90],col:"#C9A8FF",path:true,slow:[0.55,0.45,0.35],dps:[1,2,3.5],hp:[40,70,110],fix:[12,10,8]},
-  {k:"mortar",n:"Mortar pit",xp:70,cost:[100,110,190],col:"#B5C26A",rng:[4.5,5,5.5],min:1.2,cd:[2.6,2.3,2],dmg:[12,20,32],r:[0.9,1,1.1]},
-  {k:"missile",n:"Missile pod",xp:90,cost:[110,120,200],col:"#FFD27A",rng:[4,4.5,5],cd:[1.8,1.5,1.2],dmg:[10,16,26]},
-  {k:"rail",n:"Railgun",xp:120,cost:[140,150,250],col:"#FF2BD6",rng:[5,5.5,6],cd:[3,2.6,2.2],dmg:[30,50,80]},
-  {k:"drone",n:"Drone depot",xp:140,cost:[120,130,220],col:"#8FA3B3",rng:[4,5,6],cnt:[2,3,4],dmg:[14,20,30],rb:[4,3.5,3]}];
+  {k:"gun",n:"Autocannon",xp:0,cost:[50,60,110,180],x5:90,col:"#19F0FF",rng:[2.6,2.9,3.3,3.6,4],rate:[1.8,2.4,3.2,4,5],dmg:[2,3,4.5,6.5,9]},
+  {k:"flame",n:"Flame bunker",xp:30,cost:[70,80,140,220],x5:100,col:"#FF7A2A",rng:[1.6,1.8,2,2.2,2.5],dps:[6,10,16,24,36]},
+  {k:"pulse",n:"EDR pulse",xp:30,cost:[60,70,120,190],x5:90,col:"#3DDC84",rng:[1.8,2.1,2.4,2.7,3.1],slow:[0.6,0.5,0.4,0.33,0.25]},
+  {k:"tesla",n:"Tesla coil",xp:50,cost:[90,100,170,260],x5:120,col:"#9FD8FF",rng:[2.4,2.7,3,3.3,3.7],cd:[1.6,1.4,1.2,1.05,0.9],dmg:[6,10,16,24,36],chain:[3,4,5,6,8],stun:[0.4,0.6,0.8,1,1.3]},
+  {k:"mine",n:"Honeypot mine",xp:40,cost:[40,45,80,130],x5:70,col:"#FFB020",path:true,dmg:[25,40,65,95,140],r:[0.8,0.9,1,1.1,1.25],rearm:[6,5,4,3.4,2.8]},
+  {k:"wire",n:"Cable fence",xp:40,cost:[45,50,90,150],x5:70,col:"#C9A8FF",path:true,slow:[0.55,0.45,0.35,0.3,0.22],dps:[1,2,3.5,5.5,8],hp:[40,70,110,160,240],fix:[12,10,8,7,5]},
+  {k:"mortar",n:"Mortar pit",xp:70,cost:[100,110,190,290],x5:130,col:"#B5C26A",rng:[4.5,5,5.5,6,6.6],min:1.2,cd:[2.6,2.3,2,1.8,1.5],dmg:[12,20,32,48,70],r:[0.9,1,1.1,1.2,1.35]},
+  {k:"missile",n:"Missile pod",xp:90,cost:[110,120,200,300],x5:130,col:"#FFD27A",rng:[4,4.5,5,5.5,6],cd:[1.8,1.5,1.2,1,0.8],dmg:[10,16,26,38,55]},
+  {k:"rail",n:"Railgun",xp:120,cost:[140,150,250,380],x5:160,col:"#FF2BD6",rng:[5,5.5,6,6.6,7.2],cd:[3,2.6,2.2,1.9,1.6],dmg:[30,50,80,120,175]},
+  {k:"drone",n:"Drone depot",xp:140,cost:[120,130,220,330],x5:150,col:"#8FA3B3",rng:[4,5,6,6.5,7],cnt:[2,3,4,5,6],dmg:[14,20,30,44,62],rb:[4,3.5,3,2.6,2.2]}];
+const MZ_MAX=5;
 const mzT=k=>MZ_TW.find(t=>t.k===k);
-function mzDesc(T,l){const i=Math.max(0,Math.min(2,l-1)),r=T.rng?`Range ${T.min?T.min+"–":""}${T.rng[i]} squares. `:"Goes on the path. ";
+function mzDesc(T,l){const i=Math.max(0,Math.min(MZ_MAX-1,l-1)),r=T.rng?`Range ${T.min?T.min+"–":""}${T.rng[i]} squares. `:"Goes on the path. ";
   return r+({gun:()=>`${T.rate[i]} rounds a second, ${T.dmg[i]} damage each, at the zombie furthest along.`,
     flame:()=>`Burns everything in reach for ${T.dps[i]} a second and sets it alight. Fire ignores armor.`,
     pulse:()=>`Slows every zombie in reach to ${Math.round(T.slow[i]*100)}% speed (bosses half as much). No damage.`,
@@ -4000,10 +4004,10 @@ function viewMaze(){
   const start=sv=>{const seed=sv?sv.seed:(Math.random()*2**31)>>>0,m=mzMake(seed);
     MZ={run:Object.assign({seed,n:1,hp:MZ_HP,scrap:MZ_START,xp:0,es:0,ex:0,kills:0,un:["gun"]},sv?JSON.parse(JSON.stringify(sv)):{}),
       path:m.path,grid:m.grid,L:m.path.length,tw:[],occ:new Map(),en:[],rounds:[],shells:[],missiles:[],bolts:[],beams:[],fx:[],
-      st:"break",t:0,q:[],sT:0,pick:null,sel:null,paused:false,over:false,time:0,bhit:0,hov:null,msg:"",msgT:0,ask:false};
+      st:"break",t:0,q:[],sT:0,pick:null,sel:null,paused:false,over:false,time:0,bhit:0,hov:null,msg:"",msgT:0,ask:false,pl:null,plT:6,pile:2,pileT:0};
     delete MZ.run.tw;delete MZ.run.d;
     ((sv&&sv.tw)||[]).forEach(o=>{if(mzT(o.k))addTower(o.k,o.x,o.y,o.l,o.s);});
-    MZ.t=MZ.run.n===1?MZ_FIRST:MZ_BREAK;if(!sv)mzSnap();save();layout();hudKey="";drawHud(true);showPause(false);};
+    baseLay();MZ.t=MZ.run.n===1?MZ_FIRST:MZ_BREAK;if(!sv)mzSnap();save();layout();hudKey="";drawHud(true);showPause(false);};
   const key=(x,y)=>x+","+y;
   function addTower(k,x,y,l,spent){const T=mzT(k),t={k,x,y,l:l||1,spent:spent||T.cost[0],cd:0.4+Math.random()*0.4,a:-Math.PI/2,off:0,fire:0,flash:0,ch:0};
     if(k==="drone")t.dr=[];if(k==="wire")t.hp=T.hp[t.l-1];if(k==="mine")t.rt=0;MZ.tw.push(t);MZ.occ.set(key(x,y),t);return t;}
@@ -4011,26 +4015,26 @@ function viewMaze(){
   // ---- geometry: logical squares (x across 0..18, y down 0..12); portrait screens turn the maze on its side ----
   const cp=(x,y)=>tr?[ox+(y+0.5)*cs,oy+(x+0.5)*cs]:[ox+(x+0.5)*cs,oy+(y+0.5)*cs];
   const cellAt=(X,Y)=>{const dx=Math.floor((X-ox)/cs),dy=Math.floor((Y-oy)/cs),x=tr?dy:dx,y=tr?dx:dy;return x>=0&&y>=0&&x<MZ_C&&y<MZ_R?[x,y]:null;};
-  const posAt=(d,off)=>{const P=MZ.path,L=MZ.L;let i=Math.floor(d),f=d-i;if(i<0){i=0;f=d;}if(i>L-2){i=L-2;f=1;}
+  const posAt=(d,off)=>{const P=MZ.path,L=MZ.L;let i=Math.floor(d),f=d-i;if(i<0){i=0;f=d;}if(i>L-2){i=L-2;f=d-i;}
     const a=P[i],b=P[i+1],dx=b[0]-a[0],dy=b[1]-a[1];return [a[0]+dx*f-dy*off,a[1]+dy*f+dx*off,dx,dy];};
   const pan=x=>Math.max(-0.8,Math.min(0.8,(cp(x,0)[0]/Math.max(1,W)*2-1)*0.7));
   const snd=(n,x)=>Music.sfx(n,x==null?0:pan(x));
   function layout(){const r=fld.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);dpr=Math.min(2,window.devicePixelRatio||1);
-    cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);tr=H>W*1.08;const cols=tr?MZ_R:MZ_C,rows=tr?MZ_C:MZ_R;
+    cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);tr=H>W*1.08;const cols=tr?MZ_R:MZ_C+MZ_B,rows=tr?MZ_C+MZ_B:MZ_R; // the maze plus the base strip past its exit edge
     cs=Math.max(8,Math.floor(Math.min((W-8)/cols,(H-8)/rows)));ox=Math.round((W-cols*cs)/2);oy=Math.round((H-rows*cs)/2);bg=null;}
   // ---- the static field: ground squares, the road through the maze, the frame ----
   function buildBg(){bg=document.createElement("canvas");bg.width=cv.width;bg.height=cv.height;const g=bg.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);
-    g.fillStyle="#05080B";g.fillRect(0,0,W,H);const cols=tr?MZ_R:MZ_C,rows=tr?MZ_C:MZ_R;
-    g.fillStyle="#0A1116";g.fillRect(ox,oy,cols*cs,rows*cs);
+    g.fillStyle="#05080B";g.fillRect(0,0,W,H);const GR=LR(-0.5,-0.5,MZ_C-0.5,MZ_R-0.5);
+    g.fillStyle="#0A1116";g.fillRect(...GR);
     for(let y=0;y<MZ_R;y++)for(let x=0;x<MZ_C;x++){if(MZ.grid[y*MZ_C+x])continue;const [X,Y]=cp(x,y),h=cs/2,i=cs*0.05;
       g.fillStyle="#111B21";g.fillRect(X-h+i,Y-h+i,cs-2*i,cs-2*i);g.fillStyle="rgba(25,240,255,.05)";g.fillRect(X-h+i,Y-h+i,cs-2*i,Math.max(1,cs*0.04));
       const hs=((x*73856093)^(y*19349663))>>>0;if(hs%5===0){g.fillStyle="#1A262E";g.beginPath();g.arc(X+((hs>>3)%7-3)*cs*0.06,Y+((hs>>6)%7-3)*cs*0.06,cs*0.06,0,7);g.fill();}
       g.fillStyle="rgba(25,240,255,.12)";g.fillRect(X-1,Y-1,2,2);}
-    const pts=MZ.path.map(([x,y])=>cp(x,y)),[a0,a1]=[pts[0],pts[1]],in0=[a0[0]-(a1[0]-a0[0])*0.6,a0[1]-(a1[1]-a0[1])*0.6];
+    const pts=MZ.path.map(([x,y])=>cp(x,y)).concat([cp(MZ_C-0.5,MZ.path[MZ.L-1][1])]),[a0,a1]=[pts[0],pts[1]],in0=[a0[0]-(a1[0]-a0[0])*0.6,a0[1]-(a1[1]-a0[1])*0.6];
     const road=(w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.lineJoin="miter";g.lineCap="butt";g.beginPath();g.moveTo(in0[0],in0[1]);pts.forEach(p=>g.lineTo(p[0],p[1]));g.stroke();};
     road(cs*0.9,"#3A434A");road(cs*0.78,"#1E2428");
     g.setLineDash([cs*0.16,cs*0.2]);road(Math.max(1,cs*0.05),"rgba(255,176,32,.55)");g.setLineDash([]);
-    g.strokeStyle="rgba(25,240,255,.28)";g.lineWidth=1;g.strokeRect(ox-0.5,oy-0.5,cols*cs+1,rows*cs+1);}
+    g.strokeStyle="rgba(25,240,255,.28)";g.lineWidth=1;g.strokeRect(GR[0]-0.5,GR[1]-0.5,GR[2]+1,GR[3]+1);baseBg(g);}
   // ---- waves ----
   function waveList(n){const q=[],add=(v,k)=>{for(let i=0;i<k;i++)q.push(v);};
     add("walker",6+2*n);add("brute",Math.floor(n/3));if(n>=3)add("runner",2+Math.floor(n/2));if(n>=5)add("swarm",Math.floor((n-2)/3));
@@ -4047,8 +4051,8 @@ function viewMaze(){
     const e=mkZ(v,0,n);MZ.en.push(e);if(v==="titan"){snd("roar",0);MZ.msg="LABYRINTH TITAN";MZ.msgT=3;}}
   function startWave(){if(MZ.st!=="break"||MZ.over)return;mzSnap();save();MZ.st="wave";MZ.q=waveList(MZ.run.n);MZ.sT=0;hudKey="";}
   function sendNow(){if(MZ.st!=="break"||MZ.over)return;const b=Math.ceil(Math.min(MZ.t,MZ_BREAK))*2;if(b>0){MZ.run.scrap+=b;MZ.run.es+=b;}startWave();}
-  function clearWave(){const R=MZ.run,b=10+2*R.n;R.scrap+=b;R.es+=b;S.maze.best=Math.max(S.maze.best||0,R.n);S.maze.bestKills=Math.max(S.maze.bestKills||0,R.kills);
-    MZ.msg=`WAVE ${R.n} CLEARED · +${b} SCRAP`;MZ.msgT=2.5;R.n++;MZ.st="break";MZ.t=MZ_BREAK;mzSnap();save();hudKey="";}
+  function clearWave(){const R=MZ.run,b=10+2*R.n,x=mzWaveXp(R.n);R.scrap+=b;R.es+=b;R.xp+=x;R.ex+=x;MZ.plT=Math.min(MZ.plT,1.2); /* the supply plane brings it in */S.maze.best=Math.max(S.maze.best||0,R.n);S.maze.bestKills=Math.max(S.maze.bestKills||0,R.kills);
+    MZ.msg=`WAVE ${R.n} CLEARED · +${b} SCRAP · +${x} XP`;MZ.msgT=2.5;R.n++;MZ.st="break";MZ.t=MZ_BREAK;mzSnap();save();hudKey="";}
   function lose(quit){if(MZ.over)return;const R=MZ.run;MZ.over=true;MZ.paused=false;MZ.st="over";MZ.quit=!!quit;
     const bs=Math.floor(R.es*END_BANK),bx=Math.floor(R.ex*END_BANK),M=S.maze;M.run=null;M.runs=(M.runs||0)+1;M.bestKills=Math.max(M.bestKills||0,R.kills);
     S.base.scrap=(S.base.scrap||0)+bs;MZ.res={bs,bx,reached:R.n-1};save();if(bx)award(bx);hudKey="";drawHud(true);showOver();}
@@ -4060,7 +4064,7 @@ function viewMaze(){
   const inR=(t,e,r)=>(e.x-t.x)**2+(e.y-t.y)**2<=r*r;
   const first=(t,r,ok)=>{let b=null;for(const e of MZ.en)if(e.hp>0&&e.d>=0&&inR(t,e,r)&&(!ok||ok(e))&&(!b||e.d>b.d))b=e;return b;};
   // ---- the frame ----
-  function update(dt){MZ.time+=dt;const R=MZ.run;if(MZ.msgT>0)MZ.msgT-=dt;if(MZ.bhit>0)MZ.bhit-=dt;
+  function update(dt){MZ.time+=dt;const R=MZ.run;if(MZ.msgT>0)MZ.msgT-=dt;if(MZ.bhit>0)MZ.bhit-=dt;stepBase(dt);
     if(MZ.st==="break"){MZ.t-=dt;if(MZ.t<=0)startWave();}
     else if(MZ.st==="wave"){MZ.sT-=dt;if(MZ.q.length&&MZ.sT<=0){spawn(MZ.q.shift());MZ.sT=Math.max(0.3,1.05-0.015*R.n)*(0.7+Math.random()*0.6);}
       if(!MZ.q.length&&!MZ.en.length)clearWave();}
@@ -4078,7 +4082,7 @@ function viewMaze(){
       if(e.k==="sabot"){e.ec-=dt;if(e.ec<=0){const near=MZ.tw.filter(t=>!mzT(t.k).path&&(t.x-e.x)**2+(t.y-e.y)**2<=2.25);
         if(near.length){near.forEach(t=>{t.off=3;});e.emp=1;e.ec=5;MZ.fx.push({k:"emp",x:e.x,y:e.y,t:0,T:0.6,r:1.5});snd("zap",e.x);}else e.ec=0.3;}}
       if(e.k==="titan"){e.sum-=dt;if(e.sum<=0){e.sum=8;for(let i=0;i<4;i++){const z=mkZ("swarm",Math.max(0,e.d-0.3-i*0.2),R.n);z.sc=1;MZ.en.push(z);}MZ.fx.push({k:"ring",x:e.x,y:e.y,t:0,T:0.6,r:1.2,c:"#B388FF"});snd("roar",e.x);}}
-      if(e.d>=MZ.L-1){e.hp=0;e.leak=true;R.hp-=e.dm;MZ.bhit=0.5;snd(e.k==="titan"?"bigboom":"thud",MZ_C);if(R.hp<=0){R.hp=0;}}}
+      if(e.d>=MZ.L-0.55){e.hp=0;e.leak=true;R.hp-=e.dm;MZ.bhit=0.5;snd(e.k==="titan"?"bigboom":"thud",MZ_C-0.5);if(R.hp<=0){R.hp=0;}}}
     // towers
     for(const t of MZ.tw){const T=mzT(t.k);if(t.flash>0)t.flash-=dt;if(t.off>0){t.off-=dt;continue;}t.cd-=dt;t.fire=Math.max(0,t.fire-dt);
       if(t.k==="gun"&&t.cd<=0){const e=first(t,lv(t,T.rng));if(e){t.a=Math.atan2(e.y-t.y,e.x-t.x);MZ.rounds.push({x:t.x+Math.cos(t.a)*0.35,y:t.y+Math.sin(t.a)*0.35,e,dmg:lv(t,T.dmg),side:t.ch^=1,l:t.l});t.cd=1/lv(t,T.rate);t.flash=0.06;snd("gun",t.x);}else t.cd=0.1;}
@@ -4118,7 +4122,7 @@ function viewMaze(){
     if(T.path){if(t.k==="mine"){const arm=t.rt<=0;c.fillStyle="#2B2A22";c.beginPath();c.arc(X,Y,s*0.2,0,7);c.fill();c.strokeStyle=arm?col:"#6A5A30";c.lineWidth=Math.max(1,s*0.04);c.stroke();
         c.fillStyle=arm&&Math.sin(MZ.time*6)>0?"#FFB020":"#5A4A20";c.beginPath();c.arc(X,Y,s*0.06,0,7);c.fill();
         if(!arm){c.strokeStyle="rgba(255,176,32,.6)";c.lineWidth=2;c.beginPath();c.arc(X,Y,s*0.27,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-t.rt/lv(t,T.rearm)));c.stroke();}}
-      else{const up=t.hp>0,i=Math.max(1,MZ.path.findIndex(p=>p[0]===t.x&&p[1]===t.y)),hz=(MZ.path[i-1][1]===MZ.path[i][1])!==tr; // strung across the roadc.strokeStyle=up?["#9A8FB0","#C9A8FF","#FF2BD6"][t.l-1]:"rgba(201,168,255,.25)";c.lineWidth=Math.max(1,s*0.035);
+      else{const up=t.hp>0,i=Math.max(1,MZ.path.findIndex(p=>p[0]===t.x&&p[1]===t.y)),hz=(MZ.path[i-1][1]===MZ.path[i][1])!==tr; // strung across the roadc.strokeStyle=up?["#9A8FB0","#C9A8FF","#FF2BD6","#FF7BEA","#FFD27A"][t.l-1]:"rgba(201,168,255,.25)";c.lineWidth=Math.max(1,s*0.035);
         for(let k=0;k<3;k++){c.beginPath();const o=(k-1)*s*0.14;for(let j=0;j<=8;j++){const u=-s*0.42+j*s*0.105,v=o+(j%2?1:-1)*s*0.05*(up?1:0.3);hz?c.lineTo(X+v,Y+u):c.lineTo(X+u,Y+v);}c.stroke();}
         c.fillStyle="#3A3446";for(const k of [-1,1]){hz?c.fillRect(X-s*0.24,Y+k*s*0.42-2,s*0.48,4):c.fillRect(X+k*s*0.42-2,Y-s*0.24,4,s*0.48);}
         if(up&&t.hp<lv(t,T.hp)){c.fillStyle="rgba(0,0,0,.6)";c.fillRect(X-s*0.3,Y-s*0.44,s*0.6,3);c.fillStyle="#C9A8FF";c.fillRect(X-s*0.3,Y-s*0.44,s*0.6*t.hp/lv(t,T.hp),3);}}
@@ -4143,14 +4147,81 @@ function viewMaze(){
       const ch=1-Math.max(0,t.cd)/lv(t,T.cd);c.fillStyle=`rgba(255,43,214,${0.2+0.7*ch})`;c.beginPath();c.arc(X,Y,s*0.07,0,7);c.fill();}
     else if(t.k==="drone"){c.strokeStyle="#5A6A78";c.lineWidth=Math.max(1,s*0.03);c.beginPath();c.arc(X,Y,s*0.24,0,7);c.stroke();c.fillStyle="#8FA3B3";c.font=`700 ${Math.round(s*0.26)}px monospace`;c.textAlign="center";c.textBaseline="middle";c.fillText("H",X,Y+1);
       c.fillStyle="rgba(143,163,179,.5)";t.dr.forEach((q,i)=>{if(q.st==="build"){c.fillRect(X-s*0.3+i*s*0.16,Y+s*0.3,s*0.12,3);}});}
-    for(let k=0;k<t.l;k++){c.fillStyle=col;c.fillRect(X-h+s*0.05+k*s*0.1,Y+h-s*0.09,s*0.07,s*0.05);}
+    for(let k=0;k<t.l;k++){c.fillStyle=k===4?"#FFD27A":col;c.fillRect(X-h+s*0.05+k*s*0.1,Y+h-s*0.09,s*0.07,s*0.05);}
+    if(t.l>=MZ_MAX){c.strokeStyle="#FFD27A";c.lineWidth=Math.max(1,s*0.035);const q=s*0.14;for(const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){c.beginPath();c.moveTo(X+sx*h,Y+sy*(h-q));c.lineTo(X+sx*h,Y+sy*h);c.lineTo(X+sx*(h-q),Y+sy*h);c.stroke();}} // gold corners at the top level
     if(off){c.fillStyle="rgba(5,8,11,.55)";c.fillRect(X-h,Y-h,h*2,h*2);c.strokeStyle="#19F0FF";c.lineWidth=1;c.beginPath();for(let k=0;k<4;k++){const aa=MZ.time*9+k*1.7;c.moveTo(X+Math.cos(aa)*s*0.1,Y+Math.sin(aa)*s*0.1);c.lineTo(X+Math.cos(aa+0.4)*s*0.32,Y+Math.sin(aa+0.4)*s*0.32);}c.stroke();}
     c.restore();}
-  function drawBase(){const P=MZ.path[MZ.L-1],[X,Y]=cp(P[0],P[1]),s=cs,R=MZ.run,f=R.hp/MZ_HP;
-    c.fillStyle=MZ.bhit>0?"#5A2030":"#1E2A34";c.fillRect(X-s*0.48,Y-s*0.48,s*0.96,s*0.96);c.strokeStyle="#19F0FF";c.lineWidth=Math.max(1,s*0.05);c.strokeRect(X-s*0.48,Y-s*0.48,s*0.96,s*0.96);
-    c.fillStyle="#2E4050";c.beginPath();c.arc(X,Y,s*0.3,0,7);c.fill();c.fillStyle="#19F0FF";c.beginPath();c.arc(X,Y,s*0.12,0,7);c.fill();
-    c.strokeStyle="#8FA3B3";c.lineWidth=1;c.beginPath();c.moveTo(X+s*0.3,Y-s*0.3);c.lineTo(X+s*0.3,Y-s*0.62);c.stroke();c.fillStyle=Math.sin(MZ.time*4)>0?"#FF3B3B":"#5A1A1A";c.beginPath();c.arc(X+s*0.3,Y-s*0.64,2,0,7);c.fill();
-    const bw=s*1.2,cb=cbc&&cbc();c.fillStyle="rgba(0,0,0,.7)";c.fillRect(X-bw/2,Y+s*0.56,bw,5);c.fillStyle=f<0.35?((cb&&cb.bad)||"#FF3B5C"):((cb&&cb.ok)||"#19F0FF");c.fillRect(X-bw/2,Y+s*0.56,bw*Math.max(0,f),5);}
+  // ---- the base: a miniature of the outpost behind a wall at the maze's exit edge (the owner asked), with its gate
+  // where the road comes in, little wall turrets, the command post, depot, generator, barracks and radar, a yard road,
+  // an airstrip where a cargo plane lands now and then (and after every cleared wave), and a crew going about its work.
+  const LR=(x0,y0,x1,y1)=>{const a=cp(x0,y0),b=cp(x1,y1);return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1])];};
+  function baseLay(){const gy=MZ.path[MZ.L-1][1],X0=MZ_C-0.5,XB=X0+MZ_B,RX=X0+1.58,run=[XB-0.86,XB-0.22];
+    const slots=[1,3.5,6,8.5,11].filter(y=>Math.abs(y-gy)>=1.3).sort((a,b)=>Math.abs(a-gy)-Math.abs(b-gy));
+    const bld=["cmd","depot","gen","barr","radar"].slice(0,slots.length).map((k,i)=>({k,y:slots[i]}));
+    const by=k=>(bld.find(b=>b.k===k)||bld[0]).y,door=k=>[X0+1.4,by(k)],stop=Math.max(2,Math.min(MZ_R-3,by("depot")));
+    const via=(A,B)=>[A,[RX,A[1]],[RX,B[1]],B],wall=[X0+0.42,gy],pile=[RX+0.2,stop];
+    const routes=[via(door("depot"),wall),via(door("depot"),pile),via(door("gen"),door("cmd")),via(door("barr"),door("depot")),via(door("cmd"),wall),via(door("radar"),door("cmd"))]
+      .map(r=>{const len=r.slice(1).reduce((t,p,i)=>t+Math.abs(p[0]-r[i][0])+Math.abs(p[1]-r[i][1]),0);return {r,len};}).filter(o=>o.len>0.2);
+    const tur=[1.5,4.5,7.5,10.5].filter(y=>Math.abs(y-gy)>0.9);
+    MZ.bl={gy,X0,XB,RX,run,bld,routes,stop,pile,tur};}
+  function baseBg(g){const B=MZ.bl,s=cs,mono="monospace";
+    g.fillStyle="#0E1512";g.fillRect(...LR(B.X0,-0.5,B.XB,MZ_R-0.5)); // the yard
+    g.fillStyle="#1E2428";g.fillRect(...LR(B.RX-0.08,-0.4,B.RX+0.08,MZ_R-0.6));g.fillRect(...LR(B.X0+0.3,B.gy-0.12,B.RX,B.gy+0.12)); // yard road and the gate road
+    B.bld.forEach(b=>g.fillRect(...LR(B.X0+1.4,b.y-0.07,B.RX,b.y+0.07)));
+    g.fillStyle="#22292E";g.fillRect(...LR(B.run[0],-0.4,B.run[1],MZ_R-0.6)); // the airstrip
+    g.strokeStyle="rgba(232,236,239,.55)";g.lineWidth=Math.max(1,s*0.03);g.setLineDash([s*0.2,s*0.18]);const rc=(B.run[0]+B.run[1])/2,[a1,a2]=[cp(rc,-0.2),cp(rc,MZ_R-0.8)];g.beginPath();g.moveTo(...a1);g.lineTo(...a2);g.stroke();g.setLineDash([]);
+    for(const yy of [0,MZ_R-1]){g.fillStyle="rgba(232,236,239,.45)";for(let k=0;k<4;k++){const x=B.run[0]+0.1+k*0.14;g.fillRect(...LR(x,yy-0.2,x+0.07,yy+0.2));}}
+    // buildings
+    B.bld.forEach(b=>{const R=LR(B.X0+0.45,b.y-0.62,B.X0+1.4,b.y+0.62),[x,y,w,h]=R,m=Math.min(w,h);
+      const col={cmd:["#1E2A34","#19F0FF"],depot:["#2E2A1E","#FFB020"],gen:["#2A2A1A","#E8D44D"],barr:["#1E2A20","#6B8E5A"],radar:["#1E2430","#8FA3B3"]}[b.k];
+      g.fillStyle=col[0];g.fillRect(x,y,w,h);g.strokeStyle=col[1];g.globalAlpha=0.7;g.lineWidth=Math.max(1,s*0.03);g.strokeRect(x+0.5,y+0.5,w-1,h-1);g.globalAlpha=1;
+      const cx=x+w/2,cy=y+h/2;
+      if(b.k==="cmd"){g.fillStyle="#2E4050";g.beginPath();g.arc(cx,cy,m*0.28,0,7);g.fill();g.fillStyle="#19F0FF";g.beginPath();g.arc(cx,cy,m*0.1,0,7);g.fill();}
+      if(b.k==="depot"){g.fillStyle="#8A6A2A";for(let i=0;i<3;i++)for(let j=0;j<2;j++)g.fillRect(cx-m*0.33+i*m*0.23,cy-m*0.2+j*m*0.22,m*0.18,m*0.18);}
+      if(b.k==="gen"){g.save();g.beginPath();g.rect(x+2,y+2,w-4,h*0.22);g.clip();g.fillStyle="#E8D44D";for(let i=-2;i<12;i++){g.beginPath();g.moveTo(x+i*m*0.18,y);g.lineTo(x+i*m*0.18+m*0.09,y);g.lineTo(x+i*m*0.18-m*0.1,y+h);g.lineTo(x+i*m*0.18-m*0.19,y+h);g.fill();}g.restore();
+        g.strokeStyle="#6A6A40";g.beginPath();g.arc(cx,cy+h*0.1,m*0.22,0,7);g.stroke();}
+      if(b.k==="barr"){g.strokeStyle="rgba(107,142,90,.6)";g.beginPath();for(let i=1;i<4;i++){const yy=y+h*i/4;g.moveTo(x+3,yy);g.lineTo(x+w-3,yy);}g.stroke();}
+      if(b.k==="radar"){g.strokeStyle="#8FA3B3";g.beginPath();g.arc(cx,cy,m*0.3,0,7);g.stroke();g.beginPath();g.arc(cx,cy,m*0.15,0,7);g.stroke();}
+      if(m>34){g.fillStyle=col[1];g.font=`600 ${Math.round(Math.min(11,m*0.18))}px ${mono}`;g.textAlign="center";g.fillText({cmd:"CMD",depot:"AMMO",gen:"GEN",barr:"BARRACKS",radar:"RADAR"}[b.k],cx,y+h-4);}});
+    // the wall, its gate and turrets
+    g.fillStyle="#3A434A";g.fillRect(...LR(B.X0,-0.5,B.X0+0.3,B.gy-0.42));g.fillRect(...LR(B.X0,B.gy+0.42,B.X0+0.3,MZ_R-0.5));
+    g.fillStyle="#4E5960";for(let y=-0.4;y<MZ_R-0.5;y+=0.34){if(Math.abs(y-B.gy)<0.5)continue;g.fillRect(...LR(B.X0+0.22,y,B.X0+0.32,y+0.18));}
+    g.fillStyle="rgba(25,240,255,.6)";g.fillRect(...LR(B.X0-0.02,-0.5,B.X0+0.02,B.gy-0.42));g.fillRect(...LR(B.X0-0.02,B.gy+0.42,B.X0+0.02,MZ_R-0.5));
+    B.tur.forEach(y=>{const [x0,y0,w,h]=LR(B.X0+0.03,y-0.17,B.X0+0.3,y+0.17),c0=cp(B.X0+0.16,y),c1=cp(B.X0-0.2,y);g.fillStyle="#2A3640";g.fillRect(x0,y0,w,h);
+      g.strokeStyle="#9FB4C2";g.lineWidth=Math.max(1.5,s*0.05);g.beginPath();g.moveTo(...c0);g.lineTo(...c1);g.stroke();});}
+  function drawBase(){const B=MZ.bl,s=cs,R=MZ.run,f=Math.max(0,R.hp/MZ_HP),T=MZ.time;
+    // the gate: amber hazard doors, flashing red when something gets through
+    const [gx,gyy,gw,gh]=LR(B.X0,B.gy-0.42,B.X0+0.3,B.gy+0.42);c.fillStyle=MZ.bhit>0?"#8A2030":"#2A2618";c.fillRect(gx,gyy,gw,gh);
+    c.save();c.beginPath();c.rect(gx,gyy,gw,gh);c.clip();c.fillStyle=MZ.bhit>0?"#FF3B5C":"#FFB020";const mm=Math.max(gw,gh);for(let i=-4;i<10;i++){c.beginPath();c.moveTo(gx+i*mm*0.16,gyy);c.lineTo(gx+i*mm*0.16+mm*0.07,gyy);c.lineTo(gx+i*mm*0.16-mm*0.3,gyy+mm);c.lineTo(gx+i*mm*0.16-mm*0.37,gyy+mm);c.fill();}c.restore();
+    if(f<0.7){c.strokeStyle="rgba(10,12,14,.85)";c.lineWidth=Math.max(1,s*0.03);c.beginPath();const k=f<0.4?3:1.6;for(const side of [-1,1]){const p0=cp(B.X0+0.05,B.gy+side*0.5),p1=cp(B.X0+0.2,B.gy+side*(0.5+0.2*k)),p2=cp(B.X0+0.1,B.gy+side*(0.5+0.35*k));c.moveTo(...p0);c.lineTo(...p1);c.lineTo(...p2);}c.stroke();}
+    if(f<0.35&&!still)for(let k=0;k<4;k++){const pr=((T*0.5+k*0.25)%1),[sx,sy]=cp(B.X0+0.15+pr*0.3,B.gy+(k%2?0.5:-0.5));c.fillStyle=`rgba(80,84,88,${0.5*(1-pr)})`;c.beginPath();c.arc(sx,sy-pr*s*0.6,s*(0.08+0.14*pr),0,7);c.fill();}
+    // runway lights
+    for(let y=0;y<MZ_R;y+=1.5)for(const x of B.run){const on=Math.sin(T*3-y*0.8)>0.3,[lx,ly]=cp(x,y);c.fillStyle=on?"#FFD27A":"#4A3A18";c.fillRect(lx-1.5,ly-1.5,3,3);}
+    // cargo on the apron
+    for(let i=0;i<Math.min(9,MZ.pile|0);i++){const [px,py]=cp(B.pile[0]+0.05+(i%3)*0.11,B.pile[1]-0.25+Math.floor(i/3)*0.17);c.fillStyle="#8A6A2A";c.fillRect(px-s*0.045,py-s*0.045,s*0.09,s*0.09);c.strokeStyle="#5A4418";c.lineWidth=1;c.strokeRect(px-s*0.045,py-s*0.045,s*0.09,s*0.09);}
+    // the crew: soldiers and bots walking their jobs, carrying crates one way
+    const RT=B.routes;if(RT.length)for(let i=0;i<7;i++){const o=RT[i%RT.length],sp=0.55+(i%3)*0.08,L2=o.len*2,u=((still?i*1.3:T*sp)+i*1.7)%L2,out=u<o.len,dd=out?u:L2-u;
+      let rem=dd,pt=o.r[0];for(let j=1;j<o.r.length;j++){const a=o.r[j-1],b=o.r[j],sl=Math.abs(b[0]-a[0])+Math.abs(b[1]-a[1]);if(rem<=sl){const fr=sl?rem/sl:0;pt=[a[0]+(b[0]-a[0])*fr,a[1]+(b[1]-a[1])*fr];break;}rem-=sl;pt=b;}
+      const off=(i-3)*0.035,[px,py]=cp(pt[0]+off,pt[1]+off),bot=i%3===2,h=s*0.3,sw=Math.sin(T*9+i)*(still?0:1);
+      c.strokeStyle=bot?"#5A6A78":"#3A4A30";c.lineWidth=Math.max(1,s*0.025);c.beginPath();c.moveTo(px,py-h*0.35);c.lineTo(px+sw*h*0.15,py);c.moveTo(px,py-h*0.35);c.lineTo(px-sw*h*0.15,py);c.stroke();
+      c.fillStyle=bot?"#B8C8D4":"#8DB86A";c.fillRect(px-h*0.14,py-h*0.75,h*0.28,h*0.42);c.fillStyle=bot?"#19F0FF":"#D8C0A0";c.beginPath();c.arc(px,py-h*0.88,h*0.14,0,7);c.fill();
+      if((i%RT.length<2)&&(out===(i%RT.length===0))){c.fillStyle="#B08A3A";c.fillRect(px-h*0.2,py-h*0.95-h*0.3,h*0.4,h*0.28);}}
+    // the cargo plane: lands, unloads onto the apron and takes off again
+    const P=MZ.pl;if(P){const rc=(B.run[0]+B.run[1])/2,T1=2.6,T2=2,T3=2.6;let y,alt;
+      if(P.t<T1){const k=P.t/T1;y=-5+(B.stop+5)*(1-(1-k)*(1-k));alt=Math.max(0,1-k*1.25);}else if(P.t<T1+T2){y=B.stop;alt=0;}else{const k=(P.t-T1-T2)/T3;y=B.stop+(MZ_R+6-B.stop)*k*k;alt=Math.max(0,k*1.4-0.4);}
+      const [px,py]=cp(rc,y),[qx,qy]=cp(rc,y+1),a=Math.atan2(qy-py,qx-px),Ls=s*1.25*(1+alt*0.3);
+      const plane=(dx,dy,shadow)=>{c.save();c.translate(px+dx,py+dy);c.rotate(a);c.fillStyle=shadow?"rgba(0,0,0,.35)":"#B8C2CC";
+        c.fillRect(-Ls*0.5,-Ls*0.07,Ls,Ls*0.14);c.beginPath();c.moveTo(Ls*0.08,-Ls*0.46);c.lineTo(Ls*0.2,-Ls*0.46);c.lineTo(Ls*0.12,Ls*0.46);c.lineTo(0,Ls*0.46);c.closePath();c.fill();
+        c.fillRect(-Ls*0.46,-Ls*0.17,Ls*0.1,Ls*0.34);if(!shadow){c.fillStyle="#19F0FF";c.fillRect(Ls*0.36,-Ls*0.04,Ls*0.1,Ls*0.08);c.fillStyle="#5A6670";c.fillRect(-Ls*0.3,-Ls*0.02,Ls*0.6,Ls*0.04);
+          c.fillStyle=Math.sin(T*10)>0?"#FF3B3B":"#7A1A1A";c.fillRect(Ls*0.1,-Ls*0.47,2,2);c.fillStyle="#FFB020";for(const sd of [-1,1])c.fillRect(Ls*0.06,sd*Ls*0.24-2,Ls*0.1,4);}c.restore();};
+      plane(alt*s*0.5,alt*s*0.5,true);plane(0,0,false);}
+    // base health: a gauge along the yard's far edge (filling upward, or left to right when the maze is on its side)
+    const g0=1.5,g1=MZ_R-2.5,cb=cbc();c.fillStyle="rgba(0,0,0,.7)";c.fillRect(...LR(B.XB-0.17,g0,B.XB-0.05,g1));
+    c.fillStyle=f<0.35?((cb&&cb.bad)||"#FF3B5C"):((cb&&cb.ok)||"#19F0FF");c.fillRect(...(tr?LR(B.XB-0.17,g0,B.XB-0.05,g0+(g1-g0)*f):LR(B.XB-0.17,g1-(g1-g0)*f,B.XB-0.05,g1)));}
+  // the plane's schedule runs on game time, so pausing freezes it
+  function stepBase(dt){if(MZ.pl){MZ.pl.t+=dt;if(!MZ.pl.u&&MZ.pl.t>=2.7){MZ.pl.u=1;MZ.pile=Math.min(9,(MZ.pile||0)+4);}if(MZ.pl.t>=7.2){MZ.pl=null;MZ.plT=35+Math.random()*25;}}
+    else if((MZ.plT-=dt)<=0)MZ.pl={t:0};
+    if(MZ.pile>0){MZ.pileT=(MZ.pileT||0)+dt;if(MZ.pileT>2.4){MZ.pileT=0;MZ.pile--;}}}
   function drawGate(){const P=MZ.path,[X,Y]=cp(P[0][0],P[0][1]),s=cs,g=0.4+0.3*Math.sin(MZ.time*3);c.save();c.strokeStyle=`rgba(255,43,214,${g})`;c.lineWidth=Math.max(2,s*0.08);c.beginPath();
     if(tr){c.moveTo(X-s*0.5,Y-s*0.45);for(let k=1;k<=6;k++)c.lineTo(X-s*0.5+k*s/6,Y-s*0.45+(k%2?1:-1)*s*0.07);}else{c.moveTo(X-s*0.45,Y-s*0.5);for(let k=1;k<=6;k++)c.lineTo(X-s*0.45+(k%2?1:-1)*s*0.07,Y-s*0.5+k*s/6);}c.stroke();c.restore();}
   const cbc=()=>{const m=S.settings.cb;return m==="rg"?{ok:"#4DA6FF",bad:"#FF8A1F"}:m==="by"?{ok:"#3DDC84",bad:"#FF4545"}:null;};
@@ -4188,11 +4259,15 @@ function viewMaze(){
     const ti=MZ.en.find(e=>e.k==="titan");if(ti){const w=Math.min(W-40,420),x0=(W-w)/2;c.fillStyle="rgba(0,0,0,.7)";c.fillRect(x0,10,w,8);c.fillStyle="#B388FF";c.fillRect(x0,10,w*Math.max(0,ti.hp/ti.max),8);
       c.fillStyle="#D9C7FF";c.font=`600 11px monospace`;c.textAlign="center";c.fillText("LABYRINTH TITAN",W/2,32);}
     if(MZ.msgT>0){c.save();c.globalAlpha=Math.min(1,MZ.msgT);c.fillStyle="#FFB020";c.font=`700 ${Math.max(14,Math.min(26,W/24))}px monospace`;c.textAlign="center";c.fillText(MZ.msg,W/2,H*0.14+(ti?24:0));c.restore();}
-    if(MZ.st==="break"&&!MZ.over){c.fillStyle="rgba(25,240,255,.8)";c.font=`600 ${Math.max(11,Math.min(15,W/50))}px monospace`;c.textAlign="center";c.fillText(`WAVE ${MZ.run.n} IN ${Math.ceil(MZ.t)} S`,W/2,Math.max(16,oy-6>12?oy-6:H-8));}}
+    if(MZ.st==="break"&&!MZ.over){const fs=Math.max(11,Math.min(15,W/50)),txt=`WAVE ${MZ.run.n} IN ${Math.ceil(MZ.t)} S`,ty=oy-6>12?oy-6:oy+fs+6;c.font=`600 ${fs}px monospace`;c.textAlign="center";
+      if(oy-6<=12){const tw=c.measureText(txt).width;c.fillStyle="rgba(5,8,11,.75)";c.fillRect(W/2-tw/2-6,ty-fs,tw+12,fs+6);} // over the top of the maze when there's no margin above it
+      c.fillStyle="rgba(25,240,255,.85)";c.fillText(txt,W/2,ty);}}
   // ---- building ----
   function canBuild(T,x,y){if(MZ.occ.has(key(x,y)))return false;const p=MZ.grid[y*MZ_C+x];if(!T.path)return !p;if(!p)return false;const i=MZ.path.findIndex(q=>q[0]===x&&q[1]===y);return i>=2&&i<=MZ.L-3;}
   function build(k,x,y){const T=mzT(k);if(!canBuild(T,x,y)||!mzHas(T.cost[0]))return false;mzSpend(T.cost[0]);addTower(k,x,y,1,T.cost[0]);snd("thump",x);save();return true;}
-  function upgrade(t){const T=mzT(t.k);if(t.l>=3||!mzHas(T.cost[t.l]))return false;const c2=T.cost[t.l];mzSpend(c2);t.spent+=c2;t.l++;if(t.k==="wire")t.hp=lv(t,T.hp);save();return true;}
+  function upgrade(t){const T=mzT(t.k);if(t.l>=MZ_MAX)return false;
+    if(t.l===MZ_MAX-1){if(!mzXpHas(T.x5))return false;if(!infXP())MZ.run.xp-=T.x5;t.l++;save();return true;} // the last level costs XP
+    if(!mzHas(T.cost[t.l]))return false;const c2=T.cost[t.l];mzSpend(c2);t.spent+=c2;t.l++;if(t.k==="wire")t.hp=lv(t,T.hp);save();return true;}
   function sell(t){MZ.run.scrap+=Math.floor(t.spent/2);MZ.tw=MZ.tw.filter(o=>o!==t);MZ.occ.delete(key(t.x,t.y));MZ.sel=null;save();}
   function unlock(k){const T=mzT(k);if(MZ.run.un.includes(k)||!mzXpHas(T.xp))return false;if(!infXP())MZ.run.xp-=T.xp;MZ.run.un.push(k);save();return true;}
   function onTap(ev){if(!MZ||MZ.over||MZ.paused)return;const r=cv.getBoundingClientRect(),cell=cellAt(ev.clientX-r.left,ev.clientY-r.top);if(!cell)return;const [x,y]=cell,t=MZ.occ.get(key(x,y));
@@ -4207,9 +4282,9 @@ function viewMaze(){
   function drawHud(force){if(!MZ)return;const R=MZ.run,st=MZ.st,t=MZ.sel;
     const k=[st,MZ.over,R.n,MZ.pick,t?MZ.tw.indexOf(t)+":"+t.l:"",R.un.join()].join("|");
     if(force||k!==hudKey){hudKey=k;
-      let bar;if(t){const T=mzT(t.k),mx=t.l>=3;
-        bar=`<div class="ec own etw" style="--tc:${T.col}"><span>${T.n}</span><b>${pips(t.l,3)}</b><i>${esc(mzDesc(T,t.l))}</i></div>
-          <button class="ec hot" data-mu="1"><span>Upgrade</span><b>${mx?"Top level":"Level "+(t.l+1)}</b><i>${mx?"Maxed":T.cost[t.l]+" scrap"}</i></button>
+      let bar;if(t){const T=mzT(t.k),mx=t.l>=MZ_MAX,last=t.l===MZ_MAX-1;
+        bar=`<div class="ec own etw" style="--tc:${T.col}"><span>${T.n}</span><b>${pips(t.l,MZ_MAX)}</b><i>${esc(mzDesc(T,t.l))}</i></div>
+          <button class="ec hot" data-mu="1"><span>Upgrade</span><b>${mx?"Top level":"Level "+(t.l+1)}</b><i${last?' class="x"':""}>${mx?"Maxed":last?T.x5+" XP":T.cost[t.l]+" scrap"}</i></button>
           <button class="ec" data-ms="1"><span>Sell</span><b>Returns</b><i>${Math.floor(t.spent/2)} scrap</i></button>
           <button class="ec" data-mx="1"><span>Close</span><b>Back to towers</b><i>Esc</i></button>`;}
       else bar=MZ_TW.map(T=>{const un=R.un.includes(T.k);return `<button class="ec${MZ.pick===T.k?" hot":""}" data-mk="${T.k}" style="--tc:${T.col}" title="${esc(mzDesc(T,1))}" aria-pressed="${MZ.pick===T.k}"><span>${T.n}</span><b>${un?(MZ.pick===T.k?"Tap a square":T.path?"On the path":"Build"):"Locked"}</b><i${un?"":' class="x"'}>${un?T.cost[0]+" scrap":"Unlock "+T.xp+" XP"}</i></button>`;}).join("");
@@ -4229,7 +4304,7 @@ function viewMaze(){
     const hb=hud.querySelector(".mzhp i");hb.style.width=Math.max(0,R.hp/MZ_HP*100)+"%";hb.classList.toggle("low",R.hp<MZ_HP*0.35);
     const w=hud.querySelector("[data-mw]");if(w)w.textContent=`Send wave ${R.n} (+${Math.ceil(Math.min(MZ.t,MZ_BREAK))*2} scrap)`;
     hud.querySelectorAll("[data-mk]").forEach(b=>{const T=mzT(b.dataset.mk),un=R.un.includes(T.k);b.disabled=MZ.over||(un?!mzHas(T.cost[0])&&MZ.pick!==T.k:!mzXpHas(T.xp));});
-    const u=hud.querySelector("[data-mu]");if(u&&MZ.sel){const T=mzT(MZ.sel.k);u.disabled=MZ.over||MZ.sel.l>=3||!mzHas(T.cost[MZ.sel.l]);}
+    const u=hud.querySelector("[data-mu]");if(u&&MZ.sel){const T=mzT(MZ.sel.k);u.disabled=MZ.over||MZ.sel.l>=MZ_MAX||(MZ.sel.l===MZ_MAX-1?!mzXpHas(T.x5):!mzHas(T.cost[MZ.sel.l]));}
     const sb=hud.querySelector("[data-ms]");if(sb)sb.disabled=MZ.over;}
   // ---- pause, end run and the run-over panel (the outpost's pause styles) ----
   const pm=document.getElementById("mzPause");
@@ -4854,7 +4929,7 @@ const FOE_INFO={walker:["Walker","The standard zombie."],brute:["Brute","Big and
   runner:["Runner","Maze Defense. Twice a walker's speed with little health."],swarm:["Swarmling","Maze Defense. Tiny and fragile, and comes in packs of six."],
   jugg:["Juggernaut","Maze Defense. A brute in plate armor that takes a flat amount off every hit (more every 8 waves). Fire, cable fences and the railgun ignore the armor."],
   medic:["Field medic","Maze Defense. Heals zombies around it by 4% of their health a second."],sabot:["EMP saboteur","Maze Defense. Knocks out the towers next to it for 3 seconds, every 5 seconds."],
-  titan:["Labyrinth Titan","Maze Defense boss, every 10th wave. A giant that can't be stunned, shrugs off half of any slow, and sends out four swarmlings every 8 seconds. Getting through costs the base 10 health."],
+  titan:["Labyrinth Titan","Maze Defense boss, every 10th wave. A giant that can't be stunned, shrugs off half of any slow, and sends out four swarmlings every 8 seconds. Killing it pays 100 scrap and 50 XP; getting through costs the base 10 health."],
   boss:["Super boss","A giant with 12 brutes' worth of health. It can't be stunned or knocked back, summons three zombies every 12 seconds, and hits the wall four times as hard as a brute. It walks at a fixed slow pace. Killing it pays 60 scrap and 30 XP."]};
 function viewArmory(){
   const I=D.info(),c=I.cfg,night=P.night||1,n=effNight(night),ramp=Math.min(1.4,1+0.04*(n-1));
