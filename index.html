@@ -2738,13 +2738,13 @@ const D=(function(){
   // Yard roads (the owner asked): little asphalt roads with a dashed center line along the routes the crew, the cargo
   // bot and the tanks use: a service road inside the wall, the depot to the turrets and each weapon structure, the
   // generator to the depot, the airstrip to the depot, and (with the Tank bunker) the wall to the refuel apron.
-  function roadRoutes(L){const s=L.ys,wx=L.wx-12*s,R=crewRoutes(L).map(([A,B])=>yardPath(L,A,B)).map(r=>r.pts);
+  function roadRoutes(L){const s=L.ys,wx=L.wx-12*s,C=crewRoutes(L),R=[...new Set(CREW.map(c=>c.r%C.length))].map(i=>yardPath(L,C[i][0],C[i][1]).pts); // only routes a crew member walks
     const [bx,by]=L.barracks;R.push(yardPath(L,[bx+46*s,by+1*s],[L.depot[0]+44*s,L.depot[1]+26*s]).pts); // cargo bot: airstrip to depot
     // Only roads something uses (the owner asked): the wall road only with the Tank bunker, whose tanks come in at any
     // lane, and on the apron only the lanes and bay spurs of the tanks you have.
     if(G.c.mortar&&wMode(WPN.find(w=>w.k==="mortar"))==="tank"){const m=mortarPos(),E=tankGate(L,m),n=WSTAT.tank(G.c.mortar).count;
       R.push([[wx,L.ft+6*s],[wx,L.ft+L.fh-6*s]]); // wall road
-      R.push(yardPath(L,[wx,E[1]],E).pts);let left=E[0];
+      R.push([[wx,E[1]],E]);let left=E[0]; // the same straight link tankRoute drives
       for(let i=0;i<n;i++){const [x,y]=tankBay(m[0],m[1],s,i),lx=x-10*s;left=Math.min(left,lx);R.push([[lx,E[1]],[lx,y],[x,y]]);}
       R.push([E,[left,E[1]]]);}
     return R;}
