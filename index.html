@@ -1838,7 +1838,7 @@ function spendXP(c){if(!infXP())S.base.xpSpent=(S.base.xpSpent||0)+c;}
 const NET_UPG=[ // bought with scrap
  {k:"caliber",n:"Heavy caliber",d:"+0.8 turret damage a round. Level 5 adds explosive rounds",max:5,cost:l=>40+40*l},
  {k:"autoload",n:"Autoloader",d:"+0.38 shots a second per turret. Level 5 adds armor-piercing rounds",max:5,cost:l=>40+35*l},
- {k:"turrets",n:"Turret mount",d:"Adds another turret to the wall. Level 3 adds two, for 6 turrets",max:3,cost:l=>90+70*l},
+ {k:"turrets",n:"Turret mount",d:"Adds another turret to the wall. Level 3 adds two, for 6 turrets, and a homing missile pod on each",max:3,cost:l=>90+70*l},
  {k:"plating",n:"Wall plating",d:"+40 wall integrity",max:5,cost:l=>35+30*l},
  {k:"cache",n:"Ammo cache",d:"+20 starting ammo and +5 per correct answer",max:5,cost:l=>30+30*l}
 ];
@@ -1968,7 +1968,11 @@ const D=(function(){
   // Turrets start weak (0.6 damage, 0.6 shots a second) and reach full strength (2.75 damage, 2 shots a second) at
   // upgrade level 5, as the owner asked.
   const TURRET_RATE=0.6, TURRET_DMG0=0.6, ROUND_SPEED=900;
-  function cfg(){return{turrets:2+upL("turrets")+(upL("turrets")>=3?1:0),dmg:TURRET_DMG0+0.8*upL("caliber"),explosive:upL("caliber")>=5,ap:upL("autoload")>=5,rate:TURRET_RATE+0.38*upL("autoload"),wallMax:100+40*upL("plating"),ammo0:50+20*upL("cache"),bonusAmmo:5*upL("cache"),flame:upL("flame"),tesla:upL("tesla"),mortar:upL("mortar"),rail:upL("rail")};}
+  // Homing launchers (the owner asked): at the top Turret mount level each turret also carries a missile pod that fires a
+  // homing missile every HOMING_EVERY seconds (1 round of ammo, HOMING_X times a round's damage). A missile whose
+  // target dies on the way swerves to the nearest zombie close to it instead of missing.
+  const HOMING_EVERY=6, HOMING_X=3, MISSILE_SPEED=520;
+  function cfg(){return{turrets:2+upL("turrets")+(upL("turrets")>=3?1:0),homing:upL("turrets")>=3,dmg:TURRET_DMG0+0.8*upL("caliber"),explosive:upL("caliber")>=5,ap:upL("autoload")>=5,rate:TURRET_RATE+0.38*upL("autoload"),wallMax:100+40*upL("plating"),ammo0:50+20*upL("cache"),bonusAmmo:5*upL("cache"),flame:upL("flame"),tesla:upL("tesla"),mortar:upL("mortar"),rail:upL("rail")};}
 
   function mount(){
     if(dock)return;
@@ -2010,12 +2014,12 @@ const D=(function(){
   }
   function layout(){
     if(!G)return;const n=G.c.turrets,wx=wallX(),old=G.turrets;G.turrets=[];
-    for(let i=0;i<n;i++){const y=fTop()+(fBot()-fTop())*(i+0.5)/n;G.turrets.push({x:wx-2,y,a:Math.PI,cd:old[i]?old[i].cd:(0.3+i/n)/G.c.rate,fl:0});}
+    for(let i=0;i<n;i++){const y=fTop()+(fBot()-fTop())*(i+0.5)/n;G.turrets.push({x:wx-2,y,a:Math.PI,cd:old[i]?old[i].cd:(0.3+i/n)/G.c.rate,fl:0,mc:old[i]&&old[i].mc!=null?old[i].mc:2+HOMING_EVERY*i/n});}
     if(!G.railAt){G.railAt=(fTop()+fBot())/2;G.railY=G.railAt-12*U()*depth(G.railAt);}
   }
   function newRound(){
     const c=cfg();
-    G={c,night:P.night||1,ammo:c.ammo0,wall:c.wallMax,enemies:[],fx:[],splats:[],shells:[],q:[],status:"live",spawning:false,sT:1.5,bT:30,bomber:null,bombs:[],kills:0,time:0,tcd:3,mcd:4,rcd:5,turrets:[],wave:0,waves:0,rounds:[],quizDone:false,bonus:0,railY:0,fcd:0,fburst:0,craters:[],railBy:null,rcharge:0,spits:[],debris:[],mines:[],jets:[],tbombs:[],squads:[],sqcd:0,ship:null,helis:[],grens:[],planes:[],pallets:0,palT:0,wires:[],wbot:null,drones:[],dstock:null,dcd:0.5,drb:0,tanks:[],tshells:[],cubes:[]};
+    G={c,night:P.night||1,ammo:c.ammo0,wall:c.wallMax,enemies:[],fx:[],splats:[],shells:[],q:[],status:"live",spawning:false,sT:1.5,bT:30,bomber:null,bombs:[],kills:0,time:0,tcd:3,mcd:4,rcd:5,turrets:[],wave:0,waves:0,rounds:[],missiles:[],quizDone:false,bonus:0,railY:0,fcd:0,fburst:0,craters:[],railBy:null,rcharge:0,spits:[],debris:[],mines:[],jets:[],tbombs:[],squads:[],sqcd:0,ship:null,helis:[],grens:[],planes:[],pallets:0,palT:0,wires:[],wbot:null,drones:[],dstock:null,dcd:0.5,drb:0,tanks:[],tshells:[],cubes:[]};
     const stock=S.base.stock||0;if(stock){G.ammo+=stock;S.base.stock=0;save();text(wallX()+46*U(),fTop()+14*U(),"+"+stock+" FROM STOCKPILE","#FFB020");}
     layout();hideBanner();toggleShop(false);setPause(false);hud();
     G.bossDue=G.night%BOSS_EVERY===0;G.bossT=12; // a super boss arrives 12 s into every 10th night
@@ -2131,14 +2135,14 @@ const D=(function(){
     } else if(G.status==="lost")showBanner("lost");
   }
   function win(){
-    G.status="won";G.rounds=[];G.fburst=0;G.rcharge=0;G.jets=[];G.tbombs=[];G.squads=[];G.ship=null;G.sortie=null;G.helis=[];G.grens=[];G.spits=[];G.drones=[];
+    G.status="won";G.rounds=[];G.missiles=[];G.fburst=0;G.rcharge=0;G.jets=[];G.tbombs=[];G.squads=[];G.ship=null;G.sortie=null;G.helis=[];G.grens=[];G.spits=[];G.drones=[];
     if(G.failed){G.bonus=0;G.carry=Math.max(0,Math.floor(G.ammo));S.base.stock=(S.base.stock||0)+G.carry;save();showBanner("failed");return;} // failed exam: same night again
     const bonus=20+5*G.night;G.bonus=bonus;S.base.scrap+=bonus;
     P.bestNight=Math.max(P.bestNight||0,G.night);S.base.bestNight=Math.max(S.base.bestNight,G.night);S.base.bestKills=Math.max(S.base.bestKills||0,G.kills);P.night=G.night+1;
     G.carry=Math.max(0,Math.floor(G.ammo));S.base.stock=(S.base.stock||0)+G.carry; // leftover ammo carries over to the next night
     save();showBanner("won");
   }
-  function lose(){G.status="lost";G.q=[];G.rounds=[];G.jets=[];G.tbombs=[];G.squads=[];G.ship=null;G.sortie=null;G.helis=[];G.grens=[];G.spits=[];G.drones=[];G.carry=Math.max(0,Math.floor(G.ammo));S.base.stock=(S.base.stock||0)+G.carry;G.ammo=0;S.base.bestKills=Math.max(S.base.bestKills||0,G.kills);save();showBanner("lost");}
+  function lose(){G.status="lost";G.q=[];G.rounds=[];G.missiles=[];G.jets=[];G.tbombs=[];G.squads=[];G.ship=null;G.sortie=null;G.helis=[];G.grens=[];G.spits=[];G.drones=[];G.carry=Math.max(0,Math.floor(G.ammo));S.base.stock=(S.base.stock||0)+G.carry;G.ammo=0;S.base.bestKills=Math.max(S.base.bestKills||0,G.kills);save();showBanner("lost");}
   function showBanner(kind){
     const b=$("dBanner");if(!b)return;b.className="dbanner"+(kind==="lost"||kind==="failed"?" lost":"");
     if(kind==="failed"){b.innerHTML=`<div class="bt">NIGHT ${G.night} FAILED</div><div class="bs">Fewer than half your answers were right, so the outpost holds but earns nothing from the air strike and stays on night ${G.night}.${G.carry?` ${G.carry} ammo carried over.`:""}</div><div class="bb"><button class="tpbtn" data-b="shop">Armory</button><button class="tpbtn hot" data-b="next">Retry night ${G.night}</button></div>`;
@@ -2271,14 +2275,40 @@ const D=(function(){
     G.gT=(G.gT==null?3:G.gT)-dt;if(G.gT<=0&&G.enemies.length){G.gT=rnd(2.5,6);const z=G.enemies[Math.floor(Math.random()*G.enemies.length)];if(!z.under)snd("groan",z.x);} // the odd groan from the horde
     for(const f of G.fx)if(!f.snd&&(f.k==="b"||f.k==="z"||(f.k==="shock"&&(f.r||0)>40*u))){f.snd=1;snd(f.k==="z"?"zap":f.k==="shock"||(f.r||0)>40*u?"bigboom":"boom",f.x!=null?f.x:(f.pts?f.pts[f.pts.length-1][0]:W/2));}
     const rangeX=line+WEAPON_RANGE*(W-line),vis=G.enemies.filter(e=>e.x<rangeX&&tgt(e)).sort((a,b)=>a.x-b.x);
+    // Fire control (the owner asked, to save ammo): each turret starts at its own one of the three nearest zombies and
+    // skips any zombie that the rounds and missiles already flying at it will finish, so the turrets spread out over the
+    // horde instead of wasting rounds on a zombie that's about to drop. With every zombie in range already covered, it holds fire.
+    const est=(e,d,ap,src)=>d*(EXAM_DMG[S.exam]||1)*(ap&&e.t==="b"?1.5:1)*(e.v==="lock"&&src!=="missile"?0.5:1);
+    const inc=new Map();for(const r of G.rounds)if(r.e&&r.e.hp>0)inc.set(r.e,(inc.get(r.e)||0)+r.est);
+    for(const m of G.missiles)if(m.e&&m.e.hp>0)inc.set(m.e,(inc.get(m.e)||0)+m.est);
+    const left=e=>e.hp+(G.c.ap?0:(e.sh||0))-(inc.get(e)||0);
     G.turrets.forEach((t,i)=>{
-      t.cd-=dt;t.fl-=dt;const e=vis[Math.min(i%3,vis.length-1)];if(!e)return;
-      const ty=e.y-12*u*depth(e.y);t.a=Math.atan2(ty-t.y,e.x-t.x);
-      if(t.cd<=0&&G.ammo>0){
+      t.cd-=dt;t.fl-=dt;if(!vis.length)return;
+      const k0=Math.min(i%3,vis.length-1);let e=null;
+      for(let j=0;j<vis.length;j++){const c=vis[(k0+j)%vis.length];if(left(c)>0){e=c;break;}}
+      const a=e||vis[k0],ty=a.y-12*u*depth(a.y);t.a=Math.atan2(ty-t.y,a.x-t.x);
+      if(e&&t.cd<=0&&G.ammo>0){
         G.ammo--;t.cd=1/G.c.rate*rnd(0.97,1.03);t.fl=0.06;snd("gun",t.x);
-        const L=13*u;G.rounds.push({x:t.x+Math.cos(t.a)*L,y:t.y+Math.sin(t.a)*L,a:t.a,e,tx:e.x,ty,dmg:G.c.dmg,ex:G.c.explosive,ap:G.c.ap});
+        const L=13*u,r={x:t.x+Math.cos(t.a)*L,y:t.y+Math.sin(t.a)*L,a:t.a,e,tx:e.x,ty,dmg:G.c.dmg,ex:G.c.explosive,ap:G.c.ap};
+        r.est=est(e,r.dmg,r.ap,"gun");G.rounds.push(r);inc.set(e,(inc.get(e)||0)+r.est);
       }
+      // homing launcher (top Turret mount level): goes for the toughest zombie in range that isn't already covered
+      if(G.c.homing){t.mc-=dt;if(t.mc<=0&&G.ammo>0){let m=null;for(const c of vis)if(left(c)>0&&(!m||left(c)>left(m)))m=c;
+        if(!m)t.mc=0.5;else{G.ammo--;t.mc=HOMING_EVERY*rnd(0.9,1.1);snd("thump",t.x);
+          const ms={x:t.x+2*u,y:t.y-6*u,a:t.a+(t.y<(fTop()+fBot())/2?-0.9:0.9),e:m,dmg:G.c.dmg*HOMING_X,age:0,life:3.5,sm:0};
+          ms.est=est(m,ms.dmg,false,"missile");G.missiles.push(ms);inc.set(m,(inc.get(m)||0)+ms.est);}}}
     });
+    // Homing missiles steer toward their target, turning harder the longer they fly. If the target dies first, the
+    // missile picks the nearest zombie within 90 U of it; with none around, it flies on until its fuel runs out.
+    for(let i=G.missiles.length-1;i>=0;i--){const m=G.missiles[i];m.age+=dt;m.life-=dt;
+      if(!m.e||m.e.hp<=0){m.e=null;let bd=90*u;for(const c of G.enemies)if(c.hp>0&&tgt(c)){const d=Math.hypot(c.x-m.x,c.y-m.y);if(d<bd){bd=d;m.e=c;}}}
+      if(m.e){const tx=m.e.x,ty=m.e.y-12*u*depth(m.e.y),want=Math.atan2(ty-m.y,tx-m.x);let da=want-m.a;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+        const tr=(4+8*m.age)*dt;m.a+=Math.max(-tr,Math.min(tr,da));
+        if(Math.hypot(tx-m.x,ty-m.y)<8*u){hurt(m.e,m.dmg,"missile");m.e.hit=0.1;G.fx.push({k:"b",x:tx,y:ty,r:9*u,life:0.2,m:0.2});G.missiles.splice(i,1);continue;}}
+      const sp=MISSILE_SPEED*u*Math.min(1,0.45+m.age*1.5);m.x+=Math.cos(m.a)*sp*dt;m.y+=Math.sin(m.a)*sp*dt;
+      m.sm-=dt;if(m.sm<=0){m.sm=0.035;G.fx.push({k:"smk",x:m.x-Math.cos(m.a)*5*u,y:m.y-Math.sin(m.a)*5*u,vx:0,vy:-6*u,life:0.45,m:0.45});}
+      if(m.life<=0||m.x>W+20||m.x<-20||m.y<-20||m.y>H+20)G.missiles.splice(i,1);
+    }
     // Rounds in flight track their target and hit on arrival; if the target is already dead, the round flies on and misses.
     for(let i=G.rounds.length-1;i>=0;i--){const r=G.rounds[i];
       if(r.e&&r.e.hp>0){r.tx=r.e.x;r.ty=r.e.y-12*u*depth(r.e.y);}else r.e=null;
@@ -3229,6 +3259,9 @@ const D=(function(){
       if(e.stun>0){ctx.strokeStyle=`rgba(${wcol()},.9)`;ctx.lineWidth=1;ctx.beginPath();let px=e.x-5*sd,py=e.y-26*sd;ctx.moveTo(px,py);for(let k=0;k<4;k++){px+=3*sd;py+=(k%2?-2:2)*sd;ctx.lineTo(px,py);}ctx.stroke();}}
     const cal=upL("caliber"),auto=upL("autoload");
     for(const t of G.turrets){
+      if(G.c.homing){ // missile pod beside the turret: two tubes, the lit one is loaded
+        ctx.fillStyle="#2C3A44";ctx.fillRect(t.x-14*u,t.y-6*u,6*u,12*u);ctx.strokeStyle="#5E6B75";ctx.lineWidth=1;ctx.strokeRect(t.x-14*u,t.y-6*u,6*u,12*u);
+        const rdy=t.mc<1.2;ctx.fillStyle=rdy?"#FF4A2A":"#4A2A24";ctx.beginPath();ctx.arc(t.x-11*u,t.y-2.8*u,1.6*u,0,7);ctx.fill();ctx.fillStyle="#4A2A24";ctx.beginPath();ctx.arc(t.x-11*u,t.y+2.8*u,1.6*u,0,7);ctx.fill();}
       ctx.fillStyle="#22313B";ctx.beginPath();ctx.arc(t.x,t.y,7*u,0,7);ctx.fill();
       ctx.strokeStyle=G.ammo>0?"#19F0FF":"#FF2BD6";ctx.lineWidth=1.2;ctx.stroke();
       ctx.save();ctx.translate(t.x,t.y);ctx.rotate(t.a);
@@ -3262,6 +3295,11 @@ const D=(function(){
       ctx.fillText(bossName().toUpperCase(),W/2,by+8.2*u);}}
     if(G.ship)drawShip(G.ship.x,u);
     for(const f of G.fx)if(f.k==="smk"){const a=f.life/f.m;ctx.fillStyle=`rgba(170,170,160,${0.35*a})`;ctx.beginPath();ctx.arc(f.x,f.y,(3+6*(1-a))*u,0,7);ctx.fill();}
+    // homing missiles: a grey body with fins, a red nose and an exhaust flame
+    for(const m of G.missiles||[]){ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.a);
+      ctx.fillStyle="rgba(255,170,60,.85)";ctx.beginPath();ctx.moveTo(-5*u,-1.2*u);ctx.lineTo(-9*u-Math.random()*3*u,0);ctx.lineTo(-5*u,1.2*u);ctx.fill();
+      ctx.fillStyle="#C8D2D8";ctx.fillRect(-5*u,-1.3*u,8*u,2.6*u);ctx.fillStyle="#5E6B75";ctx.fillRect(-5*u,-2.4*u,2*u,4.8*u);
+      ctx.fillStyle="#FF4A2A";ctx.beginPath();ctx.moveTo(3*u,-1.3*u);ctx.lineTo(6*u,0);ctx.lineTo(3*u,1.3*u);ctx.closePath();ctx.fill();ctx.restore();}
     // 30 mm rounds: a brass slug with a short glowing tracer tail in the exam's tracer color
     for(const r of G.rounds||[]){
       ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.a);
@@ -3926,7 +3964,7 @@ function viewArmory(){
       <p class="muted" style="margin:0;max-width:66ch">Your outpost's loadout for ${esc(EX.name)}, the weapons and upgrades you can buy, and the horde you're up against. Each exam has its own upgrades and weapons. Scrap, XP and the stockpile are shared.</p>
       <span class="label">Loadout</span>
       <div class="board board-3">
-        <div><small>Turrets</small><b>${c.turrets}</b><small>30 mm autocannons</small></div>
+        <div><small>Turrets</small><b>${c.turrets}</b><small>30 mm autocannons${c.homing?", each with a homing missile pod":""}</small></div>
         <div><small>Damage per round</small><b>${+c.dmg.toFixed(2)}</b><small>${esc((UPG.find(u=>u.k==="caliber")||{n:"Caliber"}).n)} adds 0.8 a level${c.explosive?". Explosive rounds":""}</small></div>
         <div><small>Fire rate</small><b>${+c.rate.toFixed(2)}/s</b><small>per turret${c.ap?". Armor-piercing rounds":""}</small></div>
         <div><small>Wall</small><b>${c.wallMax}</b><small>integrity</small></div>
@@ -5166,7 +5204,7 @@ const SEC_GUIDE={
 };
 // Security+ armory: the same mechanics as Network+ under Security+ names, with its own upgrade levels.
 const SEC_UPG=NET_UPG.map((u,i)=>Object.assign({},u,[
-  {n:"Patch level",d:"+0.8 turret damage a round. Level 5 adds explosive rounds"},{n:"Threat feed",d:"+0.38 shots a second per turret. Level 5 adds armor-piercing rounds"},{n:"Sensor node",d:"Adds another turret to the wall. Level 3 adds two, for 6 turrets"},
+  {n:"Patch level",d:"+0.8 turret damage a round. Level 5 adds explosive rounds"},{n:"Threat feed",d:"+0.38 shots a second per turret. Level 5 adds armor-piercing rounds"},{n:"Sensor node",d:"Adds another turret to the wall. Level 3 adds two, for 6 turrets, and a homing missile pod on each"},
   {n:"Hardened firewall",d:"+40 wall integrity"},{n:"Backup cache",d:"+20 starting ammo and +5 per correct answer"}][i]));
 const SEC_WPN=NET_WPN.map((w,i)=>Object.assign({},w,[
   {n:"Drone depot",d:"Suicide drones fly out and blow up zombies within 100 m. Uses no ammo.",drones:true},{n:"EDR pulse",d:"A chained response that stuns hostiles in place.",stunOnly:true},
@@ -5574,13 +5612,13 @@ const A2_OBJ={
 };
 // A+ armories: the same mechanics under each exam's own names, with their own upgrade levels.
 const A1_UPG=NET_UPG.map((u,i)=>Object.assign({},u,[
-  {n:"Overclocked turrets",d:"+0.8 turret damage a round. Level 5 adds explosive rounds"},{n:"Liquid cooling",d:"+0.38 shots a second per turret. Level 5 adds armor-piercing rounds"},{n:"Expansion slot",d:"Adds another turret to the wall. Level 3 adds two, for 6 turrets"},
+  {n:"Overclocked turrets",d:"+0.8 turret damage a round. Level 5 adds explosive rounds"},{n:"Liquid cooling",d:"+0.38 shots a second per turret. Level 5 adds armor-piercing rounds"},{n:"Expansion slot",d:"Adds another turret to the wall. Level 3 adds two, for 6 turrets, and a homing missile pod on each"},
   {n:"Surge protector",d:"+40 wall integrity"},{n:"RAM upgrade",d:"+20 starting ammo and +5 per correct answer"}][i]));
 const A1_WPN=NET_WPN.map((w,i)=>Object.assign({},w,[
   {n:"Overheat vent",d:"Blasts hot exhaust at hostiles that reach the wall. Uses no ammo."},{n:"ESD arc",d:"A static discharge that jumps between hostiles."},
   {n:"Toner bomb",max:3,d:"Jets fly over and drop colorful toner bombs on the densest pack.",jets:true},{n:"Laser printer beam",d:"A beam that burns through every hostile in its lane."}][i]));
 const A2_UPG=NET_UPG.map((u,i)=>Object.assign({},u,[
-  {n:"Admin rights",d:"+0.8 turret damage a round. Level 5 adds explosive rounds"},{n:"Task Scheduler",d:"+0.38 shots a second per turret. Level 5 adds armor-piercing rounds"},{n:"Remote session",d:"Adds another turret to the wall. Level 3 adds two, for 6 turrets"},
+  {n:"Admin rights",d:"+0.8 turret damage a round. Level 5 adds explosive rounds"},{n:"Task Scheduler",d:"+0.38 shots a second per turret. Level 5 adds armor-piercing rounds"},{n:"Remote session",d:"Adds another turret to the wall. Level 3 adds two, for 6 turrets, and a homing missile pod on each"},
   {n:"BitLocker wall",d:"+40 wall integrity"},{n:"Restore point",d:"+20 starting ammo and +5 per correct answer"}][i]));
 const A2_WPN=NET_WPN.map((w,i)=>Object.assign({},w,[
   {n:"Cable bot",max:4,wires:true,d:"A bot strings Ethernet barbed wire across the field that slows zombies. Level 4 turns it into a laser fence."},{n:"Group Policy chain",d:"A policy push that jumps between hostiles."},
@@ -6177,7 +6215,7 @@ const CISSP_OBJ={
 };
 // CISSP armory: the same mechanics under CISSP names, with its own upgrade levels.
 const CISSP_UPG=NET_UPG.map((u,i)=>Object.assign({},u,[
-  {n:"Defense in depth",d:"+0.8 turret damage a round. Level 5 adds explosive rounds"},{n:"Continuous monitoring",d:"+0.38 shots a second per turret. Level 5 adds armor-piercing rounds"},{n:"Security architecture",d:"Adds another turret to the wall. Level 3 adds two, for 6 turrets"},
+  {n:"Defense in depth",d:"+0.8 turret damage a round. Level 5 adds explosive rounds"},{n:"Continuous monitoring",d:"+0.38 shots a second per turret. Level 5 adds armor-piercing rounds"},{n:"Security architecture",d:"Adds another turret to the wall. Level 3 adds two, for 6 turrets, and a homing missile pod on each"},
   {n:"Hardened perimeter",d:"+40 wall integrity"},{n:"Risk reserve",d:"+20 starting ammo and +5 per correct answer"}][i]));
 const CISSP_WPN=NET_WPN.map((w,i)=>Object.assign({},w,[
   {n:"Incident response team",max:4,d:"Teams drop into the field, dig in and hold the line until their supplies run out. Level 4 adds a sixth team, medics, grenade launchers and far more ammo.",squad:true},{n:"Kill chain breaker",d:"A disruption that jumps between hostiles."},
@@ -10962,7 +11000,7 @@ const MOS_MOCK={SCALE:[0,1000],PASS:700};
 // Office armory (the owner approved an Office-themed outpost): the shared mechanics under Office names, with Cubicle walls
 // (cubes:true) as the Office exams' own weapon in the flame slot and a plain mortar in place of Network+'s tank bunker.
 const MOS_UPG=NET_UPG.map((u,i)=>Object.assign({},u,[
-  {n:"Bold rounds",d:"+0.8 turret damage a round. Level 5 adds explosive rounds"},{n:"AutoFill feed",d:"+0.38 shots a second per turret. Level 5 adds armor-piercing rounds"},{n:"Add-in mount",d:"Adds another turret to the wall. Level 3 adds two, for 6 turrets"},
+  {n:"Bold rounds",d:"+0.8 turret damage a round. Level 5 adds explosive rounds"},{n:"AutoFill feed",d:"+0.38 shots a second per turret. Level 5 adds armor-piercing rounds"},{n:"Add-in mount",d:"Adds another turret to the wall. Level 3 adds two, for 6 turrets, and a homing missile pod on each"},
   {n:"Document protection",d:"+40 wall integrity"},{n:"AutoSave cache",d:"+20 starting ammo and +5 per correct answer"}][i]));
 const MOS_WPN=NET_WPN.map((w,i)=>Object.assign({},w,[
   {n:"Cubicle walls",d:"Office partitions drop into the zombies' lanes and hold them up while the turrets work. Uses no ammo.",cubes:true},
