@@ -1748,7 +1748,7 @@ const EXAM_IDS=["net","sec","a1","a2","cissp","wd","wdx","xl","xlx","pp","ol","a
 const perExam=f=>Object.fromEntries(EXAM_IDS.map(id=>[id,f(id)]));
 const EX_FIELDS=["qs","dom","review","reviewHits","missedEver","mock","mockLast","mockHistory","best","missedPorts","answered","night","bestNight","rounds","labs","labHist"];
 function exFresh(){return {qs:{},dom:{},review:[],reviewHits:{},missedEver:[],mock:null,mockLast:null,mockHistory:[],best:{ports:0,osi:0,subnet:0,quick:0,control:0,attack:0,hardware:0,command:0,wintool:0,concept:0,acro:0,steps:0,fw:0,ribbon:0,keys:0,lab:0,mock:null},missedPorts:{},answered:0,night:1,bestNight:0,rounds:[],labs:{},labHist:[]};} // labs: best tasks done per practice project; labHist: timed practice exam scores // rounds: each finished quick exam {t,c,n}, for the home chart // night: each exam has its own night counter (the owner asked)
-function freshState(){return {xp:0,streak:0,lastDay:null,exam:null,settings:{expandChoices:true,playerName:"",music:true,musicVol:0.5,sfx:true,sfxVol:0.5,cb:"off"},ach:{},borrow:{},seen:{},endless:{best:0,bestKills:0,runs:0,run:null},maze:{best:0,bestKills:0,runs:0,run:null,fast:false},ex:perExam(()=>exFresh()),
+function freshState(){return {xp:0,streak:0,lastDay:null,exam:null,settings:{expandChoices:true,playerName:"",music:true,musicVol:0.5,sfx:true,sfxVol:0.5,cb:"off"},ach:{},borrow:{},seen:{},endless:{best:0,bestKills:0,runs:0,run:null},maze:{best:0,bestKills:0,runs:0,run:null,spd:1},ex:perExam(()=>exFresh()),
   base:{scrap:0,up:perExam(()=>({})),night:1,bestNight:0,xpSpent:0,stock:0,kills:0,bestKills:0}};}
 function mergeEx(src){
   const e=exFresh();if(!src||typeof src!=="object")return e;
@@ -3978,6 +3978,7 @@ function mzMake(seed){const R=mzRng(seed),NX=(MZ_C-1)/2,NY=(MZ_R-1)/2,min=Math.r
 let MZ=null; // the game on screen
 const mzHas=c=>infScrap()||MZ.run.scrap>=c,mzSpend=c=>{if(!infScrap())MZ.run.scrap-=c;};
 const mzXpHas=c=>infXP()||MZ.run.xp>=c;
+const mzSpd=()=>Math.max(1,Math.min(3,S.maze.spd||(S.maze.fast?2:1))); // game speed 1–3 (older saves had fast:true for 2×)
 const mzSc=()=>infScrap()?"∞":String(Math.floor(MZ.run.scrap)),mzXp=()=>infXP()?"∞":String(Math.floor(MZ.run.xp));
 // The saved run (S.maze.run): written at the start of every wave and when you leave during a break, so leaving
 // mid-wave replays that wave from its start, like the Holdout.
@@ -4215,7 +4216,7 @@ function viewMaze(){
       const hint=t?"Tap another tower to switch, or an empty square to close.":MZ.pick?(T=>`Tap a lit square to build the ${T.n} (${T.cost[0]} scrap). ${T.path?"It goes on the path. ":""}Tap its button again to cancel.`)(mzT(MZ.pick))
         :"Pick a tower, then tap an open square to build it. Tap a tower on the field to upgrade or sell it. Locked towers unlock with the run's XP.";
       hud.innerHTML=`<div class="mzs"><span class="mzb">BASE <i class="mzhp"><i></i></i><b data-v="hp"></b></span><span>WAVE <b data-v="wv"></b></span><span>SCRAP <b data-v="sc"></b></span><span>XP <b class="x" data-v="xp"></b></span><span>KILLS <b data-v="k"></b></span>
-        <span class="mzbtns">${st==="break"&&!MZ.over?`<button class="tpbtn hot" data-mw="1"></button>`:""}<button class="tpbtn${S.maze.fast?" hot":""}" data-mf="1" aria-pressed="${!!S.maze.fast}" title="Game speed (F)">Speed ${S.maze.fast?2:1}×</button><button class="tpbtn" data-mp="1">Pause</button></span></div>
+        <span class="mzbtns">${st==="break"&&!MZ.over?`<button class="tpbtn hot" data-mw="1"></button>`:""}<button class="tpbtn${mzSpd()>1?" hot":""}" data-mf="1" title="Game speed: 1×, 2× or 3× (F)">Speed ${mzSpd()}×</button><button class="tpbtn" data-mp="1">Pause</button></span></div>
         <div class="mzt${t?" sel":""}" role="toolbar" aria-label="${t?"Selected tower":"Towers"}">${bar}</div><div class="mzhint">${esc(hint)}</div>`;
       hud.querySelectorAll("[data-mk]").forEach(b=>b.onclick=()=>{const kk=b.dataset.mk;if(!R.un.includes(kk)){if(unlock(kk)){MZ.pick=kk;}}else MZ.pick=MZ.pick===kk?null:kk;MZ.sel=null;drawHud(true);});
       const q=s=>hud.querySelector(s);
@@ -4247,15 +4248,15 @@ function viewMaze(){
       <div class="ps">${MZ.quit?"You ended the run":"The base fell"} on wave ${R.n}, after ${X.reached} wave${X.reached===1?"":"s"} cleared. ${R.kills} undead destroyed, earning ${R.es} scrap and ${R.ex} XP. ${Math.round(END_BANK*100)}% goes to your outpost: +${X.bs} scrap, +${X.bx} XP.${X.reached>0&&X.reached>=S.maze.best?" New best wave!":` Best wave: ${S.maze.best||0}.`}</div>
       <div class="bb"><button class="tpbtn" data-p="menu">Endless Horde</button><button class="tpbtn hot" data-p="new">New maze</button></div>`;
     pm.hidden=false;pm.querySelector('[data-p="menu"]').onclick=()=>{location.hash="endless";};pm.querySelector('[data-p="new"]').onclick=()=>start(null);pm.querySelector('[data-p="new"]').focus({preventScroll:true});}
-  // 2× speed (the owner asked): runs the game twice a frame; the choice is remembered (S.maze.fast)
-  function toggleFast(){S.maze.fast=!S.maze.fast;save();drawHud(true);}
+  // Game speed (the owner asked for 2×, then 3×): the button or F steps 1× → 2× → 3× → 1×; the game runs that many steps a frame, and the choice is remembered (S.maze.spd)
+  function toggleFast(){S.maze.spd=mzSpd()%3+1;delete S.maze.fast;save();drawHud(true);}
   const onKey=ev=>{if(!MZ||ev.ctrlKey||ev.metaKey||ev.altKey)return;const k=ev.key;
     if((k==="f"||k==="F")&&!MZ.over&&!MZ.paused){toggleFast();ev.preventDefault();}
     else if(k==="p"||k==="P"){if(!MZ.over){showPause(!MZ.paused);ev.preventDefault();}}
     else if(k==="Escape"){if(MZ.over)return;if(MZ.paused){MZ.ask?showPause(true):showPause(false);}else if(MZ.pick||MZ.sel){MZ.pick=null;MZ.sel=null;drawHud(true);}else showPause(true);ev.preventDefault();}};
   document.addEventListener("keydown",onKey);
   const loop=now=>{raf=requestAnimationFrame(loop);if(!MZ)return;const dt=Math.min(0.05,(now-last)/1000);last=now;
-    if(!MZ.paused&&!MZ.over&&!document.hidden){update(dt);if(S.maze.fast&&!MZ.over)update(dt);}draw();hudT-=dt;if(hudT<=0){hudT=0.1;drawHud(false);}};
+    if(!MZ.paused&&!MZ.over&&!document.hidden){for(let i=mzSpd();i>0&&!MZ.over;i--)update(dt);}draw();hudT-=dt;if(hudT<=0){hudT=0.1;drawHud(false);}};
   const ro=new ResizeObserver(()=>{if(MZ)layout();});ro.observe(fld);
   const ph=()=>mzSave();window.addEventListener("pagehide",ph);
   const sv=S.maze.run&&S.maze.run.seed!=null?S.maze.run:null;start(sv);raf=requestAnimationFrame(loop);
