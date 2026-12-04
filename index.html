@@ -1982,7 +1982,7 @@ const D=(function(){
       <canvas aria-hidden="true"></canvas>
       <div class="dhud">
         <div class="dh-g"><span class="dtag">NIGHT <b id="dNight">1</b></span><span class="dwall">WALL <span class="dbar"><i id="dWallBar"></i></span><b id="dWall">100</b></span></div>
-        <div class="dh-g"><span>AMMO <b id="dAmmo">0</b></span><span>SCRAP <b id="dScrap">0</b></span><button class="tpbtn" id="dPause">Pause</button><button class="tpbtn" id="dShop">Armory</button></div>
+        <div class="dh-g"><span>AMMO <b id="dAmmo">0</b></span><span title="Cannon rounds fired per second, over the last 2 seconds">RPS <b id="dRps">0.0</b></span><span title="Zombies destroyed tonight">KILLS <b id="dKills">0</b></span><span>SCRAP <b id="dScrap">0</b></span><button class="tpbtn" id="dPause">Pause</button><button class="tpbtn" id="dShop">Armory</button></div>
       </div>
       <div class="dstatus" id="dStatus"></div>
       <div class="dbanner" id="dBanner" hidden></div>
@@ -2019,7 +2019,7 @@ const D=(function(){
   }
   function newRound(){
     const c=cfg();
-    G={c,night:P.night||1,ammo:c.ammo0,wall:c.wallMax,enemies:[],fx:[],splats:[],shells:[],q:[],status:"live",spawning:false,sT:1.5,bT:30,bomber:null,bombs:[],kills:0,time:0,tcd:3,mcd:4,rcd:5,turrets:[],wave:0,waves:0,rounds:[],missiles:[],quizDone:false,bonus:0,railY:0,fcd:0,fburst:0,craters:[],railBy:null,rcharge:0,spits:[],debris:[],mines:[],jets:[],tbombs:[],squads:[],sqcd:0,ship:null,helis:[],grens:[],planes:[],pallets:0,palT:0,wires:[],wbot:null,drones:[],dstock:null,dcd:0.5,drb:0,tanks:[],tshells:[],cubes:[]};
+    G={c,shotT:[],night:P.night||1,ammo:c.ammo0,wall:c.wallMax,enemies:[],fx:[],splats:[],shells:[],q:[],status:"live",spawning:false,sT:1.5,bT:30,bomber:null,bombs:[],kills:0,time:0,tcd:3,mcd:4,rcd:5,turrets:[],wave:0,waves:0,rounds:[],missiles:[],quizDone:false,bonus:0,railY:0,fcd:0,fburst:0,craters:[],railBy:null,rcharge:0,spits:[],debris:[],mines:[],jets:[],tbombs:[],squads:[],sqcd:0,ship:null,helis:[],grens:[],planes:[],pallets:0,palT:0,wires:[],wbot:null,drones:[],dstock:null,dcd:0.5,drb:0,tanks:[],tshells:[],cubes:[]};
     const stock=S.base.stock||0;if(stock){G.ammo+=stock;S.base.stock=0;save();text(wallX()+46*U(),fTop()+14*U(),"+"+stock+" FROM STOCKPILE","#FFB020");}
     layout();hideBanner();toggleShop(false);setPause(false);hud();
     G.bossDue=G.night%BOSS_EVERY===0;G.bossT=12; // a super boss arrives 12 s into every 10th night
@@ -2176,7 +2176,7 @@ const D=(function(){
     if(!v)return;
     m.innerHTML=`<div class="pt">PAUSED</div>
       <div class="ps">${G.status==="lost"?`The outpost is overrun, and your quick exam is on hold. Finishing it keeps you on night ${G.night}.`:"The horde is frozen and your quick exam is on hold."}</div>
-      <div class="pst"><span>QUESTION <b>${G.wave||1}/${G.waves||"—"}</b></span><span>HOSTILES <b>${G.enemies.length}</b></span><span>WALL <b>${Math.ceil(G.wall)}</b></span><span>AMMO <b>${G.ammo}</b></span></div>
+      <div class="pst"><span>QUESTION <b>${G.wave||1}/${G.waves||"—"}</b></span><span>HOSTILES <b>${G.enemies.length}</b></span><span>WALL <b>${Math.ceil(G.wall)}</b></span><span>AMMO <b>${G.ammo}</b></span><span>KILLS <b>${G.kills}</b></span></div>
       <div class="bb"><button class="tpbtn hot" data-p="resume">Resume</button>${restartFn?`<button class="tpbtn" data-p="restart">Restart exam</button>`:""}<button class="tpbtn" data-p="shop">Armory</button><button class="tpbtn" data-p="quit">Quit to home</button><span class="mmutes">${muteBtn("music",false)}${muteBtn("sfx",false)}</span>${ADMIN&&G.status==="live"?`<button class="tpbtn" data-p="boss">Admin: spawn boss now</button>`:""}</div>
       <div class="ps">Press P or Esc to resume. Restart begins this quick exam again from question 1 with a fresh night. Quitting ends the night. Answers so far are saved either way.</div>`;
     bindMute(m);
@@ -2196,7 +2196,7 @@ const D=(function(){
     $("dNight").textContent=G.night;
     const p=Math.max(0,G.wall/G.c.wallMax),bar=$("dWallBar");
     bar.style.width=(p*100)+"%";bar.className=p<0.3?"low":p<0.6?"mid":"";
-    $("dWall").textContent=Math.ceil(G.wall);$("dAmmo").textContent=G.ammo;$("dScrap").textContent=scrapTxt();
+    $("dWall").textContent=Math.ceil(G.wall);$("dAmmo").textContent=G.ammo;const sT=G.shotT;while(sT.length&&sT[0]<G.time-2)sT.shift();$("dRps").textContent=(sT.length/2).toFixed(1);$("dKills").textContent=G.kills;$("dScrap").textContent=scrapTxt();
     const st=$("dStatus");let txt="",alert=false;const dry=G.ammo<=0&&G.enemies.length>0;
     if(G.status==="live"){txt=G.wave?`QUESTION ${G.wave}/${G.waves} · ${G.enemies.length} HOSTILES · HORDE INCOMING`:"STAND BY";if(dry){txt="NO AMMO · ANSWER CORRECTLY TO RESUPPLY";alert=true;}}
     else if(G.status==="air"){txt=`AIR STRIKE · ${G.enemies.length} HOSTILES LEFT`;}
@@ -2288,7 +2288,7 @@ const D=(function(){
       for(let j=0;j<vis.length;j++){const c=vis[(k0+j)%vis.length];if(left(c)>0){e=c;break;}}
       const a=e||vis[k0],ty=a.y-12*u*depth(a.y);t.a=Math.atan2(ty-t.y,a.x-t.x);
       if(e&&t.cd<=0&&G.ammo>0){
-        G.ammo--;t.cd=1/G.c.rate*rnd(0.97,1.03);t.fl=0.06;snd("gun",t.x);
+        G.ammo--;G.shotT.push(G.time);t.cd=1/G.c.rate*rnd(0.97,1.03);t.fl=0.06;snd("gun",t.x);
         const L=13*u,r={x:t.x+Math.cos(t.a)*L,y:t.y+Math.sin(t.a)*L,a:t.a,e,tx:e.x,ty,dmg:G.c.dmg,ex:G.c.explosive,ap:G.c.ap};
         r.est=est(e,r.dmg,r.ap,"gun");G.rounds.push(r);inc.set(e,(inc.get(e)||0)+r.est);
       }
