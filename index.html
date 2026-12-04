@@ -577,6 +577,18 @@ footer{color:#5F7884}
   .crt-quiz .progress{margin-block:6px 10px}
 }
 
+/* Phones turned sideways (short landscape screens): during a quick exam the outpost sits on the right half of the
+   screen, beside the question, instead of under it, so both keep usable room (the owner asked for rotation to work).
+   The Endless Horde keeps its own full-screen layout. */
+@media (orientation:landscape) and (max-height:600px) and (min-aspect-ratio:4/3){
+  body.has-dock:not(.endless-mode){--dock-h:0px;padding-bottom:16px;padding-right:calc(48vw + env(safe-area-inset-right,0px))}
+  body.has-dock:not(.endless-mode) .dock{top:0;left:auto;width:calc(48vw + env(safe-area-inset-right,0px));height:auto;border-top:0;border-left:1px solid var(--tp-cyan);padding-bottom:env(safe-area-inset-bottom,0px);padding-right:env(safe-area-inset-right,0px);box-shadow:-10px 0 40px rgba(25,240,255,.15)}
+  body.has-dock:not(.endless-mode) .dock::before{top:0;bottom:0;left:-7px;right:auto;width:6px;height:auto;background:repeating-linear-gradient(45deg,var(--tp-amb) 0 9px,#0B0B0B 9px 18px)}
+  .crt-quiz .qtext{font-size:15px;margin-bottom:8px}
+  .crt-quiz .opt{padding:6px 10px;font-size:14px}
+  .crt-quiz .progress{margin-block:4px 8px}
+}
+
 /* Title screen on the terminal: the menu's own art and styles, on the scanlined screen inside the bezel */
 .crt.crt-menu{margin-top:16px}
 .crt-menu .crt-screen{padding:0}
@@ -2036,8 +2048,10 @@ const D=(function(){
   let dock=null,cv,ctx,hudEl,W=0,H=0,dpr=1,raf=0,last=0,ro=null,bg=null,bgKey="",G=null,paused=false,shopOpen=false,nextFn=null,restartFn=null,hudT=0,saveT=0,top0=40;
   const $=id=>dock?dock.querySelector("#"+id):null;
   const rnd=(a,b)=>a+Math.random()*(b-a);
-  const U=()=>Math.max(0.8,H/300);
-  const wallX=()=>G&&G.end?Math.max(110,Math.round(W*(W<700?0.34:0.3))):Math.max(70,Math.round(W*0.19)); // the Endless Horde's yard is wider, for the build pads
+  // Outpost scale: set by the field's height; in the Endless Horde, whose dock fills a tall portrait phone, also capped by
+  // the width so the field stays about 60 m wide there instead of zooming in.
+  const U=()=>Math.max(0.8,G&&G.end?Math.min(H/300,W/340):H/300);
+  const wallX=()=>G&&G.end?Math.max(110,Math.round(W*0.3)):Math.max(70,Math.round(W*0.19)); // the Endless Horde's yard is wider, for the build pads
   const fTop=()=>Math.max(top0+6,H*0.2);
   const fBot=()=>H-12;
   const depth=y=>0.75+0.45*Math.min(1,Math.max(0,(y-fTop())/Math.max(1,fBot()-fTop())));
@@ -2086,11 +2100,27 @@ const D=(function(){
   }
   function resize(){
     if(!dock)return;const box=dock.querySelector(".dock-in");
+    const old=G&&W&&H?{line:wallX()+8*U(),W,top:fTop(),bot:fBot()}:null;
     W=box.clientWidth;H=box.clientHeight;if(!W||!H)return;
     dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
     top0=hudEl.offsetHeight;buildBg();layout();
+    if(G&&old)remapField(old);
     if(G)G.enemies.forEach(e=>{e.y=Math.min(fBot()-2,Math.max(fTop()+8,e.y));});
   }
+  // A resize mid-fight (a phone rotated, a Surface Duo spanned or folded, a window resized): everything on the field keeps
+  // its place relative to the field (from the wall line to the right edge, and from the field's top to its bottom), so
+  // nothing ends up behind the wall, off the screen or out of its lane. Things behind the wall line move with the wall.
+  function remapField(o){const nl=wallX()+8*U(),nt=fTop(),nb=fBot(),kx=(W-nl)/Math.max(1,o.W-o.line),ky=(nb-nt)/Math.max(1,o.bot-o.top);
+    if(Math.abs(nl-o.line)<0.5&&Math.abs(W-o.W)<0.5&&Math.abs(nt-o.top)<0.5&&Math.abs(nb-o.bot)<0.5)return;
+    const X=x=>x>=o.line?nl+(x-o.line)*kx:x+(nl-o.line),Y=y=>nt+(y-o.top)*ky;
+    const map=(a,xs,ys,hs)=>{for(const q of a||[]){if(!q)continue;for(const k of xs)if(typeof q[k]==="number")q[k]=X(q[k]);for(const k of ys)if(typeof q[k]==="number")q[k]=Y(q[k]);for(const k of hs||[])if(typeof q[k]==="number")q[k]*=ky;}};
+    map(G.enemies,["x"],["y"]);map(G.wires,["x"],["y"],["h"]);map(G.cubes,["x"],["y"],["h"]);map(G.mines,["x"],["y"]);
+    map(G.tanks,["x","tx"],["y","ty"]);map(G.squads,["x"],["y"]);map(G.drones.filter(d=>d.state!=="lift"),["x"],["y"]);
+    map(G.rounds,["x"],["y"]);map(G.missiles,["x"],["y"]);map(G.craters,["x"],["y"]);map(G.splats,["x"],["y"]);map(G.debris,["x"],["y"]);map(G.fx,["x"],["y"]);
+    map(G.spits,["x0","x1"],["y0","y1"]);map(G.shells,["x0","x1"],["y0","y1"]);map(G.tshells,["x0","x1"],["y0","y1","by"]);map(G.grens,["x0","x1"],["y0","y1"]);
+    map(G.tbombs,["x"],["y0","y1"]);map(G.bombs,["x"],["y0","y1"]);map(G.jets,["x"],["lane","alt"]);for(const j of G.jets||[])if(j.drops)j.drops=j.drops.map(X);
+    if(G.bomber)map([G.bomber],["x","drop"],[]);if(G.wbot)map([G.wbot],["x"],["y"]);
+    for(const k of ["railAt","railBy","railY"])if(typeof G[k]==="number")G[k]=Y(G[k]);}
   function layout(){
     if(!G)return;const n=G.c.turrets,wx=wallX(),old=G.turrets;G.turrets=[];
     for(let i=0;i<n;i++){const y=fTop()+(fBot()-fTop())*(i+0.5)/n;G.turrets.push({x:wx-2,y,a:Math.PI,cd:old[i]?old[i].cd:(0.3+i/n)/G.c.rate,fl:0,mc:old[i]&&old[i].mc!=null?old[i].mc:2+HOMING_EVERY*i/n});}
