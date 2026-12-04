@@ -814,6 +814,12 @@ ol.labres small{flex-basis:100%;padding-left:24px;color:var(--muted)}
 .mmute .mx{stroke:var(--tp-mag,#FF2E88)}
 .mmute.off{color:var(--tp-ink)}
 .dpause .mmutes{gap:8px}.dpause .mmute{min-width:40px;padding:4px 10px}
+.dpause .pset{display:grid;grid-template-columns:auto auto 1fr;gap:10px 12px;align-items:center;text-align:left;font-family:var(--f-mono);font-size:12px;color:var(--tp-ink)}
+.dpause .pset .pk{color:var(--tp-dim);letter-spacing:.06em;text-transform:uppercase;font-size:11px}
+.dpause .pset .pwide{grid-column:2 / 4}
+.dpause .pset .pon{display:flex;align-items:center;gap:6px;cursor:pointer}
+.dpause .pset input{accent-color:var(--tp-cyan)}.dpause .pset input[type=range]{width:100%;min-width:0}
+.dpause .pset select{background:#0C131A;color:var(--tp-ink);border:1px solid var(--tp-line);border-radius:3px;padding:5px 6px;font:inherit;max-width:100%}
 .mfoot .mbr{display:none}
 @media (max-width:520px){.mfoot{gap:8px}.mfoot .tpbtn{padding:9px 7px;letter-spacing:.04em}.mfoot .mmutes{gap:8px}.mfoot .mmute{min-width:36px}}
 /* phones (the owner asked): Back shares the top row with the mute buttons; High Scores and Settings go below */
@@ -2341,23 +2347,43 @@ const D=(function(){
     $("dPause").textContent=v?"Resume":"Pause";
     const m=$("dPauseMenu");m.hidden=!v;
     if(!v)return;
-    m.innerHTML=`<div class="pt">PAUSED</div>
+    pset=false;m.innerHTML=`<div class="pt">PAUSED</div>
       ${G.end?`<div class="ps">The horde is frozen. Quitting ends the run and keeps ${Math.round(END_BANK*100)}% of the scrap and XP it earned.</div>
       <div class="pst"><span>WAVE <b>${G.ew.n}</b></span><span>HOSTILES <b>${G.enemies.length+G.ew.q.length}</b></span><span>WALL <b>${Math.ceil(G.wall)}</b></span><span>AMMO <b>${G.ammo}</b></span><span>KILLS <b>${G.kills}</b></span></div>
-      <div class="bb"><button class="tpbtn hot" data-p="resume">Resume</button><button class="tpbtn" data-p="quit">Quit run</button><span class="mmutes">${muteBtn("music",false)}${muteBtn("sfx",false)}</span>${ADMIN&&G.status==="live"?`<button class="tpbtn" data-p="boss">Admin: spawn boss now</button>`:""}</div>
+      <div class="bb"><button class="tpbtn hot" data-p="resume">Resume</button><button class="tpbtn" data-p="set">Settings</button><button class="tpbtn" data-p="quit">Quit run</button><span class="mmutes">${muteBtn("music",false)}${muteBtn("sfx",false)}</span>${ADMIN&&G.status==="live"?`<button class="tpbtn" data-p="boss">Admin: spawn boss now</button>`:""}</div>
       <div class="ps">Press P or Esc to resume.</div>`:`<div class="ps">${G.status==="lost"?`The outpost is overrun, and your quick exam is on hold. Finishing it keeps you on night ${G.night}.`:"The horde is frozen and your quick exam is on hold."}</div>
       <div class="pst"><span>QUESTION <b>${G.wave||1}/${G.waves||"—"}</b></span><span>HOSTILES <b>${G.enemies.length}</b></span><span>WALL <b>${Math.ceil(G.wall)}</b></span><span>AMMO <b>${G.ammo}</b></span><span>KILLS <b>${G.kills}</b></span></div>
-      <div class="bb"><button class="tpbtn hot" data-p="resume">Resume</button>${restartFn?`<button class="tpbtn" data-p="restart">Restart exam</button>`:""}<button class="tpbtn" data-p="shop">Armory</button><button class="tpbtn" data-p="quit">Quit to home</button><span class="mmutes">${muteBtn("music",false)}${muteBtn("sfx",false)}</span>${ADMIN&&G.status==="live"?`<button class="tpbtn" data-p="boss">Admin: spawn boss now</button>`:""}</div>
+      <div class="bb"><button class="tpbtn hot" data-p="resume">Resume</button>${restartFn?`<button class="tpbtn" data-p="restart">Restart exam</button>`:""}<button class="tpbtn" data-p="shop">Armory</button><button class="tpbtn" data-p="set">Settings</button><button class="tpbtn" data-p="quit">Quit to home</button><span class="mmutes">${muteBtn("music",false)}${muteBtn("sfx",false)}</span>${ADMIN&&G.status==="live"?`<button class="tpbtn" data-p="boss">Admin: spawn boss now</button>`:""}</div>
       <div class="ps">Press P or Esc to resume. Restart begins this quick exam again from question 1 with a fresh night. Quitting ends the night. Answers so far are saved either way.</div>`}`;
     bindMute(m);
     m.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const k=b.dataset.p;
-      if(k==="resume")setPause(false);else if(k==="shop")toggleShop(true);else if(k==="restart"){setPause(false);restartFn&&restartFn();}
+      if(k==="resume")setPause(false);else if(k==="shop")toggleShop(true);else if(k==="set")pauseSettings(m);else if(k==="restart"){setPause(false);restartFn&&restartFn();}
       else if(k==="boss"){setPause(false);if(G&&G.status==="live")spawnBoss();} // admin test tool: a super boss walks on right away
       else{setPause(false);location.hash=G&&G.end?"menu":"home";}});
     m.querySelector('[data-p="resume"]').focus({preventScroll:true});
   }
+  // Settings from the pause menu (the owner asked): a small version of Settings with the options that matter mid-fight.
+  // Changes save and apply right away; Back (or Esc) returns to the pause menu.
+  let pset=false;
+  function pauseSettings(m){pset=true;const st=S.settings,vol=k=>st[k]==null?0.5:st[k];
+    m.innerHTML=`<div class="pt">SETTINGS</div>
+      <div class="pset">
+        <span class="pk">Music</span><label class="pon"><input type="checkbox" id="psMus"${st.music!==false?" checked":""}> On</label><input type="range" id="psMusV" min="0" max="1" step="0.05" value="${vol("musicVol")}" aria-label="Music volume">
+        <span class="pk">Sound effects</span><label class="pon"><input type="checkbox" id="psSfx"${st.sfx!==false?" checked":""}> On</label><input type="range" id="psSfxV" min="0" max="1" step="0.05" value="${vol("sfxVol")}" aria-label="Sound effects volume">
+        <label class="pk" for="psCb">Colorblind mode</label><select id="psCb" class="pwide">${CB_MODES.map(([v,n])=>`<option value="${v}"${(st.cb||"off")===v?" selected":""}>${n}</option>`).join("")}</select>
+        ${G&&G.end?"":`<span class="pk">Answer choices</span><label class="pon pwide"><input type="checkbox" id="psExp"${st.expandChoices?" checked":""}> Spell out abbreviations (from the next question)</label>`}
+      </div>
+      <div class="bb"><button class="tpbtn hot" data-p="back">Back</button></div>
+      <div class="ps">Changes save right away. Everything else is under Settings on the main menu.</div>`;
+    const on=(id,ev,f)=>{const el=m.querySelector("#"+id);if(el)el[ev]=e=>{f(e.target);save();};};
+    on("psMus","onchange",t=>{st.music=t.checked;Music.refresh();});on("psMusV","oninput",t=>{st.musicVol=+t.value;Music.refresh();});
+    on("psSfx","onchange",t=>{st.sfx=t.checked;Music.refresh();});on("psSfxV","oninput",t=>{st.sfxVol=+t.value;Music.refresh();});
+    on("psCb","onchange",t=>{st.cb=t.value;applyCB();});on("psExp","onchange",t=>{st.expandChoices=t.checked;});
+    m.querySelector('[data-p="back"]').onclick=()=>setPause(true);
+    m.querySelector("#psMus").focus({preventScroll:true});}
   function onPauseKey(e){
-    if(!dock||e.target.tagName==="INPUT"||shopOpen)return;
+    if(dock&&e.key==="Escape"&&paused&&pset&&!shopOpen){e.preventDefault();setPause(true);return;} // Esc in the pause settings goes back to the menu, even from a control
+    if(!dock||e.target.tagName==="INPUT"||e.target.tagName==="SELECT"||shopOpen)return;
     if(e.key==="p"||e.key==="P"){e.preventDefault();setPause(!paused);}
     else if(e.key==="Escape"&&paused){e.preventDefault();setPause(false);}
   }
