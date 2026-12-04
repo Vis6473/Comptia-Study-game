@@ -3933,6 +3933,7 @@ const MZ_FOE={walker:{hp:6,sp:1.3,sc:3,xp:0,dm:1},runner:{hp:3.5,sp:2.5,sc:3,xp:
   swarm:{hp:1.6,sp:1.8,sc:1,xp:0,dm:1,from:5},medic:{hp:12,sp:1.15,sc:8,xp:0,dm:2,from:7},sabot:{hp:10,sp:1.4,sc:8,xp:0,dm:2,from:9},
   jugg:{t:"b",hp:44,sp:0.7,sc:15,xp:0,dm:3,ar:2,from:12},titan:{t:"b",hp:420,sp:0.5,sc:100,xp:50,dm:10,from:MZ_BOSS}};
 const mzWaveXp=n=>10+3*n;
+const mzKillX=n=>2**Math.floor((Math.max(1,n)-1)/25);
 // Every exam's horde walks the maze too: walkers and brutes take these looks (and their health and speed) at random.
 const MZ_MIXW=["bot","spark","phish","insider","clerk","worm","surge","rootkit","spy","intern"],MZ_MIXB=["brute","ransom","chassis","trojan","apt","manager"];
 const mzHpScale=n=>1+0.2*(n-1)+0.01*(n-1)*(n-1);
@@ -4067,7 +4068,7 @@ function viewMaze(){
       off:(Math.random()-0.5)*(v==="titan"?0:0.24),ph:Math.random()*6,hit:0,stun:0,burn:0,bd:0,emp:0,ec:2+Math.random()*2,sum:6,face:1,x:0,y:0,lk:0,sc2:1,imm:{},rev:true,boost:false,sh:0,shMax:1};}
   function spawn(v){const n=MZ.run.n;if(v==="swarm"){for(let i=0;i<6;i++){const e=mkZ("swarm",-i*0.22,n);e.off=(Math.random()-0.5)*0.4;MZ.en.push(e);}return;}
     const e=mkZ(v,0,n);MZ.en.push(e);if(v==="titan"){snd("roar",0);MZ.msg="LABYRINTH TITAN";MZ.msgT=3;}}
-  function startWave(){if(MZ.st!=="break"||MZ.over)return;mzSnap();save();MZ.st="wave";MZ.q=waveList(MZ.run.n);MZ.sT=0;hudKey="";}
+  function startWave(){if(MZ.st!=="break"||MZ.over)return;mzSnap();save();MZ.st="wave";MZ.q=waveList(MZ.run.n);MZ.sT=0;hudKey="";if(MZ.run.n>1&&(MZ.run.n-1)%25===0){MZ.msg=`KILL REWARDS ×${mzKillX(MZ.run.n)}`;MZ.msgT=3;}}
   function sendNow(){if(MZ.st!=="break"||MZ.over)return;const b=Math.ceil(Math.min(MZ.t,MZ_BREAK))*2;if(b>0){MZ.run.scrap+=b;MZ.run.es+=b;}startWave();}
   function clearWave(){const R=MZ.run,b=10+2*R.n,x=mzWaveXp(R.n);R.scrap+=b;R.es+=b;R.xp+=x;R.ex+=x;MZ.plT=Math.min(MZ.plT,1.2); /* the supply plane brings it in */S.maze.best=Math.max(S.maze.best||0,R.n);S.maze.bestKills=Math.max(S.maze.bestKills||0,R.kills);
     const re=R.wg&&R.n%MZ_BOSS===0;if(re)R.wa=MZ_WG.ammo; // the wall guns restock only after a boss wave
@@ -4077,7 +4078,7 @@ function viewMaze(){
     S.base.scrap=(S.base.scrap||0)+bs;MZ.res={bs,bx,reached:R.n-1};save();if(bx)award(bx);hudKey="";drawHud(true);showOver();}
   // ---- damage ----
   function hurt(e,dmg,src){if(e.hp<=0)return;let d=dmg;if(e.ar&&src!=="fire"&&src!=="rail"&&src!=="wire")d=Math.max(d*0.25,d-e.ar);e.hp-=d;e.hit=0.08;if(e.hp<=0)kill(e);}
-  function kill(e){const R=MZ.run;R.scrap+=e.sc;R.es+=e.sc;R.xp+=e.xp;R.ex+=e.xp;R.kills++;S.base.kills=(S.base.kills||0)+1;
+  function kill(e){const R=MZ.run,km=mzKillX(R.n),ksc=e.sc*km,kxp=e.xp*km;R.scrap+=ksc;R.es+=ksc;R.xp+=kxp;R.ex+=kxp;R.kills++;S.base.kills=(S.base.kills||0)+1;
     MZ.fx.push({k:"pop",x:e.x,y:e.y,t:0,T:0.45,c:e.k==="titan"?"#B388FF":"#9CFF57",r:e.t==="b"?0.7:0.4});snd(e.k==="titan"?"bossdie":"squish",e.x);}
   const blast=(x,y,r,dmg,src,fx)=>{MZ.en.forEach(e=>{if(e.hp>0&&(e.x-x)**2+(e.y-y)**2<=r*r)hurt(e,dmg,src);});MZ.fx.push(fx||{k:"boom",x,y,t:0,T:0.5,r});};
   const inR=(t,e,r)=>(e.x-t.x)**2+(e.y-t.y)**2<=r*r;
@@ -4508,7 +4509,7 @@ function viewMaze(){
   const ro=new ResizeObserver(()=>{if(MZ)layout();});ro.observe(fld);
   const ph=()=>mzSave();window.addEventListener("pagehide",ph);
   const sv=S.maze.run&&S.maze.run.seed!=null?S.maze.run:null;start(sv);raf=requestAnimationFrame(loop);
-  viewMaze.api={cp,cellAt,update,build,upgrade,sell,unlock,canBuild,sendNow,lose,wallOn,clearWave,skLeak,toggleAuto}; // for the browser tests
+  viewMaze.api={cp,cellAt,update,build,upgrade,sell,unlock,canBuild,sendNow,lose,wallOn,clearWave,skLeak,toggleAuto,hurt}; // for the browser tests
   cleanup=()=>{cancelAnimationFrame(raf);ro.disconnect();document.removeEventListener("keydown",onKey);window.removeEventListener("pagehide",ph);mzSave();MZ=null;document.body.classList.remove("maze-mode");};
 }
 // The Endless Horde page: pick the Holdout (the outpost, endless) or Maze Defense.
@@ -5102,7 +5103,7 @@ const FOE_INFO={walker:["Walker","The standard zombie."],brute:["Brute","Big and
   runner:["Runner","Maze Defense. Twice a walker's speed with little health."],swarm:["Swarmling","Maze Defense. Tiny and fragile, and comes in packs of six."],
   jugg:["Juggernaut","Maze Defense. A brute in plate armor that takes a flat amount off every hit (more every 8 waves). Fire, cable fences and the railgun ignore the armor."],
   medic:["Field medic","Maze Defense. Heals zombies around it by 4% of their health a second."],sabot:["EMP saboteur","Maze Defense. Knocks out the towers next to it for 3 seconds, every 5 seconds."],
-  titan:["Labyrinth Titan","Maze Defense boss, every 10th wave. A giant that can't be stunned, shrugs off half of any slow, and sends out four swarmlings every 8 seconds. Killing it pays 100 scrap and 50 XP; getting through costs the base 10 health."],
+  titan:["Labyrinth Titan","Maze Defense boss, every 10th wave. A giant that can't be stunned, shrugs off half of any slow, and sends out four swarmlings every 8 seconds. Killing it pays 100 scrap and 50 XP (doubled every 25 waves, like every Maze kill); getting through costs the base 10 health."],
   boss:["Super boss","A giant with 12 brutes' worth of health. It can't be stunned or knocked back, summons three zombies every 12 seconds, and hits the wall four times as hard as a brute. It walks at a fixed slow pace. Killing it pays 60 scrap and 30 XP."]};
 function viewArmory(){
   const I=D.info(),c=I.cfg,night=P.night||1,n=effNight(night),ramp=Math.min(1.4,1+0.04*(n-1));
