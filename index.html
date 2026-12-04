@@ -3839,7 +3839,7 @@ function gameCards(){
 }
 function renderChrome(view){
   document.getElementById("brandSub").textContent=EX?`${EX.full} · ${EX.code}`.toUpperCase():"CHOOSE AN EXAM";
-  const tabs=EX?[["menu","Menu"],["home","Home"],["quiz","Quick Exams"],["mock","Mock Exam"],...EX.games.map(k=>[k,GAMES[k].n]),["armory","Armory"],["guide","Study Guide"],["review","Review"]]:[];
+  const tabs=EX?[["menu","Menu"],["home","Home"],["guide","Study Guide"],["quiz","Quick Exams"],["mock","Mock Exam"],...EX.games.map(k=>[k,GAMES[k].n]),["armory","Armory"],["review","Review"]]:[];
   document.getElementById("tabs").innerHTML=tabs.map(([h,n])=>`<a href="#${h}"${h===view?' aria-current="page"':""}>${n}</a>`).join("");
 }
 
