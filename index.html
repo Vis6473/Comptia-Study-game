@@ -2638,9 +2638,13 @@ const D=(function(){
     // Cubicle walls (cubes weapons, the Office exams): partitions in the zombies' lanes; knocked down, they're rebuilt in place.
     const cuW=wMode(WPN.find(w=>w.k==="flame"))==="cube";
     if(G.c.flame&&cuW){const st=WSTAT.cube(G.c.flame);
-      if(G.cubes.length!==st.count){G.cubes=[];const fh=(fBot()-fTop()-8*u)/3,lo=Math.min(line+st.lo*u,line+0.25*(W-line)),hi=Math.max(lo,Math.min(line+st.hi*u,line+0.5*(W-line))); // narrow fields (phones) squeeze the belt into 25-50% of the field
-        for(let i=0;i<st.count;i++){const h=fh*st.len,t0=fTop()+4*u,b0=fBot()-2*u;let y=fTop()+4*u+fh*([1,0,2][i%3]+0.5);y=Math.min(b0-h/2,Math.max(t0+h/2,y));
-          G.cubes.push({x:lo+(hi-lo)*i/Math.max(1,st.count-1),y,h,hp:st.hp,p:0,up:false,rt:i*0.25,hit:0});}}
+      const man=placeOf("cube"),ck=man.join(";");
+      if(G.cubes.length!==st.count||(G.cubeKey||"")!==ck){const old=G.cubes;G.cubes=[];G.cubeKey=ck;const fh=(fBot()-fTop()-8*u)/3,lo=Math.min(line+st.lo*u,line+0.25*(W-line)),hi=Math.max(lo,Math.min(line+st.hi*u,line+0.5*(W-line))); // narrow fields (phones) squeeze the belt into 25-50% of the field
+        for(let i=0;i<st.count;i++){const h=fh*st.len,t0=fTop()+4*u,b0=fBot()-2*u,q=man[i]&&placeXY(man[i]); // blockades you placed (Endless) go where you tapped
+          let y=q?q[1]:fTop()+4*u+fh*([1,0,2][i%3]+0.5);y=Math.min(b0-h/2,Math.max(t0+h/2,y));
+          const c={x:q?Math.min(W-20*u,Math.max(line+12*u,q[0])):lo+(hi-lo)*i/Math.max(1,st.count-1),y,h,hp:st.hp,p:0,up:false,rt:i*0.25,hit:0};
+          const o=old.find(o=>!o.kept&&Math.abs(o.x-c.x)<1&&Math.abs(o.y-c.y)<1&&Math.abs(o.h-c.h)<1);if(o){o.kept=1;Object.assign(c,{hp:o.hp,p:o.p,up:o.up,rt:o.rt});} // walls that didn't move keep standing
+          G.cubes.push(c);}}
       for(const c of G.cubes){c.hit-=dt;
         if(c.up){if(c.hp<=0){c.up=false;c.p=0;c.rt=st.rebuild;text(c.x,c.y-c.h/2-12*u,"CUBICLE DOWN","#FFB020");
           for(let k=0;k<10;k++)G.fx.push({k:"smk",x:c.x,y:c.y+rnd(-0.4,0.4)*c.h,vx:rnd(-30,40)*u,vy:rnd(-40,-10)*u,life:rnd(0.5,0.9),m:0.9});}}
@@ -2881,11 +2885,11 @@ const D=(function(){
   // needed (Auto). Spots are kept as shares of the field (RUN.place[m], [fx,fy]) so they survive a rotation; the fight
   // holds still while you place. Units beyond the spots you set are placed automatically.
   let placing=null;
-  const PLACE_N={squad:"drop zones",mine:"mines",wire:"fences"};
+  const PLACE_N={squad:"drop zones",mine:"mines",wire:"fences",cube:"blockades"};
   const placeOf=m=>(G&&G.end&&RUN&&RUN.place&&RUN.place[m])||[];
   const fLine=()=>wallX()+8*U();
   const placeXY=p=>{const l=fLine();return [l+p[0]*(W-l),fTop()+p[1]*(fBot()-fTop())];};
-  function placeMax(m){const l=lvM(m);return !l?0:m==="squad"?WSTAT.squad(l).max:m==="mine"?WSTAT.mine(l).count:WSTAT.wire(l).count;}
+  function placeMax(m){const l=lvM(m);return !l?0:m==="squad"?WSTAT.squad(l).max:m==="mine"?WSTAT.mine(l).count:m==="cube"?WSTAT.cube(l).count:WSTAT.wire(l).count;}
   function setPlacing(m){placing=m&&G&&G.end&&lvM(m)&&PLACE_N[m]?m:null;if(endHook)endHook();}
   function placeAuto(m){if(RUN&&RUN.place)delete RUN.place[m];if(endHook)endHook();}
   function placeTap(x,y){const u=U(),l=fLine();if(x<l+6*u||x>W-6*u||y<fTop()||y>fBot())return;
@@ -2895,7 +2899,7 @@ const D=(function(){
   function drawPlacing(u){const m=placing,list=placeOf(m),mx=placeMax(m),c=wcol(),l=fLine();
     ctx.fillStyle="rgba(4,8,12,.45)";ctx.fillRect(l,fTop(),W-l,fBot()-fTop());
     ctx.strokeStyle=`rgba(${c},.5)`;ctx.setLineDash([5*u,5*u]);ctx.lineWidth=1;ctx.strokeRect(l+6*u,fTop()+2,W-l-12*u,fBot()-fTop()-4);ctx.setLineDash([]);
-    const fh=(fBot()-fTop()-12*u)/3,len=m==="wire"?fh*WSTAT.wire(lvM("wire")).len:0;
+    const len=m==="wire"?(fBot()-fTop()-12*u)/3*WSTAT.wire(lvM("wire")).len:m==="cube"?(fBot()-fTop()-8*u)/3*WSTAT.cube(lvM("cube")).len:0; // a fence's or wall's span
     list.forEach((p,i)=>{const [x,y]=placeXY(p);
       if(len){ctx.strokeStyle=`rgba(${c},.55)`;ctx.lineWidth=3*u;ctx.beginPath();ctx.moveTo(x,Math.max(fTop()+4*u,y-len/2));ctx.lineTo(x,Math.min(fBot()-2*u,y+len/2));ctx.stroke();}
       ctx.fillStyle="rgba(5,8,12,.85)";ctx.beginPath();ctx.arc(x,y,8*u,0,7);ctx.fill();ctx.strokeStyle=`rgb(${c})`;ctx.lineWidth=1.6*u;ctx.stroke();
@@ -3335,26 +3339,33 @@ const D=(function(){
     R.push([[L.gen[0]+19*s,L.gen[1]+24*s],dep]); // generator to depot
     return R;}
   // Yard paths: the crew and the cargo bot walk around the buildings instead of over them. A coarse grid marks every
-  // building (with a little padding) as blocked, and a breadth-first search finds a route of straight legs between
-  // them. Routes are cached until the yard changes (screen size or a new weapon structure).
+  // building (with a little padding) as blocked, and a search finds a route of a few long straight legs between them. Routes are cached until the yard changes (screen size or a new weapon structure).
   let yardPaths=null;
   function yardPath(L,A,B){const s=L.ys,key=[W,H,towerKey(),S.exam].join();
     if(!yardPaths||yardPaths.key!==key){const cs=Math.max(2,3*s),x1=L.wx-6*s,nx=Math.ceil(x1/cs),ny=Math.ceil(L.fh/cs),blk=new Uint8Array(nx*ny);
       const box=(p,a,b,c,d)=>{const pad=6.5*s;for(let j=Math.max(0,Math.floor((p[1]+b*s-pad-L.ft)/cs));j<=Math.min(ny-1,Math.floor((p[1]+d*s+pad-L.ft)/cs));j++)
         for(let i=Math.max(0,Math.floor((p[0]+a*s-pad)/cs));i<=Math.min(nx-1,Math.floor((p[0]+c*s+pad)/cs));i++)blk[j*nx+i]=1;};
       box(L.hq,0,-4,56,40);box(L.depot,0,-4,46,24);if(L.props)box(L.props,0,0,62,32);box(L.barracks,0,2,72,16);box(L.gen,0,0,26,20);
-      if(L.end)L.pads.forEach(q=>box(q,7.5,7.5,PAD_W-7.5,PAD_H-7.5)); // every pad, built or not: paths run between the rows
+      if(L.end){const k=6.5+Math.max(4.5,3.6/s);L.pads.forEach(q=>box(q,k,k,PAD_W-k,PAD_H-k));} // every pad, built or not: paths run between them, with room for a lane even where pads touch
       else eachTower(L=>{if(G.c.flame)box(L.flame,0,0,40,26);if(G.c.flame&&wMode(WPN.find(w=>w.k==="flame"))==="squad")box(heliSpot(L),-12,-6,12,6);if(G.c.tesla)box(L.tesla,0,-6,14,48);if(G.c.mortar)box(mortarPos(),wMode(WPN.find(w=>w.k==="mortar"))==="tank"?-30:-22,wMode(WPN.find(w=>w.k==="mortar"))==="tank"?-34:-12,22,12);}); // the tank bunker's service apron too
       yardPaths={key,cs,nx,ny,blk,memo:{}};}
     const Y=yardPaths,mk=A.map(Math.round).join()+">"+B.map(Math.round).join();if(Y.memo[mk])return Y.memo[mk];
     const {cs,nx,ny,blk}=Y,cell=p=>[Math.max(0,Math.min(nx-1,Math.floor(p[0]/cs))),Math.max(0,Math.min(ny-1,Math.floor((p[1]-L.ft)/cs)))];
-    const a=cell(A),b=cell(B),near=(i,j,c)=>Math.abs(i-c[0])+Math.abs(j-c[1])<=Math.ceil(9*s/cs); // endpoints sit at a building's door
-    const prev=new Int32Array(nx*ny).fill(-1),q=[a[1]*nx+a[0]];prev[q[0]]=q[0];let found=false;
-    for(let h=0;h<q.length&&!found;h++){const c=q[h],i=c%nx,j=(c-i)/nx;
-      for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=nx||jj>=ny)continue;const n=jj*nx+ii;
-        if(prev[n]>=0||(blk[n]&&!near(ii,jj,a)&&!near(ii,jj,b)))continue;prev[n]=c;if(ii===b[0]&&jj===b[1]){found=true;break;}q.push(n);}}
-    let pts=[A,B];
-    if(found){const cells=[];for(let c=b[1]*nx+b[0];;c=prev[c]){cells.push(c);if(c===prev[c])break;}cells.reverse();
+    const a=cell(A),b=cell(B);let reach=9,end=-1,from;
+    for(;end<0&&reach<=60;reach*=2){ // endpoints sit at a building's door; if one is boxed in, open a wider way out rather than draw a slanted line
+    const near=(i,j,c)=>Math.abs(i-c[0])+Math.abs(j-c[1])<=Math.ceil(reach*s/cs);
+    // Fewest turns (the owner asked: no diagonal staircases anywhere): a shortest-path search over cell and heading, where
+    // each step costs 1 and each turn costs TP more, so routes are a few long straight legs.
+    const TP=Math.max(6,Math.round(30*s/cs)),DIR=[[1,0],[-1,0],[0,1],[0,-1]],N=nx*ny,dist=new Int32Array(N*4).fill(2e9),bk=[];from=new Int32Array(N*4).fill(-1);
+    const put=(st,c)=>{if(c>=dist[st])return false;dist[st]=c;(bk[c]||(bk[c]=[])).push(st);return true;};
+    const a0=a[1]*nx+a[0],bc=b[1]*nx+b[0];for(let d=0;d<4;d++){put(a0*4+d,0);from[a0*4+d]=a0*4+d;}
+    for(let c=0;c<bk.length&&end<0;c++){const B0=bk[c];if(!B0)continue;
+      for(let h=0;h<B0.length;h++){const st=B0[h];if(dist[st]!==c)continue;const cell=st>>2,d=st&3;if(cell===bc){end=st;break;}
+        const i=cell%nx,j=(cell-i)/nx;
+        for(let nd=0;nd<4;nd++){if((nd^1)===d)continue;const ii=i+DIR[nd][0],jj=j+DIR[nd][1];if(ii<0||jj<0||ii>=nx||jj>=ny)continue;const n=jj*nx+ii;
+          if(blk[n]&&!near(ii,jj,a)&&!near(ii,jj,b))continue;if(put(n*4+nd,c+1+(nd===d?0:TP)))from[n*4+nd]=st;}}}}
+    const found=end>=0;let pts=[A,B];
+    if(found){const cells=[];for(let st=end;;st=from[st]){cells.push(st>>2);if(from[st]===st)break;}cells.reverse();
       const ctr=c=>{const i=c%nx;return [(i+0.5)*cs,L.ft+((c-i)/nx+0.5)*cs];};pts=[A];
       for(let k=1;k<cells.length-1;k++){const p0=cells[k-1],p1=cells[k],p2=cells[k+1];if(p1-p0!==p2-p1)pts.push(ctr(p1));} // keep only the corners
       pts.push(B);}
@@ -3798,8 +3809,8 @@ function endSell(m){if(!RUN||!RUN.tw[m])return false;const sp=RUN.spent[m]||{xp:
   if(RUN.place)delete RUN.place[m];if(D.endState()&&D.endState().placing===m)D.placing(null);
   const i=RUN.pads.indexOf(m);if(i>=0){RUN.pads[i]=null;D.sel(i);}else D.sel(0);D.clearMode(m);D.refit();return true;}
 const endRefund=m=>{const sp=RUN&&RUN.spent[m];return sp?{xp:Math.floor(sp.xp/2),sc:Math.floor(sp.sc/2)}:{xp:0,sc:0};};
-// Field units (the owner asked): drop teams, mines and cable fences can be placed by tapping the field, or left on Auto.
-const END_PLACE={squad:["Drop zones","drop zone"],mine:["Mines","mine"],wire:["Fences","fence"]};
+// Field units (the owner asked): drop teams, mines, cable fences and blockades (cubicle walls) can be placed by tapping the field, or left on Auto.
+const END_PLACE={squad:["Drop zones","drop zone"],mine:["Mines","mine"],wire:["Fences","fence"],cube:["Blockades","blockade"]};
 function endPlaceHTML(m){const P0=END_PLACE[m],n=((RUN.place||{})[m]||[]).length,mx=D.placeMax(m);
   return `<div class="ec own etw"><span>Placing ${P0[0].toLowerCase()}</span><b>${n}/${mx}</b><i>Tap the field to set a ${P0[1]}; tap one to remove it. ${n<mx?"The rest are placed automatically.":"All set."} ${m==="squad"?"Teams already out stay put; the next drops land on your zones. ":""}The fight holds still while you place.</i></div>
     <button class="ec" data-pa="${m}"${n?"":" disabled"}><span>Auto</span><b>Clear spots</b><i>Place all automatically</i></button>
