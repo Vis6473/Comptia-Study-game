@@ -3961,8 +3961,8 @@ const MZ_LOOK={
   rail:[{bar:"#8A5A80",core:"#FF7BEA",coil:"#C86AB8",glow:"#FF2BD6"},{bar:"#9A4A90",core:"#FF7BEA",coil:"#E07AD0",glow:"#FF2BD6"},{bar:"#7A3AA0",core:"#C9A8FF",coil:"#B388FF",glow:"#B388FF"},{bar:"#4A3AC0",core:"#9FD8FF",coil:"#4DA6FF",glow:"#4DA6FF"},{bar:"#D8D0E8",core:"#FFFFFF",coil:"#FFD27A",glow:"#FFFFFF"}],
   drone:[{ring:"#5A6A78",h:"#8FA3B3",dr:"#C9D4DC"},{ring:"#5A7A90",h:"#9FC0D8",dr:"#C9D4DC"},{ring:"#3A8AB0",h:"#19F0FF",dr:"#9FE8FF"},{ring:"#3A8AB0",h:"#19F0FF",dr:"#9FE8FF"},{ring:"#C8A040",h:"#FFD27A",dr:"#FFE6A0"}],
   mine:["#FFB020","#3DFF7A","#19F0FF","#FF2BD6","#FFE680"],mineBody:["#2B2A22","#1E2A1E","#16262C","#2A1628","#2A2410"],mineT:[0.5,0.9,0.6,0.7,0.8]};
-// Flame color by level and distance along the flame (f, 0 at the nozzle): orange; red; blue; blue at the base, orange beyond; white with a blue tip
-const MZ_FLC=(l,f)=>l===1?[255,180-140*f,40]:l===2?[255,70-50*f,30]:l===3?[90+70*(1-f),150+80*(1-f),255]:l===4?(f<0.3?[80,150,255]:[255,170-90*f,40]):(f<0.6?[255,255,255-30*f]:[110,170,255]);
+// Flame color by level and distance along the flame (f, 0 at the nozzle): orange; red; pale blue; blue at the base, orange beyond; deep blue (the owner asked)
+const MZ_FLC=(l,f)=>l===1?[255,180-140*f,40]:l===2?[255,70-50*f,30]:l===3?[90+70*(1-f),150+80*(1-f),255]:l===4?(f<0.3?[80,150,255]:[255,170-90*f,40]):[40+60*(1-f),100+90*(1-f),255];
 // Wall guns (the owner asked): the base wall's turrets, switched on once a run by a wall upgrade, fire at zombies within
 // two squares of the gate from an ammo pool that only refills when a boss wave is cleared. Damage grows with the wave.
 const MZ_WG={cost:150,ammo:200,rate:2.5,reach:2,dmg:n=>Math.round(3*mzHpScale(n)*10)/10};
@@ -4147,8 +4147,9 @@ function viewMaze(){
   const rgba=(hx,al)=>{const n=parseInt(hx.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${al})`;};
   function drawTower(t){const T=mzT(t.k),[X,Y]=cp(t.x,t.y),s=cs,h=s*0.4,off=t.off>0,col=T.col,l=t.l,tm=still?0:MZ.time;c.save();
     if(T.path){if(t.k==="mine")drawMine(t,X,Y,s,l,tm);else drawFence(t,X,Y,s,l,tm);c.restore();return;}
-    c.fillStyle="#141E25";c.strokeStyle=col+(off?"44":"99");c.lineWidth=Math.max(1,s*0.035);c.beginPath();c.rect(X-h,Y-h,h*2,h*2);c.fill();c.stroke();
-    c.fillStyle="#0C1318";c.fillRect(X-h*0.75,Y-h*0.75,h*1.5,h*1.5);
+    const gold=t.k==="mortar"&&l>=5; // the top-level mortar sits on a gold tile so the black gun stands out (the owner asked)
+    c.fillStyle=gold?"#C9A23A":"#141E25";c.strokeStyle=col+(off?"44":"99");c.lineWidth=Math.max(1,s*0.035);c.beginPath();c.rect(X-h,Y-h,h*2,h*2);c.fill();c.stroke();
+    c.fillStyle=gold?"#E2BE52":"#0C1318";c.fillRect(X-h*0.75,Y-h*0.75,h*1.5,h*1.5);
     const a=tr?Math.atan2(Math.cos(t.a),Math.sin(t.a)):t.a,turret=fn=>{c.save();c.translate(X,Y);c.rotate(a);fn();c.restore();},
       rot=(len,w,colr)=>turret(()=>{c.fillStyle=colr;c.fillRect(0,-w/2,len,w);}),
       disc=(x,y,r,colr)=>{c.fillStyle=colr;c.beginPath();c.arc(x,y,r,0,7);c.fill();};
@@ -4203,6 +4204,7 @@ function viewMaze(){
       c.fillStyle=L.h;c.font=`700 ${Math.round(s*0.26)}px monospace`;c.textAlign="center";c.textBaseline="middle";c.fillText("H",X,Y+1);
       if(l>=3)for(let k=0;k<4;k++){const q=k*Math.PI/2+Math.PI/4;disc(X+Math.cos(q)*s*0.3,Y+Math.sin(q)*s*0.3,s*0.025,Math.sin(tm*4+k)>0?L.h:"#2A3238");} // pad lights
       c.fillStyle="rgba(143,163,179,.5)";t.dr.forEach((q,i)=>{if(q.st==="build"){c.fillRect(X-s*0.3+i*s*0.16,Y+s*0.3,s*0.12,3);}});}
+    if(gold){c.fillStyle="#141E25";c.fillRect(X-h+s*0.03,Y+h-s*0.11,s*0.52,s*0.09);}
     for(let k=0;k<l;k++){c.fillStyle=k===4?"#FFD27A":col;c.fillRect(X-h+s*0.05+k*s*0.1,Y+h-s*0.09,s*0.07,s*0.05);}
     if(l>=MZ_MAX){c.strokeStyle="#FFD27A";c.lineWidth=Math.max(1,s*0.035);const q=s*0.14;for(const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){c.beginPath();c.moveTo(X+sx*h,Y+sy*(h-q));c.lineTo(X+sx*h,Y+sy*h);c.lineTo(X+sx*(h-q),Y+sy*h);c.stroke();}} // gold corners at the top level
     if(off){c.fillStyle="rgba(5,8,11,.55)";c.fillRect(X-h,Y-h,h*2,h*2);c.strokeStyle="#19F0FF";c.lineWidth=1;c.beginPath();for(let k=0;k<4;k++){const aa=MZ.time*9+k*1.7;c.moveTo(X+Math.cos(aa)*s*0.1,Y+Math.sin(aa)*s*0.1);c.lineTo(X+Math.cos(aa+0.4)*s*0.32,Y+Math.sin(aa+0.4)*s*0.32);}c.stroke();}
