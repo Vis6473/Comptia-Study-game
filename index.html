@@ -1725,7 +1725,7 @@ const EXAM_IDS=["net","sec","a1","a2","cissp","wd","wdx","xl","xlx","pp","ol","a
 const perExam=f=>Object.fromEntries(EXAM_IDS.map(id=>[id,f(id)]));
 const EX_FIELDS=["qs","dom","review","reviewHits","missedEver","mock","mockLast","mockHistory","best","missedPorts","answered","night","bestNight","rounds","labs","labHist"];
 function exFresh(){return {qs:{},dom:{},review:[],reviewHits:{},missedEver:[],mock:null,mockLast:null,mockHistory:[],best:{ports:0,osi:0,subnet:0,quick:0,control:0,attack:0,hardware:0,command:0,wintool:0,concept:0,acro:0,steps:0,fw:0,ribbon:0,keys:0,lab:0,mock:null},missedPorts:{},answered:0,night:1,bestNight:0,rounds:[],labs:{},labHist:[]};} // labs: best tasks done per practice project; labHist: timed practice exam scores // rounds: each finished quick exam {t,c,n}, for the home chart // night: each exam has its own night counter (the owner asked)
-function freshState(){return {xp:0,streak:0,lastDay:null,exam:null,settings:{expandChoices:true,playerName:"",music:true,musicVol:0.5,sfx:true,sfxVol:0.5,cb:"off"},ach:{},borrow:{},seen:{},endless:{best:0,bestKills:0,runs:0},ex:perExam(()=>exFresh()),
+function freshState(){return {xp:0,streak:0,lastDay:null,exam:null,settings:{expandChoices:true,playerName:"",music:true,musicVol:0.5,sfx:true,sfxVol:0.5,cb:"off"},ach:{},borrow:{},seen:{},endless:{best:0,bestKills:0,runs:0,run:null},ex:perExam(()=>exFresh()),
   base:{scrap:0,up:perExam(()=>({})),night:1,bestNight:0,xpSpent:0,stock:0,kills:0,bestKills:0}};}
 function mergeEx(src){
   const e=exFresh();if(!src||typeof src!=="object")return e;
@@ -1736,7 +1736,7 @@ function mergeEx(src){
   e.missedEver=Array.from(new Set((src.missedEver||[]).concat(src.review||[])));
   return e;
 }
-function load(){const d=freshState();try{const r=JSON.parse(localStorage.getItem(KEY)||"null");if(r&&typeof r==="object"){
+function load(src){const d=freshState();try{const r=src!==undefined?src:JSON.parse(localStorage.getItem(KEY)||"null");if(r&&typeof r==="object"){ // src: a loaded save file's state
   d.xp=r.xp||0;d.streak=r.streak||0;d.lastDay=r.lastDay||null;d.exam=r.exam||null;
   d.settings=Object.assign(d.settings,r.settings||{});
   const old=!r.ex; // saves from before Security+ kept Network+ progress at the top level
@@ -2155,19 +2155,27 @@ const D=(function(){
   function endRoster(n){const R={w:["walker"],b:["brute"],s:[]};END_INTRO.slice(0,Math.floor(n/END_NEW)).forEach(([k,v])=>R[k].push(v));return R;}
   const endWave=n=>{const nw=Math.min(160,8+3*n),nb=Math.floor(n/2)+(n>=3?1:0);return {nw,nb,gap:Math.max(0.22,(18+0.6*n)/(nw+nb))};};
   const endBoss=n=>EXAM_IDS[(Math.floor(n/BOSS_EVERY)-1)%EXAM_IDS.length];
-  function startEndless(){
+  function startEndless(snap){
     const c=cfg();placing=null;G=freshG(c,1);G.end=true;G.ammo=300;G.ew={n:1,st:"break",t:END_BREAK,q:[],sT:0,gap:1};
+    if(snap){G.ew.n=snap.n||1;G.night=G.ew.n;G.wall=Math.min(G.c.wallMax,snap.wall||G.c.wallMax);G.ammo=snap.ammo||0;G.kills=snap.kills||0;}
     layout();hideBanner();setPause(false);hud();
-    text(W/2,fTop()+30*U(),"ENDLESS HORDE · BUILD UP, THEN HOLD","#FF2BD6");text(W/2,fTop()+48*U(),`WAVE 1 IN ${END_BREAK}s`,"#19F0FF");
+    text(W/2,fTop()+30*U(),snap?`RUN RESUMED · WAVE ${G.ew.n}`:"ENDLESS HORDE · BUILD UP, THEN HOLD","#FF2BD6");text(W/2,fTop()+48*U(),`WAVE ${G.ew.n} IN ${END_BREAK}s`,"#19F0FF");
+    endSnap();
   }
-  function endStart(){const w=G.ew,n=w.n,P0=endWave(n);G.night=n;w.st="wave";w.sT=1;w.gap=P0.gap;
+  // Saved runs (the owner asked): a run carries on until the wall falls. S.endless.run is written at the start of every
+  // wave and whenever you leave during a break, so leaving mid-wave takes you back to the start of that wave.
+  function endSnap(){if(!G||!G.end||!RUN||RUN.over||G.status!=="live")return;const R=RUN;
+    S.endless.run={n:G.ew.n,wall:Math.ceil(G.wall),ammo:Math.floor(G.ammo),kills:G.kills,d:new Date().toISOString().slice(0,10),
+      run:JSON.parse(JSON.stringify({scrap:R.scrap,xp:R.xp,up:R.up,tw:R.tw,pads:R.pads,spent:R.spent,place:R.place||{},es:R.es,ex:R.ex,best:R.best}))};save();}
+  function endSave(){if(G&&G.end&&G.ew&&G.ew.st==="break")endSnap();}
+  function endStart(){endSnap();const w=G.ew,n=w.n,P0=endWave(n);G.night=n;w.st="wave";w.sT=1;w.gap=P0.gap;
     const q=Array(P0.nw).fill("w");for(let i=0;i<P0.nb;i++)q.splice(Math.floor((i+0.5)/P0.nb*q.length),0,"b");w.q=q.reverse();
     G.bossDue=n%BOSS_EVERY===0;G.bossT=8;
     text(W/2,fTop()+30*U(),`WAVE ${n}`,"#FF2BD6");
     if(n%END_NEW===0&&END_INTRO[n/END_NEW-1]){const v=END_INTRO[n/END_NEW-1][1];text(W/2,fTop()+48*U(),`NEW HOSTILE · ${((FOE_INFO[v]||[v])[0]).toUpperCase()}`,"#FFB020");}
   }
   function endClear(){const w=G.ew,n=w.n,sc=10+4*n,xp=5+2*n;payLoot(sc,xp);G.wall=Math.min(G.c.wallMax,G.wall+G.c.wallMax*0.05);
-    RUN.best=Math.max(RUN.best||0,n);w.n++;w.st="break";w.t=END_BREAK;G.bossDue=false;
+    RUN.best=Math.max(RUN.best||0,n);S.endless.best=Math.max(S.endless.best||0,n);S.endless.bestKills=Math.max(S.endless.bestKills||0,G.kills);w.n++;w.st="break";w.t=END_BREAK;G.bossDue=false;
     text(W/2,fTop()+30*U(),`WAVE ${n} CLEARED · +${sc} SCRAP · +${xp} XP`,"#19F0FF");
     const nx=w.n;if(nx%BOSS_EVERY===0)text(W/2,fTop()+48*U(),`NEXT: ${(BOSS_NAME[endBoss(nx)]||"SUPER BOSS").toUpperCase()}`,"#FF2BD6");
     else if(nx%END_NEW===0)text(W/2,fTop()+48*U(),"NEXT WAVE BRINGS A NEW HOSTILE","#FFB020");
@@ -2179,7 +2187,7 @@ const D=(function(){
   // The run ends when the wall falls or you leave: END_BANK of the scrap and XP it earned goes to your main wallet.
   function endBankRun(){if(!RUN||RUN.over)return null;RUN.over=true;const w=G&&G.ew,reached=w?(w.st==="wave"?w.n:w.n-1):0;
     const bs=Math.floor(RUN.es*END_BANK),bx=Math.floor(RUN.ex*END_BANK);S.base.scrap+=bs;if(bx)award(bx);
-    const E=S.endless;E.runs=(E.runs||0)+1;E.best=Math.max(E.best||0,reached);if(G)E.bestKills=Math.max(E.bestKills||0,G.kills);save();
+    const E=S.endless;E.run=null;E.runs=(E.runs||0)+1;E.best=Math.max(E.best||0,reached);if(G)E.bestKills=Math.max(E.bestKills||0,G.kills);save();
     return {reached,bs,bx};}
   // Variants per exam (e.t, w or b, still sets size, health bar and scrap):
   // Network+: walkers and brutes. Security+: botnet zombies, fast fragile worms, and ransomware brutes that
@@ -2316,7 +2324,7 @@ const D=(function(){
   function showBanner(kind){
     const b=$("dBanner");if(!b)return;b.className="dbanner"+(kind==="lost"||kind==="failed"||kind==="endover"?" lost":"");
     if(kind==="endover"){const R=G.endRes||{reached:0,bs:0,bx:0};
-      b.innerHTML=`<div class="bt">RUN OVER · WAVE ${R.reached}</div><div class="bs">The wall fell on wave ${G.ew.n}. ${G.kills} undead destroyed this run, earning ${RUN?RUN.es:0} scrap and ${RUN?RUN.ex:0} XP. ${Math.round(END_BANK*100)}% goes to your outpost: +${R.bs} scrap, +${R.bx} XP.${R.reached>=S.endless.best&&R.reached>0?" New best wave!":` Best wave: ${S.endless.best}.`}</div><div class="bb"><button class="tpbtn" data-b="menu">Main menu</button><button class="tpbtn hot" data-b="next">New run</button></div>`;
+      b.innerHTML=`<div class="bt">RUN OVER · WAVE ${R.reached}</div><div class="bs">${G.quitRun?"You ended the run":"The wall fell"} on wave ${G.ew.n}. ${G.kills} undead destroyed this run, earning ${RUN?RUN.es:0} scrap and ${RUN?RUN.ex:0} XP. ${Math.round(END_BANK*100)}% goes to your outpost: +${R.bs} scrap, +${R.bx} XP.${R.reached>=S.endless.best&&R.reached>0?" New best wave!":` Best wave: ${S.endless.best}.`}</div><div class="bb"><button class="tpbtn" data-b="menu">Main menu</button><button class="tpbtn hot" data-b="next">New run</button></div>`;
       b.hidden=false;b.querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>{if(x.dataset.b==="menu")location.hash="menu";else if(nextFn)nextFn();});return;}
     if(kind==="failed"){b.innerHTML=`<div class="bt">NIGHT ${G.night} FAILED</div><div class="bs">Fewer than half your answers were right, so the outpost holds but earns nothing from the air strike and stays on night ${G.night}.${G.carry?` ${G.carry} ammo carried over.`:""}</div><div class="bb"><button class="tpbtn" data-b="shop">Armory</button><button class="tpbtn hot" data-b="next">Retry night ${G.night}</button></div>`;
       b.hidden=false;b.querySelectorAll("[data-b]").forEach(x=>x.onclick=()=>{if(x.dataset.b==="shop")toggleShop(true);else if(nextFn)nextFn();});return;}
@@ -2348,9 +2356,9 @@ const D=(function(){
     const m=$("dPauseMenu");m.hidden=!v;
     if(!v)return;
     pset=false;m.innerHTML=`<div class="pt">PAUSED</div>
-      ${G.end?`<div class="ps">The horde is frozen. Quitting ends the run and keeps ${Math.round(END_BANK*100)}% of the scrap and XP it earned.</div>
+      ${G.end?`<div class="ps">The horde is frozen. Save and quit keeps the run for later (leaving mid-wave starts that wave again). End run gives up the run and keeps ${Math.round(END_BANK*100)}% of the scrap and XP it earned.</div>
       <div class="pst"><span>WAVE <b>${G.ew.n}</b></span><span>HOSTILES <b>${G.enemies.length+G.ew.q.length}</b></span><span>WALL <b>${Math.ceil(G.wall)}</b></span><span>AMMO <b>${G.ammo}</b></span><span>KILLS <b>${G.kills}</b></span></div>
-      <div class="bb"><button class="tpbtn hot" data-p="resume">Resume</button><button class="tpbtn" data-p="set">Settings</button><button class="tpbtn" data-p="quit">Quit run</button><span class="mmutes">${muteBtn("music",false)}${muteBtn("sfx",false)}</span>${ADMIN&&G.status==="live"?`<button class="tpbtn" data-p="boss">Admin: spawn boss now</button>`:""}</div>
+      <div class="bb"><button class="tpbtn hot" data-p="resume">Resume</button><button class="tpbtn" data-p="set">Settings</button><button class="tpbtn" data-p="quit">Save and quit</button><button class="tpbtn" data-p="endrun">End run</button><span class="mmutes">${muteBtn("music",false)}${muteBtn("sfx",false)}</span>${ADMIN&&G.status==="live"?`<button class="tpbtn" data-p="boss">Admin: spawn boss now</button>`:""}</div>
       <div class="ps">Press P or Esc to resume.</div>`:`<div class="ps">${G.status==="lost"?`The outpost is overrun, and your quick exam is on hold. Finishing it keeps you on night ${G.night}.`:"The horde is frozen and your quick exam is on hold."}</div>
       <div class="pst"><span>QUESTION <b>${G.wave||1}/${G.waves||"—"}</b></span><span>HOSTILES <b>${G.enemies.length}</b></span><span>WALL <b>${Math.ceil(G.wall)}</b></span><span>AMMO <b>${G.ammo}</b></span><span>KILLS <b>${G.kills}</b></span></div>
       <div class="bb"><button class="tpbtn hot" data-p="resume">Resume</button>${restartFn?`<button class="tpbtn" data-p="restart">Restart exam</button>`:""}<button class="tpbtn" data-p="shop">Armory</button><button class="tpbtn" data-p="set">Settings</button><button class="tpbtn" data-p="quit">Quit to home</button><span class="mmutes">${muteBtn("music",false)}${muteBtn("sfx",false)}</span>${ADMIN&&G.status==="live"?`<button class="tpbtn" data-p="boss">Admin: spawn boss now</button>`:""}</div>
@@ -2359,9 +2367,17 @@ const D=(function(){
     m.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const k=b.dataset.p;
       if(k==="resume")setPause(false);else if(k==="shop")toggleShop(true);else if(k==="set")pauseSettings(m);else if(k==="restart"){setPause(false);restartFn&&restartFn();}
       else if(k==="boss"){setPause(false);if(G&&G.status==="live")spawnBoss();} // admin test tool: a super boss walks on right away
+      else if(k==="endrun")endRunAsk(m);
       else{setPause(false);location.hash=G&&G.end?"menu":"home";}});
     m.querySelector('[data-p="resume"]').focus({preventScroll:true});
   }
+  // End run from the pause menu: asks first, then banks the run like a fallen wall and shows the run-over banner.
+  function endRunAsk(m){pset=true;const bs=Math.floor(RUN.es*END_BANK),bx=Math.floor(RUN.ex*END_BANK);
+    m.innerHTML=`<div class="pt">END RUN?</div><div class="ps">The run ends on wave ${G.ew.n} and can't be continued. Your outpost keeps ${Math.round(END_BANK*100)}% of what it earned: +${bs} scrap, +${bx} XP.</div>
+      <div class="bb"><button class="tpbtn" data-p="back">Keep playing</button><button class="tpbtn hot" data-p="yes">End run</button></div>`;
+    m.querySelector('[data-p="back"]').onclick=()=>setPause(true);
+    m.querySelector('[data-p="yes"]').onclick=()=>{setPause(false);G.quitRun=true;lose();};
+    m.querySelector('[data-p="back"]').focus({preventScroll:true});}
   // Settings from the pause menu (the owner asked): a small version of Settings with the options that matter mid-fight.
   // Changes save and apply right away; Back (or Esc) returns to the pause menu.
   let pset=false;
@@ -3715,7 +3731,7 @@ const D=(function(){
   const endState=()=>G&&G.end?{wave:G.ew.n,brk:G.ew.st==="break"&&G.status==="live",t:G.ew.t,over:G.status==="lost",kills:G.kills,sel:G.sel,placing}:null;
   function addAmmo(n,boxes){if(!live())return false;G.ammo+=n;supplyFlight(boxes||1);text(wallX()+46*U(),fTop()+14*U(),"+"+n+" AMMO","#FFB020");hud();return true;}
   return {codex:()=>({VARIANTS,SPECIALS,THEMED,FOE,BOSS_NAME,DPS,speed:ZOMBIE_SPEED,specialNight:SPECIAL_NIGHT,bossEvery:BOSS_EVERY}),portrait,mount,unmount,newRound,wave,correct,wrong,final,live,addAmmo,lost:()=>!!(G&&G.status==="lost"),failed:()=>!!(G&&G.failed),night:()=>G?G.night:(P.night||1),info:()=>({cfg:cfg(),V:VARIANTS[S.exam]||VARIANTS.net,FOE,DPS,speed:ZOMBIE_SPEED,nightDmg:NIGHT_DMG,specials:[...SPECIALS,THEMED[S.exam]].filter(Boolean),specialNight:SPECIAL_NIGHT,bossEvery:BOSS_EVERY,bossName:bossName()}),isPaused:()=>paused,setNext:f=>{nextFn=f;},setRestart:f=>{restartFn=f;},
-    startEndless,callWave,refit,repair,canRepair,endState,endBankRun,setEndHook:f=>{endHook=f;},clearMode,
+    startEndless,callWave,refit,repair,canRepair,endState,endBankRun,endSave,setEndHook:f=>{endHook=f;},clearMode,
     sel:v=>{if(!G)return null;if(v!==undefined){G.sel=v;}return G.sel;},placing:setPlacing,placeAuto,placeMax};
 })();
 
@@ -3777,7 +3793,7 @@ function viewMenu(cat){
     <div class="ocards${C.ids().length===1?" one":""}">${C.ids().map(card).join("")}</div>`
     :`<div class="mcats" role="list">${Object.entries(MENU_CATS).map(([k,c])=>{const ids=c.ids();
       return `<a class="mcat" role="listitem" href="#${k}" style="--oc:${c.c}"><span class="mci"><b>${esc(c.n)}</b><small>${ids.map(id=>esc(EXAMS[id].name)).join(" · ")}</small></span><span class="mgo">${ids.length} exam${ids.length>1?"s":""} →</span></a>`;}).join("")}
-      ${(u=>`<a class="mcat mend${u?"":" locked"}" role="listitem" href="#endless" style="--oc:#FF2BD6"><span class="mci"><b>Endless Horde</b><small>${u?`Waves without end, every exam's horde together · best wave ${S.endless.best||0}`:`Locked · reach night ${END_UNLOCK} in any exam's outpost (furthest: night ${endReach()})`}</small></span><span class="mgo">${u?"Play →":"Locked"}</span></a>`)(endUnlocked())}</div>`}
+      ${(u=>`<a class="mcat mend${u?"":" locked"}" role="listitem" href="#endless" style="--oc:#FF2BD6"><span class="mci"><b>Endless Horde</b><small>${u?`${S.endless.run?`Saved run · continue from wave ${S.endless.run.n}`:"Waves without end, every exam's horde together"} · best wave ${S.endless.best||0}`:`Locked · reach night ${END_UNLOCK} in any exam's outpost (furthest: night ${endReach()})`}</small></span><span class="mgo">${u?"Play →":"Locked"}</span></a>`)(endUnlocked())}</div>`}
     <div class="mrow mfoot${C?" has-back":""}">${C?`<a class="tpbtn mbk" href="#menu">← Back</a><i class="mbr" aria-hidden="true"></i>`:""}<a class="tpbtn" href="#scores">High scores</a><a class="tpbtn" href="#settings">Settings</a><span class="mmutes">${muteBtn("music")}${muteBtn("sfx")}</span></div>
   </div></section></div><div class="crt-base"><span class="crt-grille"></span><span class="crt-power" aria-hidden="true"></span></div></div>`;
   $app.querySelectorAll("[data-ex]").forEach(b=>b.onclick=()=>{setExam(b.dataset.ex);save();location.hash="home";});
@@ -3794,10 +3810,14 @@ function viewEndless(){
   $app.innerHTML=`<h1 style="position:absolute;left:-9999px">Endless Horde</h1>`;
   WPN=END_WPN;UPG=END_UPG; // the run's own towers and upgrades; route()'s cleanup puts the exam's back
   const strip=()=>document.getElementById("dEnd");
-  const go=()=>{RUN={scrap:150,xp:100,up:{},tw:{},pads:Array(END_PADS).fill(null),spent:{},place:{},es:0,ex:0,best:0,over:false};D.startEndless();const r=strip();if(r){r.dataset.key="";endDock(r);}};
+  // A saved run (S.endless.run) picks up where you left it (the owner asked); otherwise a new run starts.
+  const go=()=>{const sv=S.endless.run&&S.endless.run.run?S.endless.run:null;
+    RUN=Object.assign({scrap:150,xp:100,up:{},tw:{},pads:Array(END_PADS).fill(null),spent:{},place:{},es:0,ex:0,best:0},sv?JSON.parse(JSON.stringify(sv.run)):{},{over:false});
+    if(!Array.isArray(RUN.pads)||RUN.pads.length!==END_PADS)RUN.pads=Array(END_PADS).fill(null).map((_,i)=>(sv&&sv.run.pads&&sv.run.pads[i])||null);
+    D.startEndless(sv);const r=strip();if(r){r.dataset.key="";endDock(r);}};
   D.mount({endless:true});D.setNext(go);D.setEndHook(()=>{const r=strip();if(r)endDock(r);});go();
-  const ph=()=>{D.endBankRun();save();};window.addEventListener("pagehide",ph);
-  cleanup=()=>{window.removeEventListener("pagehide",ph);D.endBankRun();RUN=null;document.body.classList.remove("endless-mode");if(S.exam&&EXAMS[S.exam])setExam(S.exam);};
+  const ph=()=>{D.endSave();save();};window.addEventListener("pagehide",ph);
+  cleanup=()=>{window.removeEventListener("pagehide",ph);D.endSave();RUN=null;document.body.classList.remove("endless-mode");if(S.exam&&EXAMS[S.exam])setExam(S.exam);};
 }
 // The run's armory strip: supplies, towers and upgrades, bought without pausing. Its buttons are rebuilt only when
 // levels or the wave state change, and their wallet and disabled states are updated in place, so a click isn't lost
@@ -3893,6 +3913,7 @@ function viewSettings(){
     ...EXAM_IDS.filter(id=>EXAMS[id].ready).map(id=>{const n=EXAMS[id].name;return [id,n+" progress",`Stats, review queue, miss history, mock exams and high scores for ${n}.`,n+" progress"];}),
     ["outpost","Outpost","Nights, scrap, stockpiled ammo, base upgrades and weapons for every exam. XP you spent on weapons is refunded.","the outpost"],
     ["all","Everything","All progress, XP, level, streak, outpost and settings. The game starts over from the main menu.","everything"]];
+  let svMsg="",svPend=null,dl=null;try{if(window.claude&&window.claude.use)window.claude.use("downloads").then(n=>{dl=n;},()=>{});}catch(e){}
   let armed=null,done="",admEx=EXAM_IDS.includes(S.exam)&&EXAMS[S.exam].ready!==false?S.exam:"net",admMsg="";
   // Admin test tools (preview build only): pick an exam, then jump to any night, max out or reset its armory, or set
   // the ammo stockpile.
@@ -3933,6 +3954,13 @@ function viewSettings(){
         <label class="toggle" for="admScrap"><input type="checkbox" id="admScrap"${infScrap()?" checked":""}><span><b>Infinite scrap</b> for upgrades and ammo.</span></label>
         ${admHTML()}
       </div>`:""}
+      <div class="panel stack">
+        <div><span class="label">Save file</span><h3 style="font-size:20px;margin:4px 0 0">Save file</h3></div>
+        <p class="muted small" style="margin:0">Download all your progress and high scores as a file, and load it here on another device or browser, or after clearing your browser's data. It holds every exam's progress, the outpost, achievements, Endless Horde records and a saved run, and your settings.</p>
+        <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="svDown">Download save file</button><button class="btn" id="svLoad">Load save file</button><input type="file" id="svFile" accept=".json,application/json" hidden></div>
+        ${svMsg?`<p class="set-done" role="status" style="margin:0">${esc(svMsg)}</p>`:""}
+        ${svPend?`<div class="confirm"><b>Load this save file?</b><span class="muted">${esc(svPend.info)} It replaces all progress on this device. Download a save file first if you want to keep it.</span><div class="row"><button class="btn danger" id="svYes">Load save file</button><button class="btn" id="svNo">Cancel</button></div></div>`:""}
+      </div>
       <div class="panel">
         <span class="label">Reset</span><h3 style="font-size:20px;margin:4px 0 6px">Start fresh</h3>
         ${done?`<p class="set-done" role="status">${esc(done)}</p>`:""}
@@ -3947,10 +3975,32 @@ function viewSettings(){
     document.getElementById("cbOpt").onchange=e=>{S.settings.cb=e.target.value;save();applyCB();};
     if(ADMIN){[["admXP","xp"],["admScrap","scrap"]].forEach(([el,k])=>document.getElementById(el).onchange=e=>{S.settings.admin=Object.assign({},S.settings.admin,{[k]:e.target.checked});save();renderHud();});bindAdm();}
     $app.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{armed=b.dataset.r;done="";draw();});
+    // Save file (the owner asked): the whole saved state in a JSON file, and loading one back after a confirmation.
+    document.getElementById("svDown").onclick=()=>{const f=saveFileName(),blob=new Blob([JSON.stringify(saveFileData(),null,1)],{type:"application/json"}),say=t=>{svMsg=t;draw();};
+      if(dl)return dl.save({filename:f,data:blob}).then(()=>say(`Saved as ${f}.`),e=>say(e&&e.code==="declined"?"Download cancelled.":"Downloading isn't available here."));
+      try{const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=f;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);say(`Saved as ${f}. Check your downloads.`);}
+      catch(e){say("Your browser blocked the download.");}};
+    document.getElementById("svLoad").onclick=()=>document.getElementById("svFile").click();
+    document.getElementById("svFile").onchange=e=>{const file=e.target.files&&e.target.files[0];e.target.value="";if(!file)return;
+      file.text().then(t=>{const r=readSaveFile(t);if(r.err){svMsg=r.err;svPend=null;}else{svPend=r;svMsg="";}draw();},()=>{svMsg="That file couldn't be read.";draw();});};
+    if(svPend){document.getElementById("svNo").onclick=()=>{svPend=null;draw();};
+      document.getElementById("svYes").onclick=()=>{const st=svPend.state;svPend=null;svMsg=applySaveFile(st)?"Save file loaded. Your progress and high scores are restored.":"That save file couldn't be loaded.";draw();};}
     if(armed){document.getElementById("no").onclick=()=>{armed=null;draw();};document.getElementById("yes").onclick=()=>{done=resetPart(armed);armed=null;draw();};}
   }
   draw();
 }
+// Save files (the owner asked): the saved state wrapped with a marker so other JSON files aren't loaded by mistake.
+const SAVE_GAME="cyber-zombie-attack";
+const saveFileName=()=>{const d=new Date(),z=n=>String(n).padStart(2,"0");return `cyber-zombie-attack-save-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.json`;};
+function saveFileData(){const st=JSON.parse(JSON.stringify(S));if(st.settings)delete st.settings.admin;return {game:SAVE_GAME,format:1,saved:new Date().toISOString(),state:st};}
+function readSaveFile(text){let d;try{d=JSON.parse(text);}catch(e){return {err:"That file isn't a Cyber Zombie Attack save file."};}
+  const st=d&&d.game===SAVE_GAME&&d.state;if(!st||typeof st!=="object"||Array.isArray(st))return {err:"That file isn't a Cyber Zombie Attack save file."};
+  const ex=st.ex&&typeof st.ex==="object"?Object.keys(st.ex).filter(id=>EXAMS[id]&&st.ex[id]&&((st.ex[id].answered||0)>0||(st.ex[id].night||1)>1)).length:0;
+  return {state:st,info:`Saved ${String(d.saved||"").slice(0,10)||"at an unknown date"}: ${+st.xp||0} XP, ${ex} exam${ex===1?"":"s"} played, outpost best night ${(st.base&&st.base.bestNight)||0}, Endless best wave ${(st.endless&&st.endless.best)||0}.`};}
+function applySaveFile(st){const keep=S.settings.admin;S=load(JSON.parse(JSON.stringify(st))); // merged like any older save, so missing fields get defaults
+  if(keep)S.settings.admin=keep;
+  if(S.exam&&EXAMS[S.exam]&&EXAMS[S.exam].ready!==false)setExam(S.exam);else{EX=null;P=null;}
+  save();applyCB();Music.refresh();renderHud();renderChrome("settings");return true;}
 function resetPart(k){
   if(k==="all"){S=freshState();EX=null;P=null;save();renderHud();renderChrome("settings");return "Everything was reset. Pick an exam from the main menu to start again.";}
   if(k==="outpost"){S.base=freshState().base;save();renderHud();return "The outpost was reset to night 1, and the XP spent on weapons was refunded.";}
