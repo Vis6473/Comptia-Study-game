@@ -3005,14 +3005,13 @@ const D=(function(){
   // bot and the tanks use: a service road inside the wall, the depot to the turrets and each weapon structure, the
   // generator to the depot, the airstrip to the depot, and (with the Tank bunker) the wall to the refuel apron.
   function roadRoutes(L){const s=L.ys,wx=L.wx-12*s,C=crewRoutes(L),R=[...new Set(CREW.map(c=>c.r%C.length))].map(i=>yardPath(L,C[i][0],C[i][1]).pts); // only routes a crew member walks
-    const [bx,by]=L.barracks;R.push(yardPath(L,[bx+46*s,by+1*s],[L.depot[0]+44*s,L.depot[1]+26*s]).pts); // cargo bot: airstrip to depot
+    R.push(cargoRoute(L).pts); // cargo bot: airstrip to depot
     // Endless (the owner asked): every built pad gets a road from its front edge to the depot's. The searches all start
     // at the depot and run in the same order, so they share their first stretch and branch off the main road.
     if(L.end)C.forEach(([A,B])=>{if(A[0]===C[0][0][0]&&A[1]===C[0][0][1])R.push(yardPath(L,A,B).pts);});
-    // Drop troopers in the Endless Horde (the owner asked; exam nights keep their yard): their runs from the command
-    // post to the launch pad and from the helipad back.
-    if(L.end)withMode("squad",()=>{if(G.c.flame&&wMode(WPN.find(w=>w.k==="flame"))==="squad"){const Y=yard(),door=[Y.hq[0]+28*s,Y.hq[1]+40*s];
-      R.push(yardPath(Y,door,trooperGate(Y)).pts,yardPath(Y,heliSpot(Y),door).pts);}});
+    // Drop troopers in the Endless Horde (the owner asked; exam nights keep their yard) run from the command post to the
+    // depot road and on along their pad's road (trooperRoute), so only the command post's link is a new road.
+    if(L.end&&lvM("squad"))R.push(yardPath(L,crewDep(L),cmdDoor(L)).pts);
     // Only roads something uses (the owner asked): the wall road only with the Tank bunker, whose tanks come in at any
     // lane, and on the apron only the lanes and bay spurs of the tanks you have.
     withMode("tank",()=>{if(G.c.mortar&&wMode(WPN.find(w=>w.k==="mortar"))==="tank"){const m=mortarPos(),E=tankGate(L,m),n=WSTAT.tank(G.c.mortar).count;
@@ -3304,7 +3303,7 @@ const D=(function(){
   function drawPlanes(L){const s=L.ys,[bx,by]=L.barracks,ry=by+9*s;
     for(let k=0;k<Math.min(G.pallets,20);k++){const px=bx+(48+(k%5)*4.6)*s,py=by-(1+Math.floor(k/5)*2.8)*s;ctx.fillStyle=k%2?"#7A5A2E":"#86663A";ctx.fillRect(px,py-2.6*s,4*s,2.6*s);ctx.strokeStyle="#3A2A16";ctx.lineWidth=0.4*s;ctx.strokeRect(px,py-2.6*s,4*s,2.6*s);}
     if(G.pallets>20){ctx.fillStyle="rgba(232,253,255,.75)";ctx.font=`600 ${Math.max(8,Math.round(7*s))}px "IBM Plex Mono", monospace`;ctx.textAlign="left";ctx.fillText("x"+G.pallets,bx+72*s,by-4*s);}
-    {const b=G.cbot||{f:0,load:0,dir:0},A=[bx+46*s,by+1*s],B=[L.depot[0]+44*s,L.depot[1]+26*s],f=b.f,rt=yardPath(L,A,B),[x,y,ddx]=alongPath(rt,f),z=s*1.5,dir=b.dir>=0?(ddx>=0?1:-1):(ddx>=0?-1:1);
+    {const b=G.cbot||{f:0,load:0,dir:0},f=b.f,rt=cargoRoute(L),[x,y,ddx]=alongPath(rt,f),z=s*1.5,dir=b.dir>=0?(ddx>=0?1:-1):(ddx>=0?-1:1);
       ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(x,y+0.6*z,3.6*z,1*z,0,0,7);ctx.fill();
       ctx.fillStyle="#1A1F24";for(const wx2 of [-2.2,0,2.2]){ctx.beginPath();ctx.arc(x+wx2*z,y,1*z,0,7);ctx.fill();} // treads
       ctx.fillStyle="#C9A227";ctx.fillRect(x-3.2*z,y-3.4*z,6.4*z,2.8*z);ctx.fillStyle="#1A1F24";ctx.fillRect(x-3.2*z,y-2.2*z,6.4*z,0.6*z); // hazard-yellow body
@@ -3480,7 +3479,7 @@ const D=(function(){
       else{h.x-=170*u*dt;h.y-=60*u*dt;if(h.x<-60*u)G.helis.splice(i,1);}}}
   function drawHelis(){if(!G.helis||!G.helis.length)return;const H=heliPad(),c=wcol();
     for(const h of G.helis){const gy=h.state==="fly"?h.y+40*h.k:H.py;drawHeli(h.x,h.y,h.k,c,h.state==="leave"?null:gy,-1);
-      if(h.state==="unload"){const door=[H.L.hq[0]+28*H.s,H.L.hq[1]+40*H.s],gate=[H.px,H.py],rt=yardPath(H.L,gate,door),z=H.s*1.4;
+      if(h.state==="unload"){const door=cmdDoor(H.L),rt=H.L.end&&RUN?trooperRoute(H.L,H.px,false):yardPath(H.L,[H.px,H.py],door),gate=rt.pts[0],z=H.s*1.4;
         for(let i=0;i<h.n;i++){const k=(h.t-0.2-i*0.25)/2;if(k<=0||k>=1)continue; // troopers hop out and run back inside
           let x,y,dir=1;if(k<0.15){const f=k/0.15;x=H.px+(gate[0]-H.px)*f;y=H.py+(gate[1]-H.py)*f;}else{const [ax,ay,ddx]=alongPath(rt,(k-0.15)/0.85);x=ax;y=ay;dir=ddx>=0?1:-1;}
           drawTrooper(x,y,z,dir,Math.sin(G.time*14+i));}}}}
@@ -3488,6 +3487,16 @@ const D=(function(){
   // little behind the last, run s each) and board (by board), then the shuttle lifts off and leaves (board–end).
   const SORTIE={land:1.1,run:2.2,board:3.2,end:5};
   const trooperGate=L=>[L.flame[0]+17*L.ys,L.flame[1]+24*L.ys]; // where the troopers' road meets the launch pad
+  // The cargo bot's route. In the Endless Horde it is searched from the depot's crew door, like every other road there,
+  // so it joins the road network instead of running beside it (the owner noticed parallel roads), and is run backwards.
+  function cargoRoute(L){const s=L.ys,[bx,by]=L.barracks,A=[bx+46*s,by+1*s];if(!L.end)return yardPath(L,A,[L.depot[0]+44*s,L.depot[1]+26*s]);
+    const r=yardPath(L,crewDep(L),A);if(!r.rev){const pts=r.pts.slice().reverse();let tot=0;const seg=[0];for(let k=1;k<pts.length;k++){tot+=Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]);seg.push(tot);}r.rev={pts,seg,len:Math.max(1,tot)};}return r.rev;}
+  const cmdDoor=L=>[L.hq[0]+28*L.ys,L.hq[1]+40*L.ys],crewDep=L=>[L.depot[0]+30*L.ys,L.depot[1]+24*L.ys];
+  // Endless (the owner asked): the troopers' run on the roads, from the command post door to the depot, along the pad's
+  // road to its front edge, then along that edge to x (below the launch pad or the helipad). out=false runs it backwards.
+  function trooperRoute(L,x,out){const s=L.ys,q=L.pads[RUN.pads.indexOf("squad")],front=[q[0]+L.pw/2,q[1]+L.ph],dep=crewDep(L);
+    let pts=yardPath(L,dep,cmdDoor(L)).pts.slice().reverse().concat(yardPath(L,dep,front).pts.slice(1),[[x,front[1]]]);if(!out)pts=pts.reverse();
+    let tot=0;const seg=[0];for(let k=1;k<pts.length;k++){tot+=Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]);seg.push(tot);}return {pts,seg,len:Math.max(1,tot)};}
   function drawTrooper(x,y,z,dir,step){ctx.strokeStyle="#1E242A";ctx.lineWidth=0.9*z;ctx.beginPath();ctx.moveTo(x,y-3*z);ctx.lineTo(x+step*1.4*z,y);ctx.moveTo(x,y-3*z);ctx.lineTo(x-step*1.4*z,y);ctx.stroke();
     ctx.fillStyle="#3B4148";ctx.fillRect(x-1.3*z,y-6.4*z,2.6*z,3.6*z);ctx.fillStyle="#2A2F35";ctx.beginPath();ctx.arc(x,y-7.6*z,1.3*z,0,7);ctx.fill();
     ctx.fillStyle=`rgb(${wcol()})`;ctx.fillRect(x+dir*0.2*z-0.8*z,y-8*z,1.6*z,0.6*z); // visor
@@ -3509,7 +3518,7 @@ const D=(function(){
     if(sy!=null)drawShuttle(px,sy,s*1.1,burn);
     if(!o)return;
     // troopers run from the command post door to the pad and climb aboard
-    const door=[L.hq[0]+28*s,L.hq[1]+40*s],gate=trooperGate(L),rt=yardPath(L,door,gate),z=s*1.4,n=Math.min(8,o.n*2);
+    const door=cmdDoor(L),rt=L.end&&RUN?trooperRoute(L,px,true):yardPath(L,door,trooperGate(L)),gate=rt.pts[rt.pts.length-1],z=s*1.4,n=Math.min(8,o.n*2);
     for(let i=0;i<n;i++){const k=(t-0.3-i*0.16)/SORTIE.run;if(k<=0||t>SORTIE.board)continue;
       let x,y,dir=1;if(k<0.85){const [ax,ay,ddx]=alongPath(rt,k/0.85);x=ax;y=ay;dir=ddx>=0?1:-1;}else{const f=Math.min(1,(k-0.85)/0.15);x=gate[0]+(px-gate[0])*f;y=gate[1]+(py-gate[1])*f;}
       if(k>=1)continue; // aboard
