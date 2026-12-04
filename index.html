@@ -688,7 +688,10 @@ body.lab-mode #app{padding:0!important;margin:0}
 .lab-tabs .lt.ctx{color:#ffe7a8}.lab-tabs .lt.ctx.on{color:#8a5a00;background:#fff7e0}
 .lab-rib{display:flex;align-items:stretch;background:#fff;border-bottom:1px solid var(--lline);padding:4px 4px 0;overflow-x:auto;flex-shrink:0;min-height:92px}
 .lab-rib .rg{display:flex;flex-direction:column;border-right:1px solid #e1dfdd;padding:0 6px;flex-shrink:0}
-.lab-rib .rgb{display:flex;flex-wrap:wrap;flex-direction:column;align-content:flex-start;max-height:72px;gap:1px 2px;flex:1}
+/* a grid, not a column-wrapping flexbox: Safari doesn't widen a column flexbox for its wrapped columns, so the
+   commands drew on top of each other there (the owner saw it on the GitHub Pages site) */
+.lab-rib .rgb{display:grid;grid-auto-flow:column;grid-template-rows:repeat(3,23px);grid-auto-columns:max-content;align-content:start;justify-content:start;gap:1px 2px;flex:1}
+.lab-rib .rgb .rb.big{grid-row:span 3}
 .lab-rib .rgn{text-align:center;font-size:11px;color:var(--lmut);padding:2px 0 3px;white-space:nowrap}
 .lab .rb{display:flex;align-items:center;gap:5px;background:none;border:1px solid transparent;border-radius:3px;padding:2px 6px;cursor:pointer;white-space:nowrap;height:23px;font-size:12px;max-width:190px}
 .lab .rb:hover{background:var(--lhov);border-color:#c8c6c4}
