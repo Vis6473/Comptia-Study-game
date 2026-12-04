@@ -1250,7 +1250,7 @@ body.endless-mode .dock::before{display:none}
 .ec>span{font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ec>b{color:var(--tp-cyan);font-weight:500;min-height:12px}.ec>i{font-style:normal;color:var(--tp-amb)}.ec>i.x{color:#C9A8FF}
 .ec:hover:not(:disabled),.ec:focus-visible{background:rgba(25,240,255,.14);border-color:var(--tp-cyan)}
-.ec:disabled{opacity:.4;cursor:default}.ec.own{border-color:rgba(25,240,255,.45)}
+.ec:disabled{opacity:.4;cursor:default}.ec.own{border-color:rgba(25,240,255,.45)}.ec.hot{border-color:rgba(255,176,32,.7);box-shadow:0 0 8px rgba(255,176,32,.25)}
 .epad{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:74px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--tp-ink)}
 .epad .tpbtn{padding:2px 10px;font-size:13px;line-height:1}.epad small{font-size:9px;color:var(--tp-dim);text-transform:none;letter-spacing:0;text-align:center}
 .ec.etw{width:170px;cursor:default}.ec.etw>i{color:var(--tp-dim);white-space:normal;font-size:10px;line-height:1.3}
@@ -1972,7 +1972,7 @@ const WSTAT={
   wipe:L=>({dmg:WR(L,2,6.5),radius:WR(L,30,54),reload:WR(L,8,3),stun:WR(L,0.8,2.5)})
 };
 // Weapons only engage zombies inside this share of the field, so the horde walks into view before it's hit.
-const WEAPON_RANGE=0.6;
+const WEAPON_RANGE=0.6,END_RANGE=0.75; // share of the field the guns reach; the Endless Horde reaches further (the owner asked)
 const wMode=w=>w&&(w.mine?"mine":w.jets?"toner":w.stun?"wipe":w.stunOnly?"pulse":w.squad?"squad":w.tank?"tank":w.drones?"drone":w.wires?"wire":w.cubes?"cube":null);
 const fieldM=x=>Math.round(x/3.84);
 function wDesc(k,L,w){k=wMode(w)||k;const s=WSTAT[k](Math.max(1,L)),f=n=>+n.toFixed(1),D={
@@ -2081,7 +2081,7 @@ const D=(function(){
       <canvas aria-hidden="true"></canvas>
       <div class="dhud">
         <div class="dh-g"><span class="dtag">${endless?"WAVE":"NIGHT"} <b id="dNight">1</b></span><span class="dwall">WALL <span class="dbar"><i id="dWallBar"></i></span><b id="dWall">100</b></span></div>
-        <div class="dh-g"><span>AMMO <b id="dAmmo">0</b></span><span title="Cannon rounds fired per second, over the last 2 seconds">RPS <b id="dRps">0.0</b></span><span title="Zombies destroyed tonight">KILLS <b id="dKills">0</b></span><span>SCRAP <b id="dScrap">0</b></span><button class="tpbtn" id="dPause">Pause</button>${endless?"":`<button class="tpbtn" id="dShop">Armory</button>`}</div>
+        <div class="dh-g"><span>AMMO <b id="dAmmo">0</b></span><span title="Cannon rounds fired per second, over the last 2 seconds">RPS <b id="dRps">0.0</b></span><span title="Zombies destroyed tonight">KILLS <b id="dKills">0</b></span><span>SCRAP <b id="dScrap">0</b></span><span title="XP to spend">XP <b id="dXp">0</b></span><button class="tpbtn" id="dPause">Pause</button>${endless?"":`<button class="tpbtn" id="dShop">Armory</button>`}</div>
       </div>
       <div class="dstatus" id="dStatus"></div>
       <div class="dbanner" id="dBanner" hidden></div>
@@ -2098,7 +2098,7 @@ const D=(function(){
     resize();last=performance.now();raf=requestAnimationFrame(frame);
   }
   function unmount(){
-    if(!dock)return;
+    placing=null;if(!dock)return;
     cancelAnimationFrame(raf);if(ro){ro.disconnect();ro=null;}else window.removeEventListener("resize",resize);
     setPause(false);document.removeEventListener("keydown",onPauseKey);
     dock.remove();dock=null;G=null;document.body.classList.remove("has-dock");
@@ -2156,7 +2156,7 @@ const D=(function(){
   const endWave=n=>{const nw=Math.min(160,8+3*n),nb=Math.floor(n/2)+(n>=3?1:0);return {nw,nb,gap:Math.max(0.22,(18+0.6*n)/(nw+nb))};};
   const endBoss=n=>EXAM_IDS[(Math.floor(n/BOSS_EVERY)-1)%EXAM_IDS.length];
   function startEndless(){
-    const c=cfg();G=freshG(c,1);G.end=true;G.ammo=300;G.ew={n:1,st:"break",t:END_BREAK,q:[],sT:0,gap:1};
+    const c=cfg();placing=null;G=freshG(c,1);G.end=true;G.ammo=300;G.ew={n:1,st:"break",t:END_BREAK,q:[],sT:0,gap:1};
     layout();hideBanner();setPause(false);hud();
     text(W/2,fTop()+30*U(),"ENDLESS HORDE · BUILD UP, THEN HOLD","#FF2BD6");text(W/2,fTop()+48*U(),`WAVE 1 IN ${END_BREAK}s`,"#19F0FF");
   }
@@ -2392,7 +2392,7 @@ const D=(function(){
     $("dNight").textContent=G.end?G.ew.n:G.night;
     const p=Math.max(0,G.wall/G.c.wallMax),bar=$("dWallBar");
     bar.style.width=(p*100)+"%";bar.className=p<0.3?"low":p<0.6?"mid":"";
-    $("dWall").textContent=Math.ceil(G.wall);$("dAmmo").textContent=G.ammo;const sT=G.shotT;while(sT.length&&sT[0]<G.time-2)sT.shift();$("dRps").textContent=(sT.length/2).toFixed(1);$("dKills").textContent=G.kills;$("dScrap").textContent=scrapTxt();
+    $("dWall").textContent=Math.ceil(G.wall);$("dAmmo").textContent=G.ammo;const sT=G.shotT;while(sT.length&&sT[0]<G.time-2)sT.shift();$("dRps").textContent=(sT.length/2).toFixed(1);$("dKills").textContent=G.kills;$("dScrap").textContent=scrapTxt();$("dXp").textContent=xpTxt();
     const st=$("dStatus");let txt="",alert=false;const dry=G.ammo<=0&&G.enemies.length>0;
     if(G.end){const w=G.ew;if(G.status==="live"){txt=w.st==="break"?`WAVE ${w.n} IN ${Math.ceil(w.t)}s · BUILD AND RESUPPLY`:`WAVE ${w.n} · ${G.enemies.length+w.q.length} HOSTILES LEFT`;if(dry){txt="NO AMMO · ORDER AMMO FROM THE DOCK";alert=true;}}else{txt=`RUN OVER · WAVE ${w.n}`;alert=true;}}
     else if(G.status==="live"){txt=G.wave?`QUESTION ${G.wave}/${G.waves} · ${G.enemies.length} HOSTILES · HORDE INCOMING`:"STAND BY";if(dry){txt="NO AMMO · ANSWER CORRECTLY TO RESUPPLY";alert=true;}}
@@ -2477,7 +2477,7 @@ const D=(function(){
       if(e.v==="ransom"){e.lk+=dt;if(e.lk>=1){e.lk=0;if(G.ammo>0){G.ammo=Math.max(0,G.ammo-3);if(!G.lkT||G.time-G.lkT>2.5){G.lkT=G.time;text(wallX()+46*U(),e.y-30*U(),"AMMO ENCRYPTED","#FF2BD6");}}}}G.wall-=e.dps*dt;}}
     G.gT=(G.gT==null?3:G.gT)-dt;if(G.gT<=0&&G.enemies.length){G.gT=rnd(2.5,6);const z=G.enemies[Math.floor(Math.random()*G.enemies.length)];if(!z.under)snd("groan",z.x);} // the odd groan from the horde
     for(const f of G.fx)if(!f.snd&&(f.k==="b"||f.k==="z"||(f.k==="shock"&&(f.r||0)>40*u))){f.snd=1;snd(f.k==="z"?"zap":f.k==="shock"||(f.r||0)>40*u?"bigboom":"boom",f.x!=null?f.x:(f.pts?f.pts[f.pts.length-1][0]:W/2));}
-    const rangeX=line+WEAPON_RANGE*(W-line),vis=G.enemies.filter(e=>e.x<rangeX&&tgt(e)).sort((a,b)=>a.x-b.x);
+    const rangeX=line+(G.end?END_RANGE:WEAPON_RANGE)*(W-line),vis=G.enemies.filter(e=>e.x<rangeX&&tgt(e)).sort((a,b)=>a.x-b.x);
     // Fire control (the owner asked, to save ammo): each turret starts at its own one of the three nearest zombies and
     // skips any zombie that the rounds and missiles already flying at it will finish, so the turrets spread out over the
     // horde instead of wasting rounds on a zombie that's about to drop. With every zombie in range already covered, it holds fire.
@@ -2532,7 +2532,10 @@ const D=(function(){
         const lo=line+20*u,hi=Math.min(W-30*u,wx+288*u),clampY=y=>Math.min(fBot()-8*u,Math.max(fTop()+18*u,y));
         // pods never land in a row that already has a team (or a pod on the way): try zombie lanes first, then anywhere
         const taken=act.map(q=>q.y),rowFree=y=>taken.every(t=>Math.abs(t-y)>=24*u),add=[];
-        for(let n=act.length;n<st.max;n++){const cands=[];
+        const man=placeOf("squad").map(placeXY),near=(x,y)=>act.concat(add).some(q=>Math.hypot(q.x-x,q.y-y)<24*u);
+        for(let n=act.length;n<st.max;n++){const ms=man.find(p=>!near(p[0],p[1])); // your drop zones first (Endless), then auto
+          if(ms){const y=clampY(ms[1]);taken.push(y);add.push({x:Math.min(W-30*u,Math.max(line+20*u,ms[0])),y,hp:st.hp,max:st.hp,supply:st.supply,maxSup:st.supply,n:st.size,state:"ship",t:0,via:"pod",cd:rnd(0.2,0.6),hit:0});continue;}
+          const cands=[];
           for(let k=0;k<8&&G.enemies.length;k++){const z=G.enemies[Math.floor(Math.random()*G.enemies.length)];cands.push(clampY(z.y+rnd(-6,6)*u));}
           for(let k=0;k<16;k++)cands.push(clampY(rnd(fTop()+18*u,fBot()-8*u)));
           const y=cands.find(rowFree);if(y===undefined)break;taken.push(y);
@@ -2607,9 +2610,12 @@ const D=(function(){
     const wiW=wMode(WPN.find(w=>w.k==="flame"))==="wire";
     if(G.c.flame&&wiW){
       const st=WSTAT.wire(G.c.flame),lo=wx+st.lo*u,hi=Math.max(lo+40*u,Math.min(W-30*u,wx+st.hi*u)),fh=(fBot()-fTop()-12*u)/3;
-      if(G.wires.length!==st.count){G.wires=[];G.wbot=null; // a staggered belt across three rows, spread evenly from 25 m to 150 m
-        for(let i=0;i<st.count;i++)G.wires.push({x:lo+(hi-lo)*i/Math.max(1,st.count-1),y:fTop()+6*u+fh*([0,2,1][i%3]+0.5),h:fh*st.len,hp:0,p:0,up:false,hit:0});
-        for(const f of G.wires){const t0=fTop()+4*u,b0=fBot()-2*u;if(f.y-f.h/2<t0)f.y=t0+f.h/2;if(f.y+f.h/2>b0)f.y=b0-f.h/2;}} // each fence covers len of a row; it grows with upgrades (the owner asked)
+      const man=placeOf("wire"),wk=man.join(";");
+      if(G.wires.length!==st.count||(G.wireKey||"")!==wk){const old=G.wires;if(G.wires.length!==st.count)G.wbot=null;else if(G.wbot)G.wbot.job=null;G.wires=[];G.wireKey=wk; // a staggered belt across three rows, spread evenly from 25 m to 150 m
+        for(let i=0;i<st.count;i++){const q=man[i]&&placeXY(man[i]); // or where you placed it (Endless)
+          G.wires.push({x:q?Math.min(W-20*u,Math.max(line+12*u,q[0])):lo+(hi-lo)*i/Math.max(1,st.count-1),y:q?q[1]:fTop()+6*u+fh*([0,2,1][i%3]+0.5),h:fh*st.len,hp:0,p:0,up:false,hit:0});}
+        for(const f of G.wires){const t0=fTop()+4*u,b0=fBot()-2*u;if(f.y-f.h/2<t0)f.y=t0+f.h/2;if(f.y+f.h/2>b0)f.y=b0-f.h/2; // each fence covers len of a row; it grows with upgrades (the owner asked)
+          const o=old.find(o=>!o.kept&&Math.abs(o.x-f.x)<1&&Math.abs(o.y-f.y)<1&&Math.abs(o.h-f.h)<1);if(o){o.kept=1;f.hp=o.hp;f.p=o.p;f.up=o.up;}}} // fences that didn't move stay strung
       for(const f of G.wires){f.hit-=dt;if(f.up&&f.hp<=0){f.up=false;f.p=0;f.hp=0;text(f.x,f.y-f.h/2-10*u,"WIRE CUT","#FFB020");
         for(let k=0;k<8;k++)G.fx.push({k:"smk",x:f.x,y:f.y+rnd(-0.5,0.5)*f.h,vx:rnd(-30,30)*u,vy:rnd(-30,-8)*u,life:rnd(0.4,0.8),m:0.8});}}
       const home=[line+12*u,(fTop()+fBot())/2],b=G.wbot||(G.wbot={x:line+4*u,y:home[1],a:0,job:null,mode:null,hp:st.bhp,hit:0,state:"live",rt:0});
@@ -2670,16 +2676,19 @@ const D=(function(){
     const w3=wMode(WPN.find(w=>w.k==="mortar")),mineW=w3==="mine";
     if(G.c.mortar&&mineW){
       const st=WSTAT.mine(G.c.mortar);
-      const spot=()=>{const z=G.enemies.length?G.enemies[Math.floor(Math.random()*G.enemies.length)]:null; // lay it in a zombie's lane when there is one
+      const man=placeOf("mine"),mk=man.join(";");
+      const spot=i=>{if(i<man.length){const [x,y]=placeXY(man[i]);return {x:Math.min(W-20*u,Math.max(line+20*u,x)),y:Math.min(fBot()-8*u,Math.max(fTop()+12*u,y))};} // where you placed it (Endless)
+        const z=G.enemies.length?G.enemies[Math.floor(Math.random()*G.enemies.length)]:null; // lay it in a zombie's lane when there is one
         return {x:line+60*u+Math.random()*0.55*Math.max(0,W-line-60*u),y:z?z.y:fTop()+12*u+Math.random()*(fBot()-fTop()-20*u)};};
-      while(G.mines.length<st.count)G.mines.push(Object.assign(spot(),{rearm:3,arm:3})); // like a potato mine: buried first, armed a moment later
-      for(const m of G.mines){
+      while(G.mines.length<st.count)G.mines.push(Object.assign(spot(G.mines.length),{rearm:3,arm:3})); // like a potato mine: buried first, armed a moment later
+      if((G.mineKey||"")!==mk){G.mineKey=mk;G.mines.forEach((m,i)=>{if(i<man.length){const q=spot(i);if(Math.hypot(q.x-m.x,q.y-m.y)>1)Object.assign(m,q,{rearm:3,arm:3});}});} // moved mines are dug in again
+      for(const [mi,m] of G.mines.entries()){
         if(m.rearm>0){m.rearm-=dt;continue;} // still arming where it was buried
         const hit=G.enemies.find(e=>!e.under&&Math.hypot(e.x-m.x,e.y-m.y)<st.trigger*1.4*u*depth(m.y));
         if(hit){const r=st.radius*u;
           for(const e of G.enemies){const d=Math.hypot(e.x-m.x,e.y-m.y);if(d<r){hurt(e,st.dmg*(d<r*0.5?1:0.6),"mine");e.hit=0.12;}}
           G.fx.push({k:"b",x:m.x,y:m.y,r,life:0.4,m:0.4});G.craters.push({x:m.x,y:m.y,r:r*0.3});if(G.craters.length>14)G.craters.shift();
-          Object.assign(m,spot(),{rearm:st.reload,arm:st.reload});} // re-buried in a new lane, arming slowly
+          Object.assign(m,spot(mi),{rearm:st.reload,arm:st.reload});} // re-buried in a new lane (or its own spot), arming slowly
       }
     }
     // Mortar pit: lobs a shell at the densest pack; the blast knocks zombies back and leaves a crater.
@@ -2868,8 +2877,38 @@ const D=(function(){
     const f={flame:()=>{G.fuel=undefined;G.fcool=0;G.fburst=0;},drone:()=>{G.drones=[];G.dstock=null;},squad:()=>{G.squads=[];G.ship=null;G.sortie=null;G.helis=[];G.grens=[];},
       wire:()=>{G.wires=[];G.wbot=null;},cube:()=>{G.cubes=[];},mine:()=>{G.mines=[];},tank:()=>{G.tanks=[];G.tshells=[];},toner:()=>{G.jets=[];G.tbombs=[];},rail:()=>{G.railBy=null;G.rcharge=0;}}[m];
     if(f)f();}
+  // Placing field units (Endless, the owner asked): drop zones, mines and cable fences go where you tap, or where they're
+  // needed (Auto). Spots are kept as shares of the field (RUN.place[m], [fx,fy]) so they survive a rotation; the fight
+  // holds still while you place. Units beyond the spots you set are placed automatically.
+  let placing=null;
+  const PLACE_N={squad:"drop zones",mine:"mines",wire:"fences"};
+  const placeOf=m=>(G&&G.end&&RUN&&RUN.place&&RUN.place[m])||[];
+  const fLine=()=>wallX()+8*U();
+  const placeXY=p=>{const l=fLine();return [l+p[0]*(W-l),fTop()+p[1]*(fBot()-fTop())];};
+  function placeMax(m){const l=lvM(m);return !l?0:m==="squad"?WSTAT.squad(l).max:m==="mine"?WSTAT.mine(l).count:WSTAT.wire(l).count;}
+  function setPlacing(m){placing=m&&G&&G.end&&lvM(m)&&PLACE_N[m]?m:null;if(endHook)endHook();}
+  function placeAuto(m){if(RUN&&RUN.place)delete RUN.place[m];if(endHook)endHook();}
+  function placeTap(x,y){const u=U(),l=fLine();if(x<l+6*u||x>W-6*u||y<fTop()||y>fBot())return;
+    RUN.place=RUN.place||{};const list=RUN.place[placing]||(RUN.place[placing]=[]),i=list.findIndex(p=>{const q=placeXY(p);return Math.hypot(q[0]-x,q[1]-y)<14*u;});
+    if(i>=0)list.splice(i,1);else if(list.length<placeMax(placing))list.push([(x-l)/(W-l),(y-fTop())/(fBot()-fTop())].map(v=>Math.round(v*1000)/1000));
+    if(!list.length)delete RUN.place[placing];if(endHook)endHook();}
+  function drawPlacing(u){const m=placing,list=placeOf(m),mx=placeMax(m),c=wcol(),l=fLine();
+    ctx.fillStyle="rgba(4,8,12,.45)";ctx.fillRect(l,fTop(),W-l,fBot()-fTop());
+    ctx.strokeStyle=`rgba(${c},.5)`;ctx.setLineDash([5*u,5*u]);ctx.lineWidth=1;ctx.strokeRect(l+6*u,fTop()+2,W-l-12*u,fBot()-fTop()-4);ctx.setLineDash([]);
+    const fh=(fBot()-fTop()-12*u)/3,len=m==="wire"?fh*WSTAT.wire(lvM("wire")).len:0;
+    list.forEach((p,i)=>{const [x,y]=placeXY(p);
+      if(len){ctx.strokeStyle=`rgba(${c},.55)`;ctx.lineWidth=3*u;ctx.beginPath();ctx.moveTo(x,Math.max(fTop()+4*u,y-len/2));ctx.lineTo(x,Math.min(fBot()-2*u,y+len/2));ctx.stroke();}
+      ctx.fillStyle="rgba(5,8,12,.85)";ctx.beginPath();ctx.arc(x,y,8*u,0,7);ctx.fill();ctx.strokeStyle=`rgb(${c})`;ctx.lineWidth=1.6*u;ctx.stroke();
+      if(m==="squad"){ctx.beginPath();for(const a of [0,1.57,3.14,4.71]){ctx.moveTo(x+Math.cos(a)*10*u,y+Math.sin(a)*10*u);ctx.lineTo(x+Math.cos(a)*13*u,y+Math.sin(a)*13*u);}ctx.stroke();}
+      ctx.fillStyle=`rgb(${c})`;ctx.textAlign="center";ctx.font=`700 ${Math.round(9*Math.min(1.4,u))}px "IBM Plex Mono", monospace`;ctx.fillText(String(i+1),x,y+3*u);});
+    let msg=list.length>=mx?`ALL ${mx} ${PLACE_N[m].toUpperCase()} PLACED · TAP ONE TO REMOVE`:`TAP TO PLACE ${PLACE_N[m].toUpperCase()} · ${list.length}/${mx}${list.length?" · TAP ONE TO REMOVE":" · THE REST GO AUTO"}`;
+    ctx.font=`600 ${Math.round(10*Math.min(1.3,u))}px "IBM Plex Mono", monospace`;ctx.textAlign="center";const cx=(l+W)/2;
+    if(ctx.measureText(msg).width+16*u>W-l-16*u)msg=`${PLACE_N[m].toUpperCase()} ${list.length}/${mx} · TAP TO ADD/REMOVE`; // narrow screens
+    const tw=ctx.measureText(msg).width+16*u;
+    ctx.fillStyle="rgba(5,8,12,.9)";ctx.fillRect(cx-tw/2,fTop()+6*u,tw,16*u);ctx.fillStyle=`rgb(${c})`;ctx.fillText(msg,cx,fTop()+17.5*u);}
   // Tapping the yard picks a build pad (or the railgun on the wall) for the dock's tower panel.
   function onTap(ev){if(!G||!G.end)return;const r=cv.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top,L=yard(),u=U();
+    if(placing){if(!lvM(placing)){setPlacing(null);return;}if(x>fLine())return placeTap(x,y);}
     let hit=null;L.pads.forEach(([px,py],i)=>{if(x>=px&&x<=px+L.pw&&y>=py&&y<=py+L.ph)hit=i;});
     if(hit==null&&Math.abs(x-L.wx)<20*u&&Math.abs(y-(G.railY||L.ft+L.fh/2))<14*u)hit="rail";
     if(hit!=null){G.sel=hit;if(endHook)endHook();}}
@@ -2963,6 +3002,13 @@ const D=(function(){
   // generator to the depot, the airstrip to the depot, and (with the Tank bunker) the wall to the refuel apron.
   function roadRoutes(L){const s=L.ys,wx=L.wx-12*s,C=crewRoutes(L),R=[...new Set(CREW.map(c=>c.r%C.length))].map(i=>yardPath(L,C[i][0],C[i][1]).pts); // only routes a crew member walks
     const [bx,by]=L.barracks;R.push(yardPath(L,[bx+46*s,by+1*s],[L.depot[0]+44*s,L.depot[1]+26*s]).pts); // cargo bot: airstrip to depot
+    // Endless (the owner asked): every built pad gets a road from its front edge to the depot's. The searches all start
+    // at the depot and run in the same order, so they share their first stretch and branch off the main road.
+    if(L.end)C.forEach(([A,B])=>{if(A[0]===C[0][0][0]&&A[1]===C[0][0][1])R.push(yardPath(L,A,B).pts);});
+    // Drop troopers in the Endless Horde (the owner asked; exam nights keep their yard): their runs from the command
+    // post to the launch pad and from the helipad back.
+    if(L.end)withMode("squad",()=>{if(G.c.flame&&wMode(WPN.find(w=>w.k==="flame"))==="squad"){const Y=yard(),door=[Y.hq[0]+28*s,Y.hq[1]+40*s];
+      R.push(yardPath(Y,door,trooperGate(Y)).pts,yardPath(Y,heliSpot(Y),door).pts);}});
     // Only roads something uses (the owner asked): the wall road only with the Tank bunker, whose tanks come in at any
     // lane, and on the apron only the lanes and bay spurs of the tanks you have.
     withMode("tank",()=>{if(G.c.mortar&&wMode(WPN.find(w=>w.k==="mortar"))==="tank"){const m=mortarPos(),E=tankGate(L,m),n=WSTAT.tank(G.c.mortar).count;
@@ -3344,7 +3390,8 @@ const D=(function(){
   // Cable bot fences: posts with two strands. RJ11 is a thin beige cord with little plugs for barbs, RJ45 a thicker
   // blue-and-white twisted pair, fiber an aqua cable whose ends pulse with light, and level 4 a pair of laser beams.
   // Cubicle walls: a fabric partition standing along the lane, leaning slightly so its face shows; it rises as it's rebuilt.
-  function drawCubes(u){const st=WSTAT.cube(lvM("cube"));
+  const NOTE_COL=["#FFE27A","#7FD8FF","#FF9ECF","#9DFF8A","#FFB36B"];
+  function drawCubes(u){const st=WSTAT.cube(lvM("cube")),full=lvM("cube")>=3;
     for(const c of G.cubes){const top=c.y-c.h/2,bot=c.y+c.h/2;
       if(!c.up&&c.p<=0){ctx.fillStyle="rgba(110,120,132,.45)";for(let k=0;k<3;k++)ctx.fillRect(c.x-3*u+k*2.5*u,top+(k+0.5)*c.h/3,4*u,1.6*u);continue;} // knocked flat
       const p=c.up?1:c.p,hT=15*u*depth(top)*p,hB=15*u*depth(bot)*p,k=9*u;
@@ -3354,7 +3401,9 @@ const D=(function(){
       for(let i=0;i<n;i++){const y0=top+i*seg,y1=y0+seg,a0=ht(y0),a1=ht(y1),l0=lean(y0),l1=lean(y1); // one fabric panel per section
         ctx.fillStyle=c.hit>0?"#C8D2DC":i%2?"#66788E":"#5D6E84";ctx.beginPath();ctx.moveTo(c.x,y0);ctx.lineTo(c.x,y1);ctx.lineTo(c.x+l1,y1-a1);ctx.lineTo(c.x+l0,y0-a0);ctx.closePath();ctx.fill();
         ctx.strokeStyle="rgba(255,255,255,.07)";ctx.lineWidth=0.5*u;for(let q=1;q<4;q++){const f=q/4;ctx.beginPath();ctx.moveTo(c.x+l0*f,y0-a0*f);ctx.lineTo(c.x+l1*f,y1-a1*f);ctx.stroke();}
-        if(p>=1&&(i*7+Math.round(c.x))%3===0){const f=0.55,mx=c.x+(l0+l1)/2*f,my=(y0+y1)/2-(a0+a1)/2*f;ctx.fillStyle=i%2?"#7FD8FF":"#FFE27A";ctx.fillRect(mx-1.3*u,my-1.3*u,2.6*u,2.6*u);}} // sticky notes
+        if(p>=1&&full){const h=(i*7+Math.round(c.x))%5,N=3+h%2;for(let j=0;j<N;j++){const r=(h*13+j*29)%17/17,f=0.28+0.5*((j+0.5)/N),fy=0.15+0.7*r,mx=c.x+(l0+(l1-l0)*fy)*f,my=y0+seg*fy-(a0+(a1-a0)*fy)*f; // max level (the owner asked): every panel is covered in notes
+          ctx.fillStyle=NOTE_COL[(h+j)%NOTE_COL.length];ctx.fillRect(mx-1.3*u,my-1.3*u,2.6*u,2.6*u);ctx.fillStyle="rgba(0,0,0,.18)";ctx.fillRect(mx-1.3*u,my+0.8*u,2.6*u,0.5*u);}}
+        else if(p>=1&&(i*7+Math.round(c.x))%3===0){const f=0.55,mx=c.x+(l0+l1)/2*f,my=(y0+y1)/2-(a0+a1)/2*f;ctx.fillStyle=i%2?"#7FD8FF":"#FFE27A";ctx.fillRect(mx-1.3*u,my-1.3*u,2.6*u,2.6*u);}} // sticky notes
       ctx.strokeStyle="#B7C1CB";ctx.lineWidth=1.1*u;ctx.beginPath();for(let i=0;i<=n;i++){const y=top+i*seg;ctx.moveTo(c.x,y);ctx.lineTo(c.x+lean(y),y-ht(y));} // posts
       ctx.moveTo(c.x+lean(top),top-ht(top));ctx.lineTo(c.x+lean(bot),bot-ht(bot));ctx.stroke(); // top rail
       ctx.globalAlpha=1;
@@ -3427,6 +3476,7 @@ const D=(function(){
   // Sortie timeline in seconds: the shuttle lands (0–land), troopers run from the command post (from 0.3, each a
   // little behind the last, run s each) and board (by board), then the shuttle lifts off and leaves (board–end).
   const SORTIE={land:1.1,run:2.2,board:3.2,end:5};
+  const trooperGate=L=>[L.flame[0]+17*L.ys,L.flame[1]+24*L.ys]; // where the troopers' road meets the launch pad
   function drawTrooper(x,y,z,dir,step){ctx.strokeStyle="#1E242A";ctx.lineWidth=0.9*z;ctx.beginPath();ctx.moveTo(x,y-3*z);ctx.lineTo(x+step*1.4*z,y);ctx.moveTo(x,y-3*z);ctx.lineTo(x-step*1.4*z,y);ctx.stroke();
     ctx.fillStyle="#3B4148";ctx.fillRect(x-1.3*z,y-6.4*z,2.6*z,3.6*z);ctx.fillStyle="#2A2F35";ctx.beginPath();ctx.arc(x,y-7.6*z,1.3*z,0,7);ctx.fill();
     ctx.fillStyle=`rgb(${wcol()})`;ctx.fillRect(x+dir*0.2*z-0.8*z,y-8*z,1.6*z,0.6*z); // visor
@@ -3448,7 +3498,7 @@ const D=(function(){
     if(sy!=null)drawShuttle(px,sy,s*1.1,burn);
     if(!o)return;
     // troopers run from the command post door to the pad and climb aboard
-    const door=[L.hq[0]+28*s,L.hq[1]+40*s],gate=[px,L.flame[1]+24*s],rt=yardPath(L,door,gate),z=s*1.4,n=Math.min(8,o.n*2);
+    const door=[L.hq[0]+28*s,L.hq[1]+40*s],gate=trooperGate(L),rt=yardPath(L,door,gate),z=s*1.4,n=Math.min(8,o.n*2);
     for(let i=0;i<n;i++){const k=(t-0.3-i*0.16)/SORTIE.run;if(k<=0||t>SORTIE.board)continue;
       let x,y,dir=1;if(k<0.85){const [ax,ay,ddx]=alongPath(rt,k/0.85);x=ax;y=ay;dir=ddx>=0?1:-1;}else{const f=Math.min(1,(k-0.85)/0.15);x=gate[0]+(px-gate[0])*f;y=gate[1]+(py-gate[1])*f;}
       if(k>=1)continue; // aboard
@@ -3515,7 +3565,7 @@ const D=(function(){
     ctx.setTransform(dpr,0,0,dpr,ox*dpr,oy*dpr);if(!G)return;
     const u=U(),wx=wallX(),ft=fTop(),fb=fBot(),mid=(ft+fb)/2;
     for(const s of G.splats){ctx.fillStyle=`rgba(110,220,70,${0.28*Math.min(1,s.life/3)})`;ctx.beginPath();ctx.ellipse(s.x,s.y,s.r*1.6,s.r*0.6,0,0,7);ctx.fill();}
-    {const rx=wallX()+8*u+WEAPON_RANGE*(W-wallX()-8*u);ctx.save();ctx.setLineDash([4*u,6*u]);ctx.strokeStyle="rgba(255,176,32,.22)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(rx,fTop());ctx.lineTo(rx,fBot());ctx.stroke();ctx.restore();
+    {const rx=wallX()+8*u+(G.end?END_RANGE:WEAPON_RANGE)*(W-wallX()-8*u);ctx.save();ctx.setLineDash([4*u,6*u]);ctx.strokeStyle="rgba(255,176,32,.22)";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(rx,fTop());ctx.lineTo(rx,fBot());ctx.stroke();ctx.restore();
       ctx.fillStyle="rgba(255,176,32,.4)";ctx.font=`600 ${Math.round(9*Math.min(1.3,u))}px "IBM Plex Mono", monospace`;ctx.textAlign="left";ctx.fillText("MAX RANGE",rx+4*u,fTop()+12*u);}
     for(const d of G.debris){d.life-=1/60;const a=Math.max(0,Math.min(1,d.life/2)),k=u*depth(d.y);ctx.globalAlpha=a;ctx.fillStyle="#2A3440";ctx.save();ctx.translate(d.x,d.y);ctx.rotate(-0.35);ctx.fillRect(-9*k,-1.6*k,18*k,3.2*k);ctx.fillStyle="rgba(150,200,240,.55)";ctx.fillRect(-6*k,-1*k,3*k,2*k);ctx.restore();ctx.globalAlpha=1;}
     G.debris=G.debris.filter(d=>d.life>0);
@@ -3623,12 +3673,13 @@ const D=(function(){
     ctx.textAlign="center";ctx.font=`600 ${Math.round(12*Math.min(1.3,u))}px "IBM Plex Mono", monospace`;
     for(const f of G.fx)if(f.k==="t"){ctx.globalAlpha=Math.min(1,f.life);ctx.fillStyle=f.c;ctx.fillText(f.s,f.x,f.y);}
     ctx.globalAlpha=1;
+    if(placing&&G.end)drawPlacing(u);
   }
   function frame(t){
     raf=requestAnimationFrame(frame);
     const dt=Math.min(0.05,Math.max(0,(t-last)/1000));last=t;
     if(!G||!W)return;
-    if(!paused&&!shopOpen&&!document.hidden){
+    if(!paused&&!shopOpen&&!placing&&!document.hidden){
       if(G.status==="live"||G.status==="air")update(dt);else idle(dt);
       stepFx(dt);
     }
@@ -3641,11 +3692,11 @@ const D=(function(){
   function refit(){if(!G)return;const o=G.c;G.c=cfg();if(G.status!=="lost")G.wall=Math.min(G.c.wallMax,G.wall+(G.c.wallMax-o.wallMax));layout();hud();}
   const canRepair=()=>!!(G&&live()&&G.wall<G.c.wallMax);
   function repair(n){if(!canRepair())return false;G.wall=Math.min(G.c.wallMax,G.wall+n);text(wallX()+46*U(),fTop()+14*U(),"+"+n+" WALL","#19F0FF");hud();return true;}
-  const endState=()=>G&&G.end?{wave:G.ew.n,brk:G.ew.st==="break"&&G.status==="live",t:G.ew.t,over:G.status==="lost",kills:G.kills,sel:G.sel}:null;
+  const endState=()=>G&&G.end?{wave:G.ew.n,brk:G.ew.st==="break"&&G.status==="live",t:G.ew.t,over:G.status==="lost",kills:G.kills,sel:G.sel,placing}:null;
   function addAmmo(n,boxes){if(!live())return false;G.ammo+=n;supplyFlight(boxes||1);text(wallX()+46*U(),fTop()+14*U(),"+"+n+" AMMO","#FFB020");hud();return true;}
   return {codex:()=>({VARIANTS,SPECIALS,THEMED,FOE,BOSS_NAME,DPS,speed:ZOMBIE_SPEED,specialNight:SPECIAL_NIGHT,bossEvery:BOSS_EVERY}),portrait,mount,unmount,newRound,wave,correct,wrong,final,live,addAmmo,lost:()=>!!(G&&G.status==="lost"),failed:()=>!!(G&&G.failed),night:()=>G?G.night:(P.night||1),info:()=>({cfg:cfg(),V:VARIANTS[S.exam]||VARIANTS.net,FOE,DPS,speed:ZOMBIE_SPEED,nightDmg:NIGHT_DMG,specials:[...SPECIALS,THEMED[S.exam]].filter(Boolean),specialNight:SPECIAL_NIGHT,bossEvery:BOSS_EVERY,bossName:bossName()}),isPaused:()=>paused,setNext:f=>{nextFn=f;},setRestart:f=>{restartFn=f;},
     startEndless,callWave,refit,repair,canRepair,endState,endBankRun,setEndHook:f=>{endHook=f;},clearMode,
-    sel:v=>{if(!G)return null;if(v!==undefined){G.sel=v;}return G.sel;}};
+    sel:v=>{if(!G)return null;if(v!==undefined){G.sel=v;}return G.sel;},placing:setPlacing,placeAuto,placeMax};
 })();
 
 function setExam(id){
@@ -3723,7 +3774,7 @@ function viewEndless(){
   $app.innerHTML=`<h1 style="position:absolute;left:-9999px">Endless Horde</h1>`;
   WPN=END_WPN;UPG=END_UPG; // the run's own towers and upgrades; route()'s cleanup puts the exam's back
   const strip=()=>document.getElementById("dEnd");
-  const go=()=>{RUN={scrap:150,xp:100,up:{},tw:{},pads:Array(END_PADS).fill(null),spent:{},es:0,ex:0,best:0,over:false};D.startEndless();const r=strip();if(r){r.dataset.key="";endDock(r);}};
+  const go=()=>{RUN={scrap:150,xp:100,up:{},tw:{},pads:Array(END_PADS).fill(null),spent:{},place:{},es:0,ex:0,best:0,over:false};D.startEndless();const r=strip();if(r){r.dataset.key="";endDock(r);}};
   D.mount({endless:true});D.setNext(go);D.setEndHook(()=>{const r=strip();if(r)endDock(r);});go();
   const ph=()=>{D.endBankRun();save();};window.addEventListener("pagehide",ph);
   cleanup=()=>{window.removeEventListener("pagehide",ph);D.endBankRun();RUN=null;document.body.classList.remove("endless-mode");if(S.exam&&EXAMS[S.exam])setExam(S.exam);};
@@ -3744,29 +3795,38 @@ function endUpgrade(m){const T=endTw(m),l=RUN&&RUN.tw[m];if(!l||l>=T.max||!hasSc
   const c=T.cost(l);spendScrap(c);RUN.tw[m]=l+1;RUN.spent[m].sc+=c;D.refit();return true;}
 function endSell(m){if(!RUN||!RUN.tw[m])return false;const sp=RUN.spent[m]||{xp:0,sc:0};
   RUN.xp+=Math.floor(sp.xp/2);RUN.scrap+=Math.floor(sp.sc/2);delete RUN.tw[m];delete RUN.spent[m];
+  if(RUN.place)delete RUN.place[m];if(D.endState()&&D.endState().placing===m)D.placing(null);
   const i=RUN.pads.indexOf(m);if(i>=0){RUN.pads[i]=null;D.sel(i);}else D.sel(0);D.clearMode(m);D.refit();return true;}
 const endRefund=m=>{const sp=RUN&&RUN.spent[m];return sp?{xp:Math.floor(sp.xp/2),sc:Math.floor(sp.sc/2)}:{xp:0,sc:0};};
-function endTowerHTML(sel){const here=endHere(sel),lab=sel==="rail"?"Wall":"Pad "+(sel+1);
+// Field units (the owner asked): drop teams, mines and cable fences can be placed by tapping the field, or left on Auto.
+const END_PLACE={squad:["Drop zones","drop zone"],mine:["Mines","mine"],wire:["Fences","fence"]};
+function endPlaceHTML(m){const P0=END_PLACE[m],n=((RUN.place||{})[m]||[]).length,mx=D.placeMax(m);
+  return `<div class="ec own etw"><span>Placing ${P0[0].toLowerCase()}</span><b>${n}/${mx}</b><i>Tap the field to set a ${P0[1]}; tap one to remove it. ${n<mx?"The rest are placed automatically.":"All set."} ${m==="squad"?"Teams already out stay put; the next drops land on your zones. ":""}The fight holds still while you place.</i></div>
+    <button class="ec" data-pa="${m}"${n?"":" disabled"}><span>Auto</span><b>Clear spots</b><i>Place all automatically</i></button>
+    <button class="ec hot" data-pd="1"><span>Done</span><b>Back to the fight</b><i>${n?n+" set":"All auto"}</i></button>`;}
+function endTowerHTML(sel,placing){if(placing&&RUN&&RUN.tw[placing])return endPlaceHTML(placing);const here=endHere(sel),lab=sel==="rail"?"Wall":"Pad "+(sel+1);
   const nav=`<div class="epad"><button class="tpbtn" data-pad="-1" aria-label="Previous pad">‹</button><b>${lab}</b><button class="tpbtn" data-pad="1" aria-label="Next pad">›</button><small>or tap the yard</small></div>`;
   if(here){const T=endTw(here),l=RUN.tw[here],mx=l>=T.max,rf=endRefund(here);
     return nav+`<div class="ec own etw" title="${esc(T.d)}"><span>${T.n}</span><b>${pips(l,T.max)}</b><i>${esc(T.d)}</i></div>
       <button class="ec" data-tu="${here}"><span>Upgrade</span><b>${mx?"Top level":"Level "+(l+1)}</b><i>${mx?"Maxed":T.cost(l)+" scrap"}</i></button>
-      <button class="ec" data-ts="${here}"><span>Sell</span><b>Returns</b><i>${rf.xp} XP${rf.sc?" + "+rf.sc+" scrap":""}</i></button>`;}
+      <button class="ec" data-ts="${here}"><span>Sell</span><b>Returns</b><i>${rf.xp} XP${rf.sc?" + "+rf.sc+" scrap":""}</i></button>`+
+      (END_PLACE[here]?`<button class="ec" data-tp="${here}"><span>Place ${END_PLACE[here][0].toLowerCase()}</span><b>${((RUN.place||{})[here]||[]).length?"Manual "+RUN.place[here].length+"/"+D.placeMax(here):"Auto"}</b><i>Pick spots on the field</i></button>`:"");}
   const can=END_TOWERS.filter(t=>!RUN.tw[t.m]&&(t.m==="rail")===(sel==="rail"));
   return nav+(can.length?can.map(t=>`<button class="ec" data-tb="${t.m}" title="${esc(t.d)}"><span>${t.n}</span><b>${t.m==="rail"?"Wall mount":"Build here"}</b><i class="x">${t.xp} XP</i></button>`).join("")
     :`<div class="ec etw"><span>Empty pad</span><i>Every pad tower is built. Sell one to build something else here.</i></div>`);}
 const endUpDis=(u,st)=>{const l=upL(u.k);return st.over||l>=u.max||!hasScrap(u.cost(l));};
 function endDock(root){const st=D.endState()||{over:true};
-  const key=[st.brk,st.over,st.wave,st.sel,JSON.stringify(RUN?[RUN.tw,RUN.pads]:0),UPG.map(u=>upL(u.k)).join()].join("|");
+  const key=[st.brk,st.over,st.wave,st.sel,st.placing,JSON.stringify(RUN?[RUN.tw,RUN.pads,RUN.place]:0),UPG.map(u=>upL(u.k)).join()].join("|");
   if(root.dataset.key!==key){root.dataset.key=key;
     const sup=END_SUPPLY.map(it=>`<button class="ec" data-s="${it.k}"><span>${it.n}</span><b>${it.wall?"+"+it.wall+" wall":"+"+it.amt+" ammo"}</b><i${it.xp?' class="x"':""}>${it.xp?it.xp+" XP":it.scrap+" scrap"}</i></button>`).join("");
-    const wp=endTowerHTML(st.sel==null?0:st.sel);
+    const wp=endTowerHTML(st.sel==null?0:st.sel,st.placing);
     const up=UPG.map(u=>{const l=upL(u.k),mx=l>=u.max;return `<button class="ec" data-k="${u.k}" title="${esc(u.d)}"><span>${u.n}</span><b>${pips(l,u.max)}</b><i>${mx?"Maxed":u.cost(l)+" scrap"}</i></button>`;}).join("");
     root.innerHTML=`<div class="ewal"><span>XP <b class="x" data-v="xp"></b></span><span>SCRAP <b data-v="sc"></b></span>${st.brk?`<button class="tpbtn hot" data-w="go">Send wave ${st.wave}</button>`:""}</div>
       <div class="egrp"><span class="egh">Supplies</span>${sup}</div><div class="egrp etws"><span class="egh">Towers</span>${wp}</div><div class="egrp"><span class="egh">Upgrades</span>${up}</div>`;
     root.querySelectorAll("button.ec").forEach(b=>b.onclick=()=>{const d=b.dataset;let ok=false;
       if(d.s)ok=buySupply(d.s);else if(d.k){ok=buy(d.k);if(ok)D.refit();}
       else if(d.tb)ok=endBuild(d.tb,D.sel());else if(d.tu)ok=endUpgrade(d.tu);else if(d.ts)ok=endSell(d.ts);
+      else if(d.tp)D.placing(d.tp);else if(d.pa){D.placeAuto(d.pa);ok=true;}else if(d.pd)D.placing(null);
       if(ok)save();endDock(root);});
     root.querySelectorAll("[data-pad]").forEach(b=>b.onclick=()=>{const list=[...Array(END_PADS).keys(),"rail"],cur=list.indexOf(D.sel());
       D.sel(list[(Math.max(0,cur)+Number(b.dataset.pad)+list.length)%list.length]);endDock(root);});
@@ -3776,7 +3836,7 @@ function endDock(root){const st=D.endState()||{over:true};
   root.querySelectorAll("[data-k]").forEach(b=>{b.disabled=endUpDis(UPG.find(x=>x.k===b.dataset.k),st);});
   root.querySelectorAll("[data-tb]").forEach(b=>{b.disabled=st.over||xpAvail()<endTw(b.dataset.tb).xp;});
   root.querySelectorAll("[data-tu]").forEach(b=>{const T=endTw(b.dataset.tu),l=RUN.tw[T.m]||0;b.disabled=st.over||l>=T.max||!hasScrap(T.cost(l));});
-  root.querySelectorAll("[data-ts]").forEach(b=>{b.disabled=st.over;});
+  root.querySelectorAll("[data-ts],[data-tp]").forEach(b=>{b.disabled=st.over;});
 }
 // A slow horde shuffling across the bottom of the title screen.
 function menuHorde(cv){
