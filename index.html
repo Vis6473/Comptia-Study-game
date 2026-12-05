@@ -1307,6 +1307,7 @@ body.maze-mode{padding:0!important;overflow:hidden}
 .mzbtns .tpbtn:hover,.mzbtns .tpbtn:focus-visible{background:rgba(25,240,255,.14)}
 .mzs b.low,.mzt [data-v].low{color:var(--tp-mag)}
 .mzt{display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}
+.rscs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.rsc{border:1px solid var(--line);border-left:3px solid var(--oc);padding:10px 12px;display:flex;flex-direction:column;gap:6px}.rsc p{margin:0;font-size:14px}.rsc .btn{align-self:flex-start;margin-top:auto}
 .mzt .ec{width:96px;gap:1px;padding:3px 6px 4px;font-size:10px;clip-path:none;background:rgba(25,240,255,.03);border:1px solid rgba(25,240,255,.2);border-left:3px solid var(--tc,var(--tp-line))}
 .mzt .ec>span{font-size:11px}.mzt .ec>span::before{content:"> ";color:var(--tc,var(--tp-cyan))}.mzt .ec>b{min-height:0}
 .mzt .ec.etw{width:210px}.mzt .ec.etw>i{font-size:10px}
@@ -1786,7 +1787,7 @@ const EXAM_IDS=["net","sec","a1","a2","cissp","crisc","wd","wdx","xl","xlx","pp"
 const perExam=f=>Object.fromEntries(EXAM_IDS.map(id=>[id,f(id)]));
 const EX_FIELDS=["qs","dom","review","reviewHits","missedEver","mock","mockLast","mockHistory","best","missedPorts","answered","night","bestNight","rounds","labs","labHist","gobj","gread"];
 function exFresh(){return {qs:{},dom:{},review:[],reviewHits:{},missedEver:[],mock:null,mockLast:null,mockHistory:[],best:{ports:0,osi:0,subnet:0,quick:0,control:0,attack:0,hardware:0,command:0,wintool:0,concept:0,risk:0,acro:0,steps:0,fw:0,ribbon:0,keys:0,lab:0,mock:null},missedPorts:{},answered:0,night:1,bestNight:0,rounds:[],labs:{},labHist:[],gobj:{},gread:{}};} // gobj: mini-game and practice window results per objective {c,w,m:[[prompt,answer,game]]}; gread: guide sections marked studied {obj:date} // labs: best tasks done per practice project; labHist: timed practice exam scores // rounds: each finished quick exam {t,c,n}, for the home chart // night: each exam has its own night counter (the owner asked)
-function freshState(){return {xp:0,streak:0,lastDay:null,exam:null,settings:{expandChoices:true,playerName:"",music:true,musicVol:0.5,sfx:true,sfxVol:0.5,cb:"off"},ach:{},borrow:{},seen:{},endless:{best:0,bestKills:0,runs:0,run:null,spd:1},maze:{best:0,bestKills:0,runs:0,run:null,spd:1,auto:false,multi:false},ex:perExam(()=>exFresh()),
+function freshState(){return {xp:0,streak:0,lastDay:null,exam:null,settings:{expandChoices:true,playerName:"",music:true,musicVol:0.5,sfx:true,sfxVol:0.5,cb:"off"},ach:{},borrow:{},seen:{},endless:{best:0,bestKills:0,runs:0,run:null,spd:1},maze:{best:0,bestKills:0,runs:0,run:null,spd:1,auto:false,multi:false,intel:0,res:{}},ex:perExam(()=>exFresh()),
   base:{scrap:0,up:perExam(()=>({})),night:1,bestNight:0,xpSpent:0,stock:0,kills:0,bestKills:0}};}
 function mergeEx(src){
   const e=exFresh();if(!src||typeof src!=="object")return e;
@@ -4023,6 +4024,8 @@ const MZ_TW=[
   {k:"mine",n:"Honeypot mine",xp:40,cost:[40,45,80,130],x5:70,col:"#FFB020",path:true,dmg:[25,40,65,95,140],r:[0.8,0.9,1,1.1,1.25],rearm:[6,5,4,3.4,2.8]},
   {k:"wire",n:"Cable fence",xp:40,cost:[45,50,90,150],x5:70,col:"#C9A8FF",path:true,slow:[0.55,0.45,0.35,0.3,0.22],dps:[1,2,3.5,5.5,8],hp:[40,70,110,160,240],fix:[12,10,8,7,5]},
   {k:"mortar",n:"Mortar pit",xp:70,cost:[100,110,190,290],x5:130,col:"#B5C26A",rng:[4.5,5,5.5,6,6.6],min:1.2,cd:[2.6,2.3,2,1.8,1.5],dmg:[12,20,32,48,70],r:[0.9,1,1.1,1.2,1.35]},
+  // Barracks (the owner asked): soldiers stand on the nearest road square and each holds one zombie in place until one of them falls (the titan walks through)
+  {k:"barr",n:"Barracks",xp:80,cost:[80,90,160,240],x5:120,col:"#C9B27A",men:[2,2,3,3,4],shp:[30,45,65,90,130],dmg:[3,5,8,12,18],rsp:[10,9,8,7,6]},
   {k:"missile",n:"Missile pod",xp:90,cost:[110,120,200,300],x5:130,col:"#FFD27A",rng:[4,4.5,5,5.5,6],cd:[1.8,1.5,1.2,1,0.8],dmg:[10,16,26,38,55]},
   // Helicopter (the owner asked): a light helicopter that flies out from its pad and grows into an attack helicopter.
   // L1–2 light helicopter with a door gun (L2 adds gun pods), L3 armed scout with rocket pods, L4 attack helicopter, L5 heavy attack helicopter.
@@ -4033,6 +4036,33 @@ const MZ_TW=[
   {k:"rail",n:"Railgun",xp:120,cost:[140,150,250,380],x5:160,col:"#FF2BD6",rng:[5,5.5,6,6.6,7.2],cd:[3,2.6,2.2,1.9,1.6],dmg:[30,50,80,120,175]},
   {k:"drone",n:"Drone depot",xp:140,cost:[120,130,220,330],x5:150,col:"#8FA3B3",rng:[4,5,6,6.5,7],cnt:[2,3,4,5,6],dmg:[14,20,30,44,62],rb:[4,3.5,3,2.6,2.2]}];
 const MZ_MAX=5;
+// Tower specializations (the owner approved): at level 3 every tower takes branch a or b for good. Levels 4 and 5 keep
+// their normal stats and strengthen the branch: mzBk(t,b) is 0 off the branch, 1 at level 3, 1.25 at 4 and 1.5 at 5.
+const MZ_BR={gun:{a:["Armor-piercing","Rounds ignore armor and deal +X25% to brutes."],b:["Long barrel","+X30% range."]},
+  flame:{a:["Napalm","Zombies keep burning X3 s after they leave the flames."],b:["Wide nozzle","+X30% range."]},
+  pulse:{a:["Overload","Zombies in reach take +X20% damage from everything."],b:["Lockdown","Every 6 s it freezes every zombie in reach for X1 s (not bosses)."]},
+  tesla:{a:["Storm","The bolt jumps to N3 more zombies."],b:["Overcharge","Stuns X0.5 s longer, and the first zombie hit takes +X25%."]},
+  mine:{a:["Cluster","The blast throws 3 bomblets that each deal X30% of its damage."],b:["Quick arm","Rearms X40% faster."]},
+  wire:{a:["Razor wire","+X60% cut damage."],b:["Steel cable","+X80% durability, and it slows zombies X12% more."]},
+  mortar:{a:["Cluster shells","Each shell scatters 4 bomblets for X25% of its damage."],b:["Napalm shells","Each shell leaves a 2 s fire patch that burns for X30% of its damage a second, ignoring armor."]},
+  missile:{a:["Swarm","Fires 2 missiles at a time, each X65% damage."],b:["Bunker buster","+X50% against brutes and the titan, and ignores armor."]},
+  heli:{a:["Gunship","+X40% gun fire rate."],b:["Rocket strike","N2 more rockets a volley."]},
+  rail:{a:["Heavy slug","+X40% damage."],b:["Rapid capacitor","X30% shorter cooldown."]},
+  drone:{a:["Swarm","N2 more drones."],b:["Heavy payload","+X50% splash damage and a X30% bigger blast."]},
+  barr:{a:["Shield wall","+X60% soldier health."],b:["Rangers","Soldiers also shoot zombies up to 1.5 squares away when they aren't holding one."]}};
+const mzBk=(t,b)=>t.br===b&&t.l>=3?1+0.25*(t.l-3):0;
+// a branch's text at level l: X<n> numbers scale with the level, N<n> counts round (Rapid capacitor and Quick arm stay under 100%)
+const mzBrTxt=(k,b,l)=>{const m=1+0.25*(Math.max(3,l||3)-3);return MZ_BR[k][b][1].replace(/([XN])(\d+(?:\.\d+)?)/g,(_,f,v)=>{const x=+v*m;return f==="N"?String(Math.round(x)):String(Math.round(x*100)/100);});};
+// Permanent research (the owner approved): Intel comes from finished runs (1 per 2 waves cleared, 3 per titan) and buys
+// upgrades that every new run starts with. Levels are kept in S.maze.res, Intel in S.maze.intel.
+const MZ_RES=[{k:"cache",n:"Supply cache",d:l=>`Every run starts with +${50*l} scrap.`,c:[10,20,35,55]},
+  {k:"manual",n:"Field manuals",d:l=>l?`Runs start with ${["the Flame bunker","the Flame bunker and EDR pulse","the Flame bunker, EDR pulse and Honeypot mine"][l-1]} unlocked.`:"Start runs with more tower types unlocked.",c:[15,30,50]},
+  {k:"gate",n:"Reinforced gate",d:l=>`The base starts with +${20*l} health.`,c:[12,25,45]},
+  {k:"wg",n:"Pre-installed wall guns",d:()=>"Every run starts with the wall guns armed.",c:[40]},
+  {k:"salv",n:"Salvage training",d:l=>`+${5*l}% scrap from kills.`,c:[15,30,50]}];
+const MZ_MAN=["flame","pulse","mine"];
+const mzRes=k=>Math.max(0,(S.maze.res&&S.maze.res[k])|0);
+const mzIntel=(reached,ti)=>Math.floor(Math.max(0,reached)/2)+3*(ti||0);
 const MZ_EXR=0.45,MZ_EXD=0.35; // the top-level Autocannon's light explosive rounds: splash reach in squares, and the share of a round's damage it deals to zombies beside the target
 // How each tower looks at levels 1–5 (the owner asked for new looks as towers are upgraded; drawTower, drawMine, drawFence).
 const MZ_LOOK={
@@ -4055,7 +4085,9 @@ const MZ_FLC=(l,f)=>l===1?[255,180-140*f,40]:l===2?[255,70-50*f,30]:l===3?[90+70
 const MZ_AUTO=3; // seconds into a break before Auto sends the next wave
 const MZ_WG={cost:150,ammo:200,rate:2.5,reach:2,dmg:n=>Math.round(3*mzHpScale(n)*10)/10};
 const mzT=k=>MZ_TW.find(t=>t.k===k);
-function mzDesc(T,l){const i=Math.max(0,Math.min(MZ_MAX-1,l-1)),r=T.roam&&i+1>=T.roam?"Range: the whole map. ":T.rng?`Range ${T.min?T.min+"–":""}${T.rng[i]} squares. `:"Goes on the path. ";
+function mzDesc(T,l,br){const i=Math.max(0,Math.min(MZ_MAX-1,l-1)),r=T.k==="barr"?"":T.roam&&i+1>=T.roam?"Range: the whole map. ":T.rng?`Range ${T.min?T.min+"–":""}${T.rng[i]} squares. `:"Goes on the path. ";
+  const bt=br&&MZ_BR[T.k]&&i>=2?` ${MZ_BR[T.k][br][0]}: ${mzBrTxt(T.k,br,i+1)}`:"";return mzDesc0(T,i,r)+bt;}
+function mzDesc0(T,i,r){
   return r+({gun:()=>`${T.rate[i]} rounds a second, ${T.dmg[i]} damage each, at the zombie furthest along.${i+1>=MZ_MAX?` Light explosive rounds: zombies within ${MZ_EXR} squares of the hit take ${Math.round(MZ_EXD*100)}% of the damage.`:""}`,
     flame:()=>`Burns everything in reach for ${T.dps[i]} a second and sets it alight. Fire ignores armor.`,
     pulse:()=>`Slows every zombie in reach to ${Math.round(T.slow[i]*100)}% speed (bosses half as much). No damage.`,
@@ -4066,7 +4098,8 @@ function mzDesc(T,l){const i=Math.max(0,Math.min(MZ_MAX-1,l-1)),r=T.roam&&i+1>=T
     missile:()=>`A homing missile every ${T.cd[i]} s at the toughest zombie in reach: ${T.dmg[i]} damage, double against brutes.`,
     rail:()=>`Every ${T.cd[i]} s a slug goes through every zombie in line for ${T.dmg[i]}, ignoring armor.`,
     heli:()=>`${T.ln[i]}: ${T.roam&&i+1>=T.roam?`hunts zombies anywhere on the map, but after ${T.fuel} s in the air it flies home to refuel (${T.refuel} s on the pad). It`:`flies out to zombies within ${T.rng[i]} squares of its pad and`} fires ${T.rate[i]} rounds a second for ${T.dmg[i]} each${T.rk[i]?`, plus ${T.rk[i]} rockets every ${T.rkcd[i]} s for ${T.rkd[i]} damage across ${T.rkr[i]} squares`:""}.`,
-    drone:()=>`${T.cnt[i]} drones dive at zombies for ${T.dmg[i]} splash damage and are rebuilt ${T.rb[i]} s after each dive.`})[T.k]();}
+    drone:()=>`${T.cnt[i]} drones dive at zombies for ${T.dmg[i]} splash damage and are rebuilt ${T.rb[i]} s after each dive.`,
+    barr:()=>`${T.men[i]} soldiers go to the nearest road square, and each holds one zombie in place (not the titan), fighting it for ${T.dmg[i]} a second. ${T.shp[i]} health each (more on later waves); a fallen soldier is replaced in ${T.rsp[i]} s.`})[T.k]();}
 // A seeded random generator, so a saved run rebuilds the same maze.
 function mzRng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 // The maze: a random walk over a 9×6 grid of junctions (every other square), from the left edge to the right edge,
@@ -4092,8 +4125,8 @@ const mzSpd=()=>Math.max(1,Math.min(4,S.maze.spd||(S.maze.fast?2:1))); // game s
 const mzSc=()=>infScrap()?"∞":String(Math.floor(MZ.run.scrap)),mzXp=()=>infXP()?"∞":String(Math.floor(MZ.run.xp));
 // The saved run (S.maze.run): written at the start of every wave and when you leave during a break, so leaving
 // mid-wave replays that wave from its start, like the Holdout.
-function mzSnap(){const R=MZ.run;S.maze.run={seed:R.seed,n:R.n,hp:R.hp,scrap:R.scrap,xp:R.xp,es:R.es,ex:R.ex,kills:R.kills,un:R.un.slice(),wg:R.wg||0,wa:R.wa||0,
-  tw:MZ.tw.map(t=>({k:t.k,x:t.x,y:t.y,l:t.l,s:t.spent})),d:new Date().toISOString().slice(0,10)};}
+function mzSnap(){const R=MZ.run;S.maze.run={seed:R.seed,n:R.n,hp:R.hp,mhp:R.mhp||MZ_HP,sv:R.sv||0,ti:R.ti||0,scrap:R.scrap,xp:R.xp,es:R.es,ex:R.ex,kills:R.kills,un:R.un.slice(),wg:R.wg||0,wa:R.wa||0,
+  tw:MZ.tw.map(t=>Object.assign({k:t.k,x:t.x,y:t.y,l:t.l,s:t.spent},t.br?{b:t.br}:{})),d:new Date().toISOString().slice(0,10)};}
 function mzSave(){if(MZ&&!MZ.over&&MZ.st==="break")mzSnap();save();}
 
 function viewMaze(){
@@ -4107,17 +4140,22 @@ function viewMaze(){
   const cv=document.getElementById("mzc"),fld=cv.parentNode,hud=document.getElementById("mzh"),c=cv.getContext("2d"),still=matchMedia("(prefers-reduced-motion: reduce)").matches;
   let W=0,H=0,dpr=1,cs=20,ox=0,oy=0,tr=false,bg=null,raf=0,last=performance.now(),hudT=0;
   // ---- the run ----
-  const start=sv=>{const seed=sv?sv.seed:(Math.random()*2**31)>>>0,m=mzMake(seed);
-    MZ={run:Object.assign({seed,n:1,hp:MZ_HP,scrap:MZ_START,xp:0,es:0,ex:0,kills:0,un:["gun"],wg:0,wa:0},sv?JSON.parse(JSON.stringify(sv)):{}),
-      path:m.path,grid:m.grid,L:m.path.length,tw:[],occ:new Map(),en:[],rounds:[],shells:[],missiles:[],rockets:[],bolts:[],beams:[],fx:[],
+  // a new run starts with the permanent research (MZ_RES): more scrap, unlocked towers, a stronger gate, wall guns, salvage
+  const start=sv=>{const seed=sv?sv.seed:(Math.random()*2**31)>>>0,m=mzMake(seed),mhp=MZ_HP+20*mzRes("gate"),wg=mzRes("wg")?1:0;
+    MZ={run:Object.assign({seed,n:1,hp:mhp,mhp,sv:mzRes("salv"),ti:0,scrap:MZ_START+50*mzRes("cache"),xp:0,es:0,ex:0,kills:0,un:["gun"].concat(MZ_MAN.slice(0,mzRes("manual"))),wg,wa:wg?MZ_WG.ammo:0},sv?JSON.parse(JSON.stringify(sv)):{}),
+      path:m.path,grid:m.grid,L:m.path.length,tw:[],occ:new Map(),en:[],rounds:[],shells:[],missiles:[],rockets:[],bolts:[],beams:[],fx:[],fires:[],
       st:"break",t:0,q:[],sT:0,pick:null,sel:null,paused:false,over:false,time:0,bhit:0,hov:null,msg:"",msgT:0,ask:false,pl:null,plT:6,pile:2,pileT:0,wt:null,sk:null,bt:0};
     delete MZ.run.tw;delete MZ.run.d;
-    ((sv&&sv.tw)||[]).forEach(o=>{if(mzT(o.k))addTower(o.k,o.x,o.y,o.l,o.s);});
+    if(!MZ.run.mhp)MZ.run.mhp=MZ_HP;
+    ((sv&&sv.tw)||[]).forEach(o=>{if(mzT(o.k)){const t=addTower(o.k,o.x,o.y,o.l,o.s);if(o.b==="a"||o.b==="b")t.br=o.b;if(t.k==="wire")t.hp=fenceHp(t);}});
     baseLay();MZ.t=MZ.run.n===1?MZ_FIRST:MZ_BREAK;if(!sv)mzSnap();save();layout();hudKey="";drawHud(true);showPause(false);};
   const key=(x,y)=>x+","+y;
   function addTower(k,x,y,l,spent){const T=mzT(k),t={k,x,y,l:l||1,spent:spent||T.cost[0],cd:0.4+Math.random()*0.4,a:-Math.PI/2,off:0,fire:0,flash:0,ch:0};
-    if(k==="drone")t.dr=[];if(k==="heli")t.h={x,y,a:-Math.PI/2,alt:0,gcd:0,rcd:1,sp:Math.random()*6};if(k==="wire")t.hp=T.hp[t.l-1];if(k==="mine")t.rt=0;MZ.tw.push(t);MZ.occ.set(key(x,y),t);return t;}
+    if(k==="drone")t.dr=[];if(k==="heli")t.h={x,y,a:-Math.PI/2,alt:0,gcd:0,rcd:1,sp:Math.random()*6};if(k==="wire")t.hp=T.hp[t.l-1];if(k==="mine")t.rt=0;if(k==="barr")t.men=[];MZ.tw.push(t);MZ.occ.set(key(x,y),t);return t;}
   const lv=(t,arr)=>arr[t.l-1];
+  // stats with the tower's branch applied (MZ_BR)
+  const rg=t=>{const T=mzT(t.k);return T.rng?lv(t,T.rng)*((t.k==="gun"||t.k==="flame")?1+0.3*mzBk(t,"b"):1):0;};
+  const fenceHp=t=>lv(t,mzT("wire").hp)*(1+0.8*mzBk(t,"b"));
   // ---- geometry: logical squares (x across 0..18, y down 0..12); portrait screens turn the maze on its side ----
   const cp=(x,y)=>tr?[ox+(y+0.5)*cs,oy+(x+0.5)*cs]:[ox+(x+0.5)*cs,oy+(y+0.5)*cs];
   const cellAt=(X,Y)=>{const dx=Math.floor((X-ox)/cs),dy=Math.floor((Y-oy)/cs),x=tr?dy:dx,y=tr?dx:dy;return x>=0&&y>=0&&x<MZ_C&&y<MZ_R?[x,y]:null;};
@@ -4162,13 +4200,37 @@ function viewMaze(){
     MZ.msg=`WAVE ${R.n} CLEARED · +${b} SCRAP · +${x} XP${re?" · WALL GUNS RESTOCKED":""}`;MZ.msgT=re?3.5:2.5;R.n++;MZ.st="break";MZ.t=MZ_BREAK;MZ.bt=0;mzSnap();save();hudKey="";}
   function lose(quit){if(MZ.over)return;const R=MZ.run;MZ.over=true;MZ.paused=false;MZ.st="over";MZ.quit=!!quit;
     const bs=Math.floor(R.es*END_BANK),bx=Math.floor(R.ex*END_BANK),M=S.maze;M.run=null;M.runs=(M.runs||0)+1;M.bestKills=Math.max(M.bestKills||0,R.kills);
-    S.base.scrap=(S.base.scrap||0)+bs;MZ.res={bs,bx,reached:R.n-1};save();if(bx)award(bx);hudKey="";drawHud(true);showOver();}
+    const intel=mzIntel(R.n-1,R.ti);M.intel=(M.intel||0)+intel;M.intelAll=(M.intelAll||0)+intel;
+    S.base.scrap=(S.base.scrap||0)+bs;MZ.res={bs,bx,reached:R.n-1,intel};save();if(bx)award(bx);hudKey="";drawHud(true);showOver();}
   // ---- damage ----
-  function hurt(e,dmg,src){if(e.hp<=0)return;let d=dmg;if(e.ar&&src!=="fire"&&src!=="rail"&&src!=="wire")d=Math.max(d*0.25,d-e.ar);e.hp-=d;e.hit=0.08;if(e.hp<=0)kill(e);}
-  function kill(e){const R=MZ.run,km=mzRewX(R.n),ksc=e.sc*km,kxp=e.xp*km;R.scrap+=ksc;R.es+=ksc;R.xp+=kxp;R.ex+=kxp;R.kills++;S.base.kills=(S.base.kills||0)+1;
+  // armor comes off every hit except fire, fences, the railgun and armor-piercing hits ("ap"); Overload pulses (e.vul) add to every hit
+  function hurt(e,dmg,src){if(e.hp<=0)return;let d=dmg*(e.vul||1);if(e.ar&&src!=="fire"&&src!=="rail"&&src!=="wire"&&src!=="ap")d=Math.max(d*0.25,d-e.ar);e.hp-=d;e.hit=0.08;if(e.hp<=0)kill(e);}
+  function kill(e){const R=MZ.run,km=mzRewX(R.n),ksc=e.sc*km*(1+0.05*(R.sv||0)),kxp=e.xp*km;R.scrap+=ksc;R.es+=ksc;R.xp+=kxp;R.ex+=kxp;R.kills++;if(e.k==="titan")R.ti=(R.ti||0)+1;S.base.kills=(S.base.kills||0)+1;
     MZ.fx.push({k:"pop",x:e.x,y:e.y,t:0,T:0.45,c:e.k==="titan"?"#B388FF":"#9CFF57",r:e.t==="b"?0.7:0.4});snd(e.k==="titan"?"bossdie":"squish",e.x);}
   const blast=(x,y,r,dmg,src,fx)=>{MZ.en.forEach(e=>{if(e.hp>0&&(e.x-x)**2+(e.y-y)**2<=r*r)hurt(e,dmg,src);});MZ.fx.push(fx||{k:"boom",x,y,t:0,T:0.5,r});};
   const inR=(t,e,r)=>(e.x-t.x)**2+(e.y-t.y)**2<=r*r;
+  // Cluster branches: n bomblets scattered within sp squares of (x,y)
+  const bomblets=(x,y,n,sp,dmg,r,src)=>{for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,d=sp*(0.4+0.6*Math.random()),bx=x+Math.cos(a)*d,by=y+Math.sin(a)*d;blast(bx,by,r,dmg,src,{k:"boom",x:bx,y:by,t:0,T:0.4,r});}};
+  // Barracks soldiers (the owner approved): they walk from the barracks to their posts around the rally point (the road
+  // square nearest the barracks), and each holds the first zombie that reaches it (never the titan) until one of them falls.
+  // Held zombies hit the soldier for 4 × their base damage a second; soldiers hit every 0.5 s. A fallen soldier comes back
+  // from the barracks after rsp s. Health grows with the wave like the horde's (mzHpScale). Rangers also shoot from their posts.
+  function rally(t){if(t.ri!=null)return t.ri;let bi=1,bd=1e9;for(let i=1;i<MZ.L-1;i++){const p=MZ.path[i],dd=(p[0]-t.x)**2+(p[1]-t.y)**2;if(dd<bd-1e-6||(Math.abs(dd-bd)<1e-6&&i>bi)){bd=dd;bi=i;}}return t.ri=bi;}
+  const menPost=(t,j,n)=>{const pd=rally(t)+(j-(n-1)/2)*0.3;return [pd,posAt(pd,(j%2?1:-1)*0.13)];};
+  function stepBarr(t,T,dt){const n=lv(t,T.men),mx=lv(t,T.shp)*mzHpScale(MZ.run.n)*(1+0.6*mzBk(t,"a")),rk=mzBk(t,"b"),dm=lv(t,T.dmg)*0.5;
+    while(t.men.length<n)t.men.push({st:"walk",hp:mx,max:mx,x:t.x,y:t.y,e:null,rt:0,cd:0,f:0,a:0,ph:Math.random()*6});
+    t.men.forEach((q,j)=>{if(q.max!==mx){q.hp*=mx/q.max;q.max=mx;}q.f=Math.max(0,q.f-dt);const [pd,p]=menPost(t,j,n);
+      if(q.st==="dead"){q.rt-=dt;if(q.rt<=0){q.st="walk";q.hp=q.max;q.x=t.x;q.y=t.y;}return;}
+      if(q.e&&(q.e.hp<=0||q.e.blk!==q))q.e=null;
+      if(q.st==="walk"){const dx=p[0]-q.x,dy=p[1]-q.y,dd=Math.hypot(dx,dy),sp=2.2*dt;if(dd<=sp){q.x=p[0];q.y=p[1];q.st="post";}else{q.x+=dx/dd*sp;q.y+=dy/dd*sp;}return;}
+      if(!q.e){let b=null;for(const e of MZ.en)if(e.hp>0&&!e.blk&&e.k!=="titan"&&e.d>=pd-0.35&&e.d<=pd+0.1&&(!b||e.d>b.d))b=e;if(b){b.blk=q;q.e=b;}}
+      q.cd-=dt;
+      if(q.e){const e=q.e;q.a=Math.atan2(e.y-q.y,e.x-q.x);if(e.stun<=0)q.hp-=4*e.dm*dt;
+        if(q.cd<=0){q.cd=0.5;q.f=0.1;hurt(e,dm,"squad");}
+        if(q.hp<=0){q.hp=0;q.st="dead";q.rt=lv(t,T.rsp);if(e.blk===q)e.blk=null;q.e=null;MZ.fx.push({k:"pop",x:q.x,y:q.y,t:0,T:0.45,c:"#C2A468",r:0.35});snd("thud",q.x);}}
+      else if(rk&&q.cd<=0){let b=null,bd=2.25;for(const e of MZ.en){if(e.hp<=0||e.d<0)continue;const dd=(e.x-q.x)**2+(e.y-q.y)**2;if(dd<bd){bd=dd;b=e;}}
+        if(b){q.cd=0.5;q.f=0.1;q.a=Math.atan2(b.y-q.y,b.x-q.x);MZ.rounds.push({x:q.x,y:q.y,e:b,dmg:dm*rk,sq:1});snd("rifle",q.x);}else q.cd=0.15;}});
+    if(t.men.length>n)t.men.length=n;}
   const first=(t,r,ok)=>{let b=null;for(const e of MZ.en)if(e.hp>0&&e.d>=0&&inR(t,e,r)&&(!ok||ok(e))&&(!b||e.d>b.d))b=e;return b;};
   // ---- the frame ----
   function update(dt){MZ.time+=dt;const R=MZ.run;if(MZ.msgT>0)MZ.msgT-=dt;if(MZ.bhit>0)MZ.bhit-=dt;stepBase(dt);
@@ -4178,11 +4240,12 @@ function viewMaze(){
     Music.mode(MZ.en.some(e=>e.k==="titan")?"boss":"night");
     const pulses=MZ.tw.filter(t=>t.k==="pulse"&&t.off<=0),traps=MZ.tw.filter(t=>t.k==="wire");
     // zombies
-    for(const e of MZ.en){if(e.hp<=0)continue;e.ph+=dt*(2+e.sp*1.6);if(e.hit>0)e.hit-=dt;if(e.emp>0)e.emp-=dt*1.5;
-      let mul=1;for(const t of pulses)if(inR(t,e,lv(t,mzT("pulse").rng)))mul=Math.min(mul,lv(t,mzT("pulse").slow));
-      for(const t of traps)if(t.hp>0&&Math.abs(e.x-t.x)<0.5&&Math.abs(e.y-t.y)<0.5&&e.d>=0){const T=mzT("wire");mul=Math.min(mul,lv(t,T.slow));hurt(e,lv(t,T.dps)*dt,"wire");t.hp-=dt*(e.t==="b"?3:1);if(t.hp<=0){t.hp=0;t.rt=lv(t,T.fix);snd("zap",t.x);}}
+    for(const e of MZ.en){if(e.hp<=0)continue;e.ph+=dt*(2+e.sp*1.6);if(e.hit>0)e.hit-=dt;if(e.emp>0)e.emp-=dt*1.5;e.vul=1;
+      let mul=1;for(const t of pulses)if(inR(t,e,lv(t,mzT("pulse").rng))){mul=Math.min(mul,lv(t,mzT("pulse").slow));const ov=mzBk(t,"a");if(ov)e.vul=Math.max(e.vul,1+0.2*ov);} // Overload: zombies in reach take more damage
+      for(const t of traps)if(t.hp>0&&Math.abs(e.x-t.x)<0.5&&Math.abs(e.y-t.y)<0.5&&e.d>=0){const T=mzT("wire");mul=Math.min(mul,lv(t,T.slow)*(1-0.12*mzBk(t,"b")));hurt(e,lv(t,T.dps)*(1+0.6*mzBk(t,"a"))*dt,"wire");t.hp-=dt*(e.t==="b"?3:1);if(t.hp<=0){t.hp=0;t.rt=lv(t,T.fix);snd("zap",t.x);}}
       if(e.k==="titan")mul=1-(1-mul)/2;
-      if(e.stun>0)e.stun-=dt;else e.d+=e.sp*mul*dt;
+      if(e.blk&&(e.blk.st!=="post"||e.blk.e!==e))e.blk=null; // a soldier who fell or moved lets go
+      if(e.stun>0)e.stun-=dt;else if(!e.blk)e.d+=e.sp*mul*dt; // a zombie held by a Barracks soldier stays put
       if(e.burn>0){e.burn-=dt;hurt(e,e.bd*dt,"fire");if(e.hp<=0)continue;}
       const p=posAt(e.d,e.off);e.x=p[0];e.y=p[1];const sx=tr?p[3]:p[2];if(sx)e.face=sx;
       if(e.k==="medic")for(const o of MZ.en)if(o!==e&&o.hp>0&&o.hp<o.max&&(o.x-e.x)**2+(o.y-e.y)**2<2.25)o.hp=Math.min(o.max,o.hp+o.max*(o.k==="titan"?0.01:0.04)*dt);
@@ -4192,27 +4255,30 @@ function viewMaze(){
       if(e.d>=MZ.L-0.55){e.hp=0;e.leak=true;R.hp-=e.dm;MZ.bhit=0.5;skLeak(2+Math.min(4,e.dm));snd(e.k==="titan"?"bigboom":"thud",MZ_C-0.5);if(R.hp<=0){R.hp=0;}}}
     // towers
     const inc=new Map();MZ.rounds.forEach(r=>inc.set(r.e,(inc.get(r.e)||0)+r.dmg)); // damage already on its way to each zombie
-    for(const t of MZ.tw){const T=mzT(t.k);if(t.flash>0)t.flash-=dt;if(t.off>0){t.off-=dt;continue;}t.cd-=dt;t.fire=Math.max(0,t.fire-dt);
+    for(const t of MZ.tw){const T=mzT(t.k);if(t.flash>0)t.flash-=dt;if(t.k==="barr")stepBarr(t,T,dt); // soldiers keep fighting through an EMP
+      if(t.off>0){t.off-=dt;continue;}t.cd-=dt;t.fire=Math.max(0,t.fire-dt);
       if(t.k==="gun"){t.hot=Math.max(0,(t.hot||0)-dt);t.spin=(t.spin||0)+dt*(t.hot>0?28:2);} // the minigun barrels spin up while firing
-      if(t.k==="gun"&&t.cd<=0){const e=first(t,lv(t,T.rng),t.l>=MZ_MAX?o=>o.hp-(inc.get(o)||0)>0:null);if(e){if(t.l>=MZ_MAX)inc.set(e,(inc.get(e)||0)+lv(t,T.dmg)); /* the minigun skips zombies its rounds will already kill */t.a=Math.atan2(e.y-t.y,e.x-t.x);MZ.rounds.push({x:t.x+Math.cos(t.a)*0.35,y:t.y+Math.sin(t.a)*0.35,e,dmg:lv(t,T.dmg),side:t.ch^=1,l:t.l,ex:t.l>=MZ_MAX?1:0});t.cd=1/lv(t,T.rate);t.flash=0.06;t.hot=0.6;snd("gun",t.x);}else t.cd=0.1;}
-      else if(t.k==="flame"){let any=null;const r=lv(t,T.rng),dps=lv(t,T.dps);for(const e of MZ.en)if(e.hp>0&&e.d>=0&&inR(t,e,r)){hurt(e,dps*dt,"fire");e.burn=1.5;e.bd=Math.max(e.bd,dps*0.3);if(!any||e.d>any.d)any=e;}
+      if(t.k==="gun"&&t.cd<=0){const e=first(t,rg(t),t.l>=MZ_MAX?o=>o.hp-(inc.get(o)||0)>0:null);if(e){if(t.l>=MZ_MAX)inc.set(e,(inc.get(e)||0)+lv(t,T.dmg)); /* the minigun skips zombies its rounds will already kill */t.a=Math.atan2(e.y-t.y,e.x-t.x);MZ.rounds.push({x:t.x+Math.cos(t.a)*0.35,y:t.y+Math.sin(t.a)*0.35,e,dmg:lv(t,T.dmg),side:t.ch^=1,l:t.l,ex:t.l>=MZ_MAX?1:0,ap:mzBk(t,"a")});t.cd=1/lv(t,T.rate);t.flash=0.06;t.hot=0.6;snd("gun",t.x);}else t.cd=0.1;}
+      else if(t.k==="flame"){let any=null;const r=rg(t),dps=lv(t,T.dps),nb=mzBk(t,"a");for(const e of MZ.en)if(e.hp>0&&e.d>=0&&inR(t,e,r)){hurt(e,dps*dt,"fire");e.burn=Math.max(e.burn,nb?3*nb:1.5);e.bd=Math.max(e.bd,dps*0.3);if(!any||e.d>any.d)any=e;}
         if(any){t.a=Math.atan2(any.y-t.y,any.x-t.x);t.fire=0.15;if(t.cd<=0){snd("flame",t.x);t.cd=0.5;}}}
-      else if(t.k==="tesla"&&t.cd<=0){const e=first(t,lv(t,T.rng));if(e){const hit=[e];let cur=e;for(let k=0;k<lv(t,T.chain);k++){let nb=null,bd=2.56;for(const o of MZ.en){if(o.hp<=0||o.d<0||hit.includes(o))continue;const dd=(o.x-cur.x)**2+(o.y-cur.y)**2;if(dd<bd){bd=dd;nb=o;}}if(!nb)break;hit.push(nb);cur=nb;}
-          MZ.bolts.push({pts:[[t.x,t.y]].concat(hit.map(o=>[o.x,o.y])),t:0.25,c:MZ_LOOK.tesla[t.l-1]});hit.forEach(o=>{hurt(o,lv(t,T.dmg),"tesla");if(o.k!=="titan")o.stun=Math.max(o.stun,lv(t,T.stun));});t.cd=lv(t,T.cd);t.flash=0.2;snd("zap",t.x);}else t.cd=0.1;}
-      else if(t.k==="mortar"&&t.cd<=0){const e=first(t,lv(t,T.rng),o=>!inR(t,o,T.min));if(e){const fl=0.9,p=posAt(e.d+e.sp*fl*(e.stun>0?0:1),e.off);MZ.shells.push({sx:t.x,sy:t.y,tx:p[0],ty:p[1],t:0,T:fl,dmg:lv(t,T.dmg),r:lv(t,T.r),l:t.l});
+      else if(t.k==="pulse"&&mzBk(t,"b")&&t.cd<=0){const r=lv(t,T.rng),k2=mzBk(t,"b"),hit=MZ.en.filter(o=>o.hp>0&&o.d>=0&&o.k!=="titan"&&inR(t,o,r)); // Lockdown
+        if(hit.length){hit.forEach(o=>{o.stun=Math.max(o.stun,k2);});t.cd=6;t.flash=0.3;MZ.fx.push({k:"emp",x:t.x,y:t.y,t:0,T:0.6,r});snd("zap",t.x);}else t.cd=0.2;}
+      else if(t.k==="tesla"&&t.cd<=0){const e=first(t,lv(t,T.rng)),ka=mzBk(t,"a"),kb=mzBk(t,"b");if(e){const hit=[e];let cur=e;for(let k=0;k<lv(t,T.chain)+Math.round(3*ka);k++){let nb=null,bd=2.56;for(const o of MZ.en){if(o.hp<=0||o.d<0||hit.includes(o))continue;const dd=(o.x-cur.x)**2+(o.y-cur.y)**2;if(dd<bd){bd=dd;nb=o;}}if(!nb)break;hit.push(nb);cur=nb;}
+          MZ.bolts.push({pts:[[t.x,t.y]].concat(hit.map(o=>[o.x,o.y])),t:0.25,c:MZ_LOOK.tesla[t.l-1]});hit.forEach((o,j)=>{hurt(o,lv(t,T.dmg)*(j?1:1+0.25*kb),"tesla");if(o.k!=="titan")o.stun=Math.max(o.stun,lv(t,T.stun)+0.5*kb);});t.cd=lv(t,T.cd);t.flash=0.2;snd("zap",t.x);}else t.cd=0.1;}
+      else if(t.k==="mortar"&&t.cd<=0){const e=first(t,lv(t,T.rng),o=>!inR(t,o,T.min));if(e){const fl=0.9,p=posAt(e.d+e.sp*fl*(e.stun>0?0:1),e.off);MZ.shells.push({sx:t.x,sy:t.y,tx:p[0],ty:p[1],t:0,T:fl,dmg:lv(t,T.dmg),r:lv(t,T.r),l:t.l,cl:mzBk(t,"a"),np:mzBk(t,"b")});
           t.a=Math.atan2(p[1]-t.y,p[0]-t.x);t.cd=lv(t,T.cd);t.flash=0.15;snd("thump",t.x);}else t.cd=0.1;}
       else if(t.k==="missile"&&t.cd<=0){let e=null;const r=lv(t,T.rng);for(const o of MZ.en)if(o.hp>0&&o.d>=0&&inR(t,o,r)&&(!e||o.hp>e.hp))e=o;
-        if(e){const a=Math.atan2(e.y-t.y,e.x-t.x)+(Math.random()-0.5)*1.4;MZ.missiles.push({x:t.x,y:t.y,a,e,dmg:lv(t,T.dmg),t:0,tr:[],l:t.l});t.cd=lv(t,T.cd);t.flash=0.2;t.ch=(t.ch+1)%4;snd("jet",t.x);}else t.cd=0.1;}
-      else if(t.k==="rail"){const e=first(t,lv(t,T.rng));if(e)t.a=Math.atan2(e.y-t.y,e.x-t.x);if(t.cd<=0&&e){const r=lv(t,T.rng),ux=Math.cos(t.a),uy=Math.sin(t.a),x1=t.x+ux*r,y1=t.y+uy*r;
-          for(const o of MZ.en){if(o.hp<=0||o.d<0)continue;const px=o.x-t.x,py=o.y-t.y,s=px*ux+py*uy;if(s<0||s>r)continue;if(Math.abs(px*uy-py*ux)<=0.38)hurt(o,lv(t,T.dmg),"rail");}
-          MZ.beams.push({x0:t.x,y0:t.y,x1,y1,t:0.35});t.cd=lv(t,T.cd);t.flash=0.25;snd("rail",t.x);}else if(t.cd<=0)t.cd=0.1;}
-      else if(t.k==="drone"){const n=lv(t,T.cnt),r=lv(t,T.rng);while(t.dr.length<n)t.dr.push({st:"hover",x:t.x,y:t.y,rt:0,e:null,ph:Math.random()*6});
+        if(e){const sw=mzBk(t,"a"),n2=sw?2:1;for(let j=0;j<n2;j++){const a=Math.atan2(e.y-t.y,e.x-t.x)+(Math.random()-0.5)*1.4+(n2>1?(j?0.5:-0.5):0);MZ.missiles.push({x:t.x,y:t.y,a,e,dmg:lv(t,T.dmg)*(sw?0.65*sw:1),t:0,tr:[],l:t.l,bb:mzBk(t,"b")});}t.cd=lv(t,T.cd);t.flash=0.2;t.ch=(t.ch+1)%4;snd("jet",t.x);}else t.cd=0.1;}
+      else if(t.k==="rail"){const e=first(t,lv(t,T.rng));if(e)t.a=Math.atan2(e.y-t.y,e.x-t.x);if(t.cd<=0&&e){const r=lv(t,T.rng),ux=Math.cos(t.a),uy=Math.sin(t.a),x1=t.x+ux*r,y1=t.y+uy*r,dm=lv(t,T.dmg)*(1+0.4*mzBk(t,"a"));
+          for(const o of MZ.en){if(o.hp<=0||o.d<0)continue;const px=o.x-t.x,py=o.y-t.y,s=px*ux+py*uy;if(s<0||s>r)continue;if(Math.abs(px*uy-py*ux)<=0.38)hurt(o,dm,"rail");}
+          MZ.beams.push({x0:t.x,y0:t.y,x1,y1,t:0.35});t.cd=lv(t,T.cd)*(1-0.3*mzBk(t,"b"));t.flash=0.25;snd("rail",t.x);}else if(t.cd<=0)t.cd=0.1;}
+      else if(t.k==="drone"){const n=lv(t,T.cnt)+Math.round(2*mzBk(t,"a")),r=lv(t,T.rng),hb=mzBk(t,"b");while(t.dr.length<n)t.dr.push({st:"hover",x:t.x,y:t.y,rt:0,e:null,ph:Math.random()*6});
         t.dr.forEach((q,i)=>{const ha=MZ.time*1.6+i*Math.PI*2/n,hx=t.x+Math.cos(ha)*0.42,hy=t.y+Math.sin(ha)*0.42-0.2;
           if(q.st==="build"){q.rt-=dt;q.x=t.x;q.y=t.y;if(q.rt<=0)q.st="hover";return;}
           if(q.st==="hover"){q.x+=(hx-q.x)*Math.min(1,dt*6);q.y+=(hy-q.y)*Math.min(1,dt*6);
             if(t.cd<=0){const tgt=first(t,r,o=>o.t==="b"||!t.dr.some(z=>z.st==="dive"&&z.e===o));if(tgt){q.st="dive";q.e=tgt;t.cd=0.4;}}return;}
           if(q.e&&q.e.hp<=0)q.e=first(t,r);if(!q.e){q.st="hover";return;}
-          const dx=q.e.x-q.x,dy=q.e.y-q.y,dd=Math.hypot(dx,dy),sp=6*dt;if(dd<=sp+0.1){blast(q.e.x,q.e.y,0.6,lv(t,T.dmg),"drone");snd("boom",q.x);q.st="build";q.rt=lv(t,T.rb);q.e=null;}else{q.x+=dx/dd*sp;q.y+=dy/dd*sp;}});}
+          const dx=q.e.x-q.x,dy=q.e.y-q.y,dd=Math.hypot(dx,dy),sp=6*dt;if(dd<=sp+0.1){blast(q.e.x,q.e.y,0.6*(1+0.3*hb),lv(t,T.dmg)*(1+0.5*hb),"drone");snd("boom",q.x);q.st="build";q.rt=lv(t,T.rb);q.e=null;}else{q.x+=dx/dd*sp;q.y+=dy/dd*sp;}});}
       else if(t.k==="heli"){const h=t.h,ro=!!T.roam&&t.l>=T.roam;if(h.fuel==null||!ro){h.fuel=T.fuel;h.rf=0;}
         const r=ro?99:lv(t,T.rng),e=h.rf?null:first(t,r); // out of fuel: no targets until it has refueled on its pad
         h.gcd-=dt;h.rcd-=dt;let gx=t.x,gy=t.y;
@@ -4225,25 +4291,31 @@ function viewMaze(){
           else if(home&&h.alt<=0){h.fuel=Math.min(T.fuel,h.fuel+T.fuel/T.refuel*dt);if(h.fuel>=T.fuel)h.rf=0;}} // tops up on the pad
         const want=e?Math.atan2(e.y-h.y,e.x-h.x):md>0.08?Math.atan2(my,mx):h.a,da=((want-h.a+Math.PI*3)%(Math.PI*2))-Math.PI;h.a+=Math.max(-5*dt,Math.min(5*dt,da));
         if(e&&h.alt>0.8){const de=Math.hypot(e.x-h.x,e.y-h.y);
-          if(de<=2.4&&h.gcd<=0){MZ.rounds.push({x:h.x+Math.cos(h.a)*0.3,y:h.y+Math.sin(h.a)*0.3,e,dmg:lv(t,T.dmg),l:t.l,hc:1});h.gcd=1/lv(t,T.rate);t.flash=0.06;snd("rifle",h.x);}
-          const n=lv(t,T.rk);if(n&&h.rcd<=0&&de<=3.2){for(let k=0;k<n;k++){const p=posAt(e.d+e.sp*(0.25+k*0.04),e.off);MZ.rockets.push({x:h.x,y:h.y,tx:p[0]+(Math.random()-0.5)*0.3,ty:p[1]+(Math.random()-0.5)*0.3,dmg:lv(t,T.rkd),r:lv(t,T.rkr),dl:k*0.09,tr:[]});}
+          if(de<=2.4&&h.gcd<=0){MZ.rounds.push({x:h.x+Math.cos(h.a)*0.3,y:h.y+Math.sin(h.a)*0.3,e,dmg:lv(t,T.dmg),l:t.l,hc:1});h.gcd=1/(lv(t,T.rate)*(1+0.4*mzBk(t,"a")));t.flash=0.06;snd("rifle",h.x);}
+          const n=lv(t,T.rk)?lv(t,T.rk)+Math.round(2*mzBk(t,"b")):0;if(n&&h.rcd<=0&&de<=3.2){for(let k=0;k<n;k++){const p=posAt(e.d+e.sp*(0.25+k*0.04),e.off);MZ.rockets.push({x:h.x,y:h.y,tx:p[0]+(Math.random()-0.5)*0.3,ty:p[1]+(Math.random()-0.5)*0.3,dmg:lv(t,T.rkd),r:lv(t,T.rkr),dl:k*0.09,tr:[]});}
             h.rcd=lv(t,T.rkcd);snd("jet",h.x);}}}
-      else if(t.k==="mine"){if(t.rt>0){t.rt-=dt;}else if(MZ.en.some(e=>e.hp>0&&e.d>=0&&Math.abs(e.x-t.x)<0.45&&Math.abs(e.y-t.y)<0.45)){blast(t.x,t.y,lv(t,T.r),lv(t,T.dmg),"mine",{k:"mb",l:t.l,x:t.x,y:t.y,t:0,T:MZ_LOOK.mineT[t.l-1],r:lv(t,T.r),sd:Math.random()*6});t.rt=lv(t,T.rearm);snd("boom",t.x);}}
-      else if(t.k==="wire"&&t.hp<=0){t.rt-=dt;if(t.rt<=0)t.hp=lv(t,T.hp);}}
+      else if(t.k==="mine"){if(t.rt>0){t.rt-=dt;}else if(MZ.en.some(e=>e.hp>0&&e.d>=0&&Math.abs(e.x-t.x)<0.45&&Math.abs(e.y-t.y)<0.45)){blast(t.x,t.y,lv(t,T.r),lv(t,T.dmg),"mine",{k:"mb",l:t.l,x:t.x,y:t.y,t:0,T:MZ_LOOK.mineT[t.l-1],r:lv(t,T.r),sd:Math.random()*6});
+          const cl=mzBk(t,"a");if(cl)bomblets(t.x,t.y,3,0.8,lv(t,T.dmg)*0.3*cl,0.45,"mine"); // Cluster
+          t.rt=lv(t,T.rearm)*(1-0.4*mzBk(t,"b"));snd("boom",t.x);}}
+      else if(t.k==="wire"&&t.hp<=0){t.rt-=dt;if(t.rt<=0)t.hp=fenceHp(t);}}
     // the wall guns: the turrets on the base wall shoot zombies within MZ_WG.reach squares of the gate, while the pool lasts
     if(R.wg&&MZ.bl){const B=MZ.bl,inc=new Map();MZ.rounds.forEach(r=>inc.set(r.e,(inc.get(r.e)||0)+r.dmg));if(!MZ.wt||MZ.wt.length!==B.tur.length)MZ.wt=B.tur.map(()=>({cd:Math.random()*0.4,a:Math.PI,fl:0}));
       MZ.wt.forEach((w,i)=>{w.fl=Math.max(0,w.fl-dt);w.cd-=dt;if(w.cd>0)return;w.cd=0.1;if(R.wa<=0)return;const x=B.X0+0.16,y=B.tur[i];let b=null;
         for(const e of MZ.en)if(e.hp>0&&e.d>=MZ.L-0.5-MZ_WG.reach&&e.hp-(inc.get(e)||0)>0&&(!b||e.d>b.d))b=e; // the zombie nearest the gate that isn't already covered
         if(!b)return;w.a=Math.atan2(b.y-y,b.x-x);const dmg=MZ_WG.dmg(R.n);MZ.rounds.push({x:x+Math.cos(w.a)*0.3,y:y+Math.sin(w.a)*0.3,e:b,dmg,w:1});inc.set(b,(inc.get(b)||0)+dmg);R.wa--;w.cd=1/MZ_WG.rate;w.fl=0.06;snd("gun",x);});}
     // shots in flight
-    MZ.rounds=MZ.rounds.filter(r=>{if(r.e.hp<=0)return false;const dx=r.e.x-r.x,dy=r.e.y-r.y,dd=Math.hypot(dx,dy),sp=16*dt;if(dd<=sp){hurt(r.e,r.dmg,"gun");if(r.ex){const gx=r.e.x,gy=r.e.y,R2=MZ_EXR*MZ_EXR;MZ.en.forEach(o=>{if(o!==r.e&&o.hp>0&&(o.x-gx)**2+(o.y-gy)**2<=R2)hurt(o,r.dmg*MZ_EXD,"blast");});if(MZ.fx.length<160)MZ.fx.push({k:"boom",x:gx,y:gy,t:0,T:0.22,r:MZ_EXR*0.7});} /* light explosive rounds at the top level */return false;}r.x+=dx/dd*sp;r.y+=dy/dd*sp;return true;});
+    MZ.rounds=MZ.rounds.filter(r=>{if(r.e.hp<=0)return false;const dx=r.e.x-r.x,dy=r.e.y-r.y,dd=Math.hypot(dx,dy),sp=16*dt;if(dd<=sp){hurt(r.e,r.dmg*(r.ap&&r.e.t==="b"?1+0.25*r.ap:1),r.ap?"ap":"gun");if(r.ex){const gx=r.e.x,gy=r.e.y,R2=MZ_EXR*MZ_EXR;MZ.en.forEach(o=>{if(o!==r.e&&o.hp>0&&(o.x-gx)**2+(o.y-gy)**2<=R2)hurt(o,r.dmg*MZ_EXD,"blast");});if(MZ.fx.length<160)MZ.fx.push({k:"boom",x:gx,y:gy,t:0,T:0.22,r:MZ_EXR*0.7});} /* light explosive rounds at the top level */return false;}r.x+=dx/dd*sp;r.y+=dy/dd*sp;return true;});
     MZ.rockets=MZ.rockets.filter(k=>{if(k.dl>0){k.dl-=dt;return true;}const dx=k.tx-k.x,dy=k.ty-k.y,dd=Math.hypot(dx,dy),sp=10*dt;k.tr.push([k.x,k.y]);if(k.tr.length>6)k.tr.shift();
       if(dd<=sp){blast(k.tx,k.ty,k.r,k.dmg,"rocket");snd("boom",k.tx);return false;}k.x+=dx/dd*sp;k.y+=dy/dd*sp;k.a=Math.atan2(dy,dx);return true;});
-    MZ.shells=MZ.shells.filter(s=>{s.t+=dt;if(s.t>=s.T){blast(s.tx,s.ty,s.r,s.dmg,"mortar");snd("boom",s.tx);return false;}return true;});
+    MZ.shells=MZ.shells.filter(s=>{s.t+=dt;if(s.t>=s.T){blast(s.tx,s.ty,s.r,s.dmg,"mortar");snd("boom",s.tx);
+        if(s.cl)bomblets(s.tx,s.ty,4,0.9,s.dmg*0.25*s.cl,s.r*0.5,"mortar"); // Cluster shells
+        if(s.np)MZ.fires.push({x:s.tx,y:s.ty,r:s.r*0.8,t:0,T:2,dps:s.dmg*0.3*s.np}); // Napalm shells
+        return false;}return true;});
+    MZ.fires=MZ.fires.filter(f=>{f.t+=dt;MZ.en.forEach(e=>{if(e.hp>0&&e.d>=0&&(e.x-f.x)**2+(e.y-f.y)**2<=f.r*f.r)hurt(e,f.dps*dt,"fire");});return f.t<f.T;});
     MZ.missiles=MZ.missiles.filter(m=>{m.t+=dt;if(m.t>3)return false;if(!m.e||m.e.hp<=0){let nb=null,bd=9;for(const o of MZ.en){if(o.hp<=0||o.d<0)continue;const dd=(o.x-m.x)**2+(o.y-m.y)**2;if(dd<bd){bd=dd;nb=o;}}m.e=nb;if(!nb){m.x+=Math.cos(m.a)*6*dt;m.y+=Math.sin(m.a)*6*dt;return true;}}
       const want=Math.atan2(m.e.y-m.y,m.e.x-m.x);let da=((want-m.a+Math.PI*3)%(Math.PI*2))-Math.PI;const turn=(3+m.t*10)*dt;m.a+=Math.max(-turn,Math.min(turn,da));
       const sp=(4+m.t*5)*dt;m.x+=Math.cos(m.a)*sp;m.y+=Math.sin(m.a)*sp;m.tr.push([m.x,m.y]);if(m.tr.length>8)m.tr.shift();
-      if((m.e.x-m.x)**2+(m.e.y-m.y)**2<0.06){hurt(m.e,m.dmg*(m.e.t==="b"?2:1),"missile");blast(m.x,m.y,0.4,m.dmg*0.3,"missile");snd("boom",m.x);return false;}return true;});
+      if((m.e.x-m.x)**2+(m.e.y-m.y)**2<0.06){hurt(m.e,m.dmg*(m.e.t==="b"?2*(1+0.5*(m.bb||0)):1),m.bb?"ap":"missile");blast(m.x,m.y,0.4,m.dmg*0.3,"missile");snd("boom",m.x);return false;}return true;});
     MZ.bolts=MZ.bolts.filter(b=>(b.t-=dt)>0);MZ.beams=MZ.beams.filter(b=>(b.t-=dt)>0);MZ.fx=MZ.fx.filter(f=>(f.t+=dt)<f.T);
     MZ.en=MZ.en.filter(e=>e.hp>0);
     if(R.hp<=0&&!MZ.over)lose(false);}
@@ -4253,7 +4325,9 @@ function viewMaze(){
   // branches below). Turret parts are drawn in the turret's own frame (turret(fn): +x along the barrel).
   const rgba=(hx,al)=>{const n=parseInt(hx.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${al})`;};
   function drawTower(t){const T=mzT(t.k),[X,Y]=cp(t.x,t.y),s=cs,h=s*0.4,off=t.off>0,col=T.col,l=t.l,tm=still?0:MZ.time;c.save();
-    if(T.path){if(t.k==="mine")drawMine(t,X,Y,s,l,tm);else drawFence(t,X,Y,s,l,tm);c.restore();return;}
+    if(T.path){if(t.k==="mine")drawMine(t,X,Y,s,l,tm);else drawFence(t,X,Y,s,l,tm);
+      if(t.br&&t.l>=3){c.fillStyle=t.br==="a"?"#FF2BD6":"#FFB020";c.font=`700 ${Math.max(7,Math.round(s*0.15))}px monospace`;c.textAlign="center";c.textBaseline="middle";c.fillText(t.br.toUpperCase(),X+s*0.36,Y-s*0.36);}
+      c.restore();return;}
     const gold=t.k==="mortar"&&l>=5; // the top-level mortar sits on a gold tile so the black gun stands out (the owner asked)
     c.fillStyle=gold?"#C9A23A":"#141E25";c.strokeStyle=col+(off?"44":"99");c.lineWidth=Math.max(1,s*0.035);c.beginPath();c.rect(X-h,Y-h,h*2,h*2);c.fill();c.stroke();
     c.fillStyle=gold?"#E2BE52":"#0C1318";c.fillRect(X-h*0.75,Y-h*0.75,h*1.5,h*1.5);
@@ -4314,7 +4388,15 @@ function viewMaze(){
       c.fillStyle=L.h;c.font=`700 ${Math.round(s*0.26)}px monospace`;c.textAlign="center";c.textBaseline="middle";c.fillText("H",X,Y+1);
       if(l>=3)for(let k=0;k<4;k++){const q=k*Math.PI/2+Math.PI/4;disc(X+Math.cos(q)*s*0.3,Y+Math.sin(q)*s*0.3,s*0.025,Math.sin(tm*4+k)>0?L.h:"#2A3238");} // pad lights
       c.fillStyle="rgba(143,163,179,.5)";t.dr.forEach((q,i)=>{if(q.st==="build"){c.fillRect(X-s*0.3+i*s*0.16,Y+s*0.3,s*0.12,3);}});}
+    else if(t.k==="barr"){const fl=["#C2A468","#C2A468","#3DDC84","#4DA6FF","#FFD27A"][l-1]; // a khaki hut, sandbags from level 2, a flag from level 3 (gold at the top)
+      if(l>=2)for(let k=0;k<6;k++){const aa=Math.PI*0.15+k*Math.PI*0.14;disc(X+Math.cos(aa)*s*0.27,Y+Math.sin(aa)*s*0.27,s*0.05,"#7A6A44");}
+      c.fillStyle="#5E5236";c.fillRect(X-s*0.2,Y-s*0.06,s*0.4,s*0.22);c.fillStyle="#8A7A50";c.beginPath();c.moveTo(X-s*0.25,Y-s*0.05);c.lineTo(X,Y-s*0.24);c.lineTo(X+s*0.25,Y-s*0.05);c.closePath();c.fill();
+      c.fillStyle="#1A1810";c.fillRect(X-s*0.05,Y+s*0.04,s*0.1,s*0.12);
+      if(l>=3){c.fillStyle="#2A2D30";c.fillRect(X+s*0.17,Y-s*0.36,s*0.025,s*0.3);c.fillStyle=fl;const wv=still?0:Math.sin(tm*5)*s*0.02;c.beginPath();c.moveTo(X+s*0.195,Y-s*0.36);c.lineTo(X+s*0.33,Y-s*0.32+wv);c.lineTo(X+s*0.195,Y-s*0.27);c.closePath();c.fill();}
+      else{c.fillStyle=fl;c.fillRect(X-s*0.03,Y-s*0.18,s*0.06,s*0.06);}}
     if(gold){c.fillStyle="#141E25";c.fillRect(X-h+s*0.03,Y+h-s*0.11,s*0.52,s*0.09);}
+    if(t.br&&t.l>=3){const bx=X+h-s*0.1,by=Y-h+s*0.1;c.fillStyle=t.br==="a"?"#FF2BD6":"#FFB020";c.beginPath();c.moveTo(bx,by-s*0.09);c.lineTo(bx+s*0.09,by);c.lineTo(bx,by+s*0.09);c.lineTo(bx-s*0.09,by);c.closePath();c.fill(); // the branch badge
+      c.fillStyle="#05080B";c.font=`700 ${Math.max(7,Math.round(s*0.13))}px monospace`;c.textAlign="center";c.textBaseline="middle";c.fillText(t.br.toUpperCase(),bx,by+0.5);}
     for(let k=0;k<l;k++){c.fillStyle=k===4?"#FFD27A":col;c.fillRect(X-h+s*0.05+k*s*0.1,Y+h-s*0.09,s*0.07,s*0.05);}
     if(l>=MZ_MAX){c.strokeStyle="#FFD27A";c.lineWidth=Math.max(1,s*0.035);const q=s*0.14;for(const [sx,sy] of [[-1,-1],[1,-1],[-1,1],[1,1]]){c.beginPath();c.moveTo(X+sx*h,Y+sy*(h-q));c.lineTo(X+sx*h,Y+sy*h);c.lineTo(X+sx*(h-q),Y+sy*h);c.stroke();}} // gold corners at the top level
     if(off){c.fillStyle="rgba(5,8,11,.55)";c.fillRect(X-h,Y-h,h*2,h*2);c.strokeStyle="#19F0FF";c.lineWidth=1;c.beginPath();for(let k=0;k<4;k++){const aa=MZ.time*9+k*1.7;c.moveTo(X+Math.cos(aa)*s*0.1,Y+Math.sin(aa)*s*0.1);c.lineTo(X+Math.cos(aa+0.4)*s*0.32,Y+Math.sin(aa+0.4)*s*0.32);}c.stroke();}
@@ -4355,9 +4437,22 @@ function viewMaze(){
     if(l>=5){c.fillStyle=L.trim;for(let b=0;b<nb;b++){const q=spin+b*Math.PI*2/nb;c.beginPath();c.arc(Math.cos(q)*bl*k,Math.sin(q)*bl*k,0.035*k,0,7);c.fill();}} // gold rotor tips
     c.fillStyle=L.dark;c.beginPath();c.arc(0,0,0.045*k,0,7);c.fill();if(l>=3&&!atk){c.fillStyle="#2A2D30";c.beginPath();c.arc(0,0,0.03*k,0,7);c.fill();}
     c.restore();}
+  // Barracks soldiers: khaki troopers (a shield with Shield wall, a rifle always), the rally flag on the road, and fire patches
+  function drawMen(t){const s=cs,h=s*0.52,tm=still?0:MZ.time,[,rp]=menPost(t,0,1),[FX,FY]=cp(rp[0],rp[1]);
+    c.strokeStyle="#2A2D30";c.lineWidth=Math.max(1,s*0.02);c.beginPath();c.moveTo(FX+s*0.3,FY+s*0.15);c.lineTo(FX+s*0.3,FY-s*0.25);c.stroke();c.fillStyle="#C2A468";c.fillRect(FX+s*0.3,FY-s*0.25,s*0.12,s*0.08); // rally flag
+    const sh=mzBk(t,"a");t.men.forEach(q=>{if(q.st!=="walk"&&q.st!=="post")return;const [px,py]=cp(q.x,q.y),walk=q.st==="walk",sw=walk&&!still?Math.sin(tm*12+q.ph*3):0,fy=py+s*0.12;
+      c.strokeStyle="#5A4A30";c.lineWidth=Math.max(1,s*0.03);c.beginPath();c.moveTo(px,fy-h*0.35);c.lineTo(px+sw*h*0.15,fy);c.moveTo(px,fy-h*0.35);c.lineTo(px-sw*h*0.15,fy);c.stroke();
+      c.fillStyle=t.l>=5?"#B89A50":"#C2A468";c.fillRect(px-h*0.15,fy-h*0.78,h*0.3,h*0.45);c.fillStyle="#2E2A22";c.beginPath();c.arc(px,fy-h*0.92,h*0.16,Math.PI,0);c.fill();c.fillStyle="#D8C0A0";c.beginPath();c.arc(px,fy-h*0.88,h*0.11,0,Math.PI);c.fill();
+      const [ax,ay]=q.e||q.f>0?cp(q.x+Math.cos(q.a),q.y+Math.sin(q.a)):[px+1,fy],a=Math.atan2(ay-py,ax-px);
+      c.strokeStyle="#1A1E22";c.lineWidth=Math.max(1,s*0.035);c.beginPath();c.moveTo(px,fy-h*0.55);c.lineTo(px+Math.cos(a)*h*0.55,fy-h*0.55+Math.sin(a)*h*0.55);c.stroke();
+      if(q.f>0){c.fillStyle="rgba(255,226,122,.9)";c.beginPath();c.arc(px+Math.cos(a)*h*0.6,fy-h*0.55+Math.sin(a)*h*0.6,s*0.04,0,7);c.fill();}
+      if(sh){c.fillStyle="#8A949E";c.strokeStyle="#C9D4DC";c.lineWidth=1;c.beginPath();c.ellipse(px+Math.cos(a)*h*0.26,fy-h*0.52,h*0.08,h*0.2,0,0,7);c.fill();c.stroke();}
+      if(q.hp<q.max){const w=s*0.34;c.fillStyle="rgba(0,0,0,.6)";c.fillRect(px-w/2,fy-h*1.25,w,3);const cb=cbc();c.fillStyle=(cb&&cb.ok)||"#5CFF9D";c.fillRect(px-w/2,fy-h*1.25,w*Math.max(0,q.hp/q.max),3);}});}
+  function drawFires(){MZ.fires.forEach(f=>{const [X,Y]=cp(f.x,f.y),p=f.t/f.T,al=Math.min(1,(1-p)*2);c.fillStyle=`rgba(255,110,30,${0.25*al})`;c.beginPath();c.arc(X,Y,f.r*cs,0,7);c.fill();
+    for(let k=0;k<6;k++){const q=k*1.05+f.x*3,fl=still?0.5:(Math.sin(MZ.time*9+k*2)+1)/2;c.fillStyle=`rgba(255,${(150+80*fl)|0},40,${0.6*al})`;c.beginPath();c.arc(X+Math.cos(q)*f.r*cs*0.55,Y+Math.sin(q)*f.r*cs*0.55-fl*cs*0.08,cs*(0.05+0.05*fl),0,7);c.fill();}});}
   // The flame bunker's flames, drawn after the zombies so they burn over them
-  function drawFlames(t){if(t.k!=="flame"||t.fire<=0||t.off>0)return;const T=mzT("flame"),[X,Y]=cp(t.x,t.y),s=cs,l=t.l,a=tr?Math.atan2(Math.cos(t.a),Math.sin(t.a)):t.a,n0=l>=5?0.46:0.36,n=7+l;
-    for(let k=0;k<n;k++){const f=((MZ.time*5+k*0.37)%1),r=lv(t,T.rng)*cs*f,sp=(Math.sin(k*12.9+MZ.time*9))*0.35*f,cl=MZ_FLC(l,f);
+  function drawFlames(t){if(t.k!=="flame"||t.fire<=0||t.off>0)return;const [X,Y]=cp(t.x,t.y),s=cs,l=t.l,a=tr?Math.atan2(Math.cos(t.a),Math.sin(t.a)):t.a,n0=l>=5?0.46:0.36,n=7+l;
+    for(let k=0;k<n;k++){const f=((MZ.time*5+k*0.37)%1),r=rg(t)*cs*f,sp=(Math.sin(k*12.9+MZ.time*9))*0.35*f,cl=MZ_FLC(l,f);
       c.fillStyle=`rgba(${cl[0]|0},${cl[1]|0},${cl[2]|0},${0.78*(1-f)})`;c.beginPath();c.arc(X+Math.cos(a+sp)*(s*n0+r*0.85),Y+Math.sin(a+sp)*(s*n0+r*0.85),s*(0.06+0.16*f),0,7);c.fill();}}
   // Honeypot mines: a new color every level (amber, green, cyan, magenta, gold), spikes from level 3, and their own blast (MZ_MINEFX)
   function drawMine(t,X,Y,s,l,tm){const T=mzT("mine"),mc=MZ_LOOK.mine[l-1],arm=t.rt<=0;
@@ -4385,7 +4480,7 @@ function viewMaze(){
           ln(`rgba(255,40,60,${0.3*fl})`,0.12);ln(`rgba(255,90,110,${0.95*fl})`,0.035);}c.restore();}
       for(const u of [-0.42,0.42])for(const v of [-0.12,0.12]){const [px,py]=P(u*s,v*s);c.fillStyle="#2B3138";c.fillRect(px-s*0.05,py-s*0.05,s*0.1,s*0.1);c.fillStyle="rgba(255,60,80,.9)";c.fillRect(px-s*0.025,py-s*0.025,s*0.05,s*0.05);}}
     c.globalAlpha=1;
-    if(up&&t.hp<lv(t,T.hp)){c.fillStyle="rgba(0,0,0,.6)";c.fillRect(X-s*0.3,Y-s*0.44,s*0.6,3);c.fillStyle=["#C9A8FF","#BDB6A3","#4D8DF0","#2EC4C4","#FF3B5C"][l-1];c.fillRect(X-s*0.3,Y-s*0.44,s*0.6*t.hp/lv(t,T.hp),3);}}
+    const fm=fenceHp(t);if(up&&t.hp<fm){c.fillStyle="rgba(0,0,0,.6)";c.fillRect(X-s*0.3,Y-s*0.44,s*0.6,3);c.fillStyle=["#C9A8FF","#BDB6A3","#4D8DF0","#2EC4C4","#FF3B5C"][l-1];c.fillRect(X-s*0.3,Y-s*0.44,s*0.6*Math.min(1,t.hp/fm),3);}}
   // ---- the base: a miniature of the outpost behind a wall at the maze's exit edge (the owner asked), with its gate
   // where the road comes in, little wall turrets, the command post, depot, generator, barracks and radar, a yard road,
   // an airstrip where a cargo plane lands now and then (and after every cleared wave), and a crew going about its work.
@@ -4423,7 +4518,7 @@ function viewMaze(){
     g.fillStyle="#4E5960";for(let y=-0.4;y<MZ_R-0.5;y+=0.34){if(Math.abs(y-B.gy)<0.5)continue;g.fillRect(...LR(B.X0+0.22,y,B.X0+0.32,y+0.18));}
     g.fillStyle="rgba(25,240,255,.6)";g.fillRect(...LR(B.X0-0.02,-0.5,B.X0+0.02,B.gy-0.42));g.fillRect(...LR(B.X0-0.02,B.gy+0.42,B.X0+0.02,MZ_R-0.5));
     B.tur.forEach(y=>{const [x0,y0,w,h]=LR(B.X0+0.03,y-0.17,B.X0+0.3,y+0.17);g.fillStyle="#2A3640";g.fillRect(x0,y0,w,h);});}
-  function drawBase(){const B=MZ.bl,s=cs,R=MZ.run,f=Math.max(0,R.hp/MZ_HP),T=MZ.time;
+  function drawBase(){const B=MZ.bl,s=cs,R=MZ.run,f=Math.max(0,R.hp/(R.mhp||MZ_HP)),T=MZ.time;
     // the gate: amber hazard doors, flashing red when something gets through
     const [gx,gyy,gw,gh]=LR(B.X0,B.gy-0.42,B.X0+0.3,B.gy+0.42);c.fillStyle=MZ.bhit>0?"#8A2030":"#2A2618";c.fillRect(gx,gyy,gw,gh);
     c.save();c.beginPath();c.rect(gx,gyy,gw,gh);c.clip();c.fillStyle=MZ.bhit>0?"#FF3B5C":"#FFB020";const mm=Math.max(gw,gh);for(let i=-4;i<10;i++){c.beginPath();c.moveTo(gx+i*mm*0.16,gyy);c.lineTo(gx+i*mm*0.16+mm*0.07,gyy);c.lineTo(gx+i*mm*0.16-mm*0.3,gyy+mm);c.lineTo(gx+i*mm*0.16-mm*0.37,gyy+mm);c.fill();}c.restore();
@@ -4524,6 +4619,7 @@ function viewMaze(){
     drawGate();
     MZ.tw.forEach(t=>{if(mzT(t.k).path)drawTower(t);});
     MZ.tw.forEach(t=>{if(!mzT(t.k).path)drawTower(t);}); // towers first, so zombies walking past show over them (the owner noticed them hidden)
+    drawFires();MZ.tw.forEach(t=>{if(t.k==="barr")drawMen(t);});
     // zombies, back to front
     const tm=still?0:MZ.time;MZ.en.slice().sort((a,b)=>cp(a.x,a.y)[1]-cp(b.x,b.y)[1]).forEach(e=>{if(e.d<-0.45)return;const [X,Y]=cp(e.x,e.y),ps=zPS(e),fy=Y+s*0.3;
       if(e.stun>0||e.burn>0){c.fillStyle=e.burn>0?"rgba(255,122,42,.35)":"rgba(255,226,122,.35)";c.beginPath();c.ellipse(X,fy,s*0.26,s*0.08,0,0,7);c.fill();}
@@ -4532,7 +4628,7 @@ function viewMaze(){
       if(e.ar){c.fillStyle="#A9B4BE";c.font=`600 ${Math.max(8,Math.round(s*0.2))}px monospace`;c.textAlign="center";c.fillText("◆"+e.ar,X,fy+s*0.22);}});
     MZ.tw.forEach(drawFlames);
     // shots and effects
-    MZ.rounds.forEach(r=>{const [X,Y]=cp(r.x,r.y),dx=r.e.x-r.x,dy=r.e.y-r.y,dd=Math.hypot(dx,dy)||1,[X2,Y2]=cp(r.x-dx/dd*0.25,r.y-dy/dd*0.25);c.strokeStyle=r.w?"rgba(25,240,255,.95)":r.l>=5?"rgba(255,244,200,.95)":"rgba(255,210,120,.9)";c.lineWidth=Math.max(1.2,s*0.04);c.beginPath();c.moveTo(X2,Y2);c.lineTo(X,Y);c.stroke();if(r.ex){c.fillStyle="#FF4D3D";c.beginPath();c.arc(X,Y,Math.max(1.3,s*0.035),0,7);c.fill();}});
+    MZ.rounds.forEach(r=>{const [X,Y]=cp(r.x,r.y),dx=r.e.x-r.x,dy=r.e.y-r.y,dd=Math.hypot(dx,dy)||1,[X2,Y2]=cp(r.x-dx/dd*0.25,r.y-dy/dd*0.25);c.strokeStyle=r.w?"rgba(25,240,255,.95)":r.sq?"rgba(255,226,140,.9)":r.l>=5?"rgba(255,244,200,.95)":"rgba(255,210,120,.9)";c.lineWidth=Math.max(1.2,s*0.04);c.beginPath();c.moveTo(X2,Y2);c.lineTo(X,Y);c.stroke();if(r.ex){c.fillStyle="#FF4D3D";c.beginPath();c.arc(X,Y,Math.max(1.3,s*0.035),0,7);c.fill();}});
     // mortar rounds look like mortar bombs (the owner asked): a teardrop body with a fuze and bands, a tail boom and fins,
     // pointing along their arc and painted like the mortar that fired them
     const shAt=(sh,f)=>{const [X,Y]=cp(sh.sx+(sh.tx-sh.sx)*f,sh.sy+(sh.ty-sh.sy)*f);return [X,Y,Y-Math.sin(f*Math.PI)*s*1.4];};
@@ -4565,7 +4661,7 @@ function viewMaze(){
     drawBase();
     // the selected tower's reach
     if(MZ.sel){const t=MZ.sel,T=mzT(t.k),[X,Y]=cp(t.x,t.y);c.strokeStyle="#FFB020";c.lineWidth=2;c.strokeRect(X-s/2+1,Y-s/2+1,s-2,s-2);
-      if(T.rng&&!(T.roam&&t.l>=T.roam)){c.strokeStyle="rgba(255,176,32,.55)";c.setLineDash([5,4]);c.beginPath();c.arc(X,Y,lv(t,T.rng)*s,0,7);c.stroke();if(T.min){c.beginPath();c.arc(X,Y,T.min*s,0,7);c.stroke();}c.setLineDash([]);}}
+      if(T.rng&&!(T.roam&&t.l>=T.roam)){c.strokeStyle="rgba(255,176,32,.55)";c.setLineDash([5,4]);c.beginPath();c.arc(X,Y,rg(t)*s,0,7);c.stroke();if(T.min){c.beginPath();c.arc(X,Y,T.min*s,0,7);c.stroke();}c.setLineDash([]);}}
     // the titan's health across the top, and callouts
     const ti=MZ.en.find(e=>e.k==="titan");if(ti){const w=Math.min(W-40,420),x0=(W-w)/2;c.fillStyle="rgba(0,0,0,.7)";c.fillRect(x0,10,w,8);c.fillStyle="#B388FF";c.fillRect(x0,10,w*Math.max(0,ti.hp/ti.max),8);
       c.fillStyle="#D9C7FF";c.font=`600 11px monospace`;c.textAlign="center";c.fillText("LABYRINTH TITAN",W/2,32);}
@@ -4576,11 +4672,14 @@ function viewMaze(){
   // ---- building ----
   function canBuild(T,x,y){if(MZ.occ.has(key(x,y)))return false;const p=MZ.grid[y*MZ_C+x];if(!T.path)return !p;if(!p)return false;const i=MZ.path.findIndex(q=>q[0]===x&&q[1]===y);return i>=2&&i<=MZ.L-3;}
   function build(k,x,y){const T=mzT(k);if(!canBuild(T,x,y)||!mzHas(T.cost[0]))return false;mzSpend(T.cost[0]);addTower(k,x,y,1,T.cost[0]);snd("thump",x);save();return true;}
-  function upgrade(t){const T=mzT(t.k);if(t.l>=MZ_MAX)return false;
+  // Upgrading to level 3 takes a branch (br "a" or "b", MZ_BR) for good; a tower from an older save that is already past
+  // level 2 without one picks it for free (pickBr).
+  function upgrade(t,br){const T=mzT(t.k);if(t.l>=MZ_MAX)return false;const need=t.l===2&&!t.br;if(need&&br!=="a"&&br!=="b")return false;
     if(t.l===MZ_MAX-1){if(!mzXpHas(T.x5))return false;if(!infXP())MZ.run.xp-=T.x5;t.l++;lvMsg(t);save();return true;} // the last level costs XP
-    if(!mzHas(T.cost[t.l]))return false;const c2=T.cost[t.l];mzSpend(c2);t.spent+=c2;t.l++;if(t.k==="wire")t.hp=lv(t,T.hp);lvMsg(t);save();return true;}
-  function lvMsg(t){const T=mzT(t.k);if(T.ln){MZ.msg=T.ln[t.l-1].toUpperCase()+" READY";MZ.msgT=1.8;}}
-  function sell(t){MZ.run.scrap+=Math.floor(t.spent/2);MZ.tw=MZ.tw.filter(o=>o!==t);MZ.occ.delete(key(t.x,t.y));MZ.sel=null;save();}
+    if(!mzHas(T.cost[t.l]))return false;const c2=T.cost[t.l];mzSpend(c2);t.spent+=c2;t.l++;if(need)t.br=br;if(t.k==="wire")t.hp=fenceHp(t);lvMsg(t);save();return true;}
+  function pickBr(t,br){if(!t||t.br||t.l<3||(br!=="a"&&br!=="b"))return false;t.br=br;if(t.k==="wire"&&t.hp>0)t.hp=fenceHp(t);lvMsg(t);save();return true;}
+  function lvMsg(t){const T=mzT(t.k);if(T.ln){MZ.msg=T.ln[t.l-1].toUpperCase()+" READY";MZ.msgT=1.8;}else if(t.l===3&&t.br){MZ.msg=MZ_BR[t.k][t.br][0].toUpperCase()+" READY";MZ.msgT=1.8;}}
+  function sell(t){if(t.men)t.men.forEach(q=>{q.st="gone";q.e=null;});MZ.run.scrap+=Math.floor(t.spent/2);MZ.tw=MZ.tw.filter(o=>o!==t);MZ.occ.delete(key(t.x,t.y));MZ.sel=null;save();}
   function wallOn(){const R=MZ.run;if(R.wg||MZ.over||!mzHas(MZ_WG.cost))return false;mzSpend(MZ_WG.cost);R.wg=1;R.wa=MZ_WG.ammo;MZ.msg="WALL GUNS ONLINE";MZ.msgT=1.8;snd("thump",MZ_C-0.5);save();return true;}
   function unlock(k){const T=mzT(k);if(MZ.run.un.includes(k)||!mzXpHas(T.xp))return false;if(!infXP())MZ.run.xp-=T.xp;MZ.run.un.push(k);save();return true;}
   function onTap(ev){if(!MZ||MZ.over||MZ.paused)return;const r=cv.getBoundingClientRect(),cell=cellAt(ev.clientX-r.left,ev.clientY-r.top);if(!cell)return;const [x,y]=cell,t=MZ.occ.get(key(x,y));
@@ -4593,17 +4692,20 @@ function viewMaze(){
   // ---- the HUD: base, wave and wallet on top, the tower bar (or the selected tower's Upgrade and Sell) below ----
   let hudKey="";
   function drawHud(force){if(!MZ)return;const R=MZ.run,st=MZ.st,t=MZ.sel;
-    const k=[st,MZ.over,R.n,MZ.pick,t?MZ.tw.indexOf(t)+":"+t.l:"",R.un.join(),R.wg,S.maze.auto,mzSpd(),S.maze.multi].join("|");
+    const k=[st,MZ.over,R.n,MZ.pick,t?MZ.tw.indexOf(t)+":"+t.l+(t.br||""):"",R.un.join(),R.wg,S.maze.auto,mzSpd(),S.maze.multi].join("|");
     if(force||k!==hudKey){hudKey=k;
-      let bar;if(t){const T=mzT(t.k),mx=t.l>=MZ_MAX,last=t.l===MZ_MAX-1;
-        bar=`<div class="ec own etw" style="--tc:${T.col}"><span>${T.ln?T.ln[t.l-1]:T.n}</span><b>${pips(t.l,MZ_MAX)}</b><i>${esc(mzDesc(T,t.l))}</i></div>
-          <button class="ec hot" data-mu="1"><span>Upgrade</span><b>${mx?"Top level":"Level "+(t.l+1)}</b><i${last?' class="x"':""}>${mx?"Maxed":last?T.x5+" XP":T.cost[t.l]+" scrap"}</i></button>
+      let bar;if(t){const T=mzT(t.k),mx=t.l>=MZ_MAX,last=t.l===MZ_MAX-1,B=MZ_BR[t.k],brB=(k2,attr,sub,price)=>`<button class="ec hot mzbr" ${attr}="${k2}" style="--tc:${k2==="a"?"#FF2BD6":"#FFB020"}" title="${esc(B[k2][0]+": "+mzBrTxt(t.k,k2,3))}"><span>Branch ${k2.toUpperCase()}</span><b>${B[k2][0]}</b><i>${esc(price)}</i></button>`;
+        const up=t.l===2&&!t.br?brB("a","data-mb","","L3 · "+T.cost[2]+" scrap")+brB("b","data-mb","","L3 · "+T.cost[2]+" scrap") // level 3 picks a branch for good
+          :t.l>=3&&!t.br?brB("a","data-mpk","","Pick free")+brB("b","data-mpk","","Pick free") // a tower from before branches existed
+          :`<button class="ec hot" data-mu="1"><span>Upgrade</span><b>${mx?"Top level":"Level "+(t.l+1)}</b><i${last?' class="x"':""}>${mx?"Maxed":last?T.x5+" XP":T.cost[t.l]+" scrap"}</i></button>`;
+        bar=`<div class="ec own etw" style="--tc:${T.col}"><span>${T.ln?T.ln[t.l-1]:T.n}${t.br?" · "+B[t.br][0]:""}</span><b>${pips(t.l,MZ_MAX)}</b><i>${esc(mzDesc(T,t.l,t.br))}</i></div>
+          ${up}
           <button class="ec" data-ms="1"><span>Sell</span><b>Returns</b><i>${Math.floor(t.spent/2)} scrap</i></button>
           <button class="ec" data-mx="1"><span>Close</span><b>Back to towers</b><i>Esc</i></button>`;}
       else bar=MZ_TW.map(T=>{const un=R.un.includes(T.k);return `<button class="ec${MZ.pick===T.k?" hot":""}" data-mk="${T.k}" style="--tc:${T.col}" title="${esc(mzDesc(T,1))}" aria-pressed="${MZ.pick===T.k}"><span>${T.n}</span><b>${un?(MZ.pick===T.k?"Tap a square":T.path?"On the path":"Build"):"Locked"}</b><i${un?"":' class="x"'}>${un?T.cost[0]+" scrap":"Unlock "+T.xp+" XP"}</i></button>`;}).join("")
         +(R.wg?`<div class="ec own" style="--tc:#19F0FF"><span>Wall guns</span><b>Ammo <span data-v="wa"></span></b><i>Refills after a boss wave</i></div>`
           :`<button class="ec" data-mg="1" style="--tc:#19F0FF" title="Arms the turrets on the base wall: they shoot zombies within ${MZ_WG.reach} squares of the gate, from ${MZ_WG.ammo} rounds that refill only after a boss wave."><span>Wall guns</span><b>Wall upgrade</b><i>${MZ_WG.cost} scrap</i></button>`);
-      const hint=t?"Tap another tower to switch, or an empty square to close.":MZ.pick?(T=>`Tap a lit square to build the ${T.n} (${T.cost[0]} scrap). ${T.path?"It goes on the path. ":""}${S.maze.multi?"Multi-build is on: keep tapping squares to build more. ":""}Tap its button again to stop.`)(mzT(MZ.pick))
+      const hint=t?(t.l===2&&!t.br?"Level 3 picks a branch for good: A or B.":t.l>=3&&!t.br?"Built before branches: pick one free.":"Tap another tower to switch, or an empty square to close."):MZ.pick?(T=>`Tap a lit square to build the ${T.n} (${T.cost[0]} scrap). ${T.path?"It goes on the path. ":""}${S.maze.multi?"Multi-build is on: keep tapping squares to build more. ":""}Tap its button again to stop.`)(mzT(MZ.pick))
         :`Pick a tower, tap an open square to build. Tap a built tower to upgrade or sell. Locked towers unlock with run XP. MULTI (M) places several in a row.${R.wg?"":" Wall guns arm the base wall's turrets."}`;
       hud.innerHTML=`<div class="mzs"><span class="mzp" aria-hidden="true">&gt;</span><span class="mzb">BASE <b class="mzab" data-v="hb" aria-hidden="true"></b> <b data-v="hp"></b></span><span>WAVE <b data-v="wv"></b></span><span>SCRAP <b data-v="sc"></b></span><span>XP <b class="x" data-v="xp"></b></span><span>KILLS <b data-v="k"></b></span>${R.wg?'<span>WALL <b data-v="wa"></b></span>':""}
         <span class="mzbtns">${st==="break"&&!MZ.over?`<button class="tpbtn hot" data-mw="1"></button>`:""}<button class="tpbtn${S.maze.auto?" hot":""}" data-ma="1" aria-pressed="${!!S.maze.auto}" title="Send each wave automatically, ${MZ_AUTO} s after the last one is cleared (A)">AUTO ${S.maze.auto?"ON":"OFF"}</button><button class="tpbtn${S.maze.multi?" hot":""}" data-mm="1" aria-pressed="${!!S.maze.multi}" title="Multi-build: keep the picked tower selected after you build it, to place several in a row (M)">MULTI ${S.maze.multi?"ON":"OFF"}</button><button class="tpbtn${mzSpd()>1?" hot":""}" data-mf="1" title="Game speed: 1×, 2×, 3× or 4× (F)" aria-label="Game speed ${mzSpd()}×">SPD ${mzSpd()}×</button><button class="tpbtn" data-mp="1" title="Pause (P)">PAUSE</button></span></div>
@@ -4611,6 +4713,8 @@ function viewMaze(){
       hud.querySelectorAll("[data-mk]").forEach(b=>b.onclick=()=>{const kk=b.dataset.mk;if(!R.un.includes(kk)){if(unlock(kk)){MZ.pick=kk;}}else MZ.pick=MZ.pick===kk?null:kk;MZ.sel=null;drawHud(true);});
       const q=s=>hud.querySelector(s);
       if(q("[data-mu]"))q("[data-mu]").onclick=()=>{upgrade(MZ.sel);drawHud(true);};
+      hud.querySelectorAll("[data-mb]").forEach(b=>b.onclick=()=>{upgrade(MZ.sel,b.dataset.mb);drawHud(true);});
+      hud.querySelectorAll("[data-mpk]").forEach(b=>b.onclick=()=>{pickBr(MZ.sel,b.dataset.mpk);drawHud(true);});
       if(q("[data-ms]"))q("[data-ms]").onclick=()=>{sell(MZ.sel);drawHud(true);};
       if(q("[data-mx]"))q("[data-mx]").onclick=()=>{MZ.sel=null;drawHud(true);};
       if(q("[data-mw]"))q("[data-mw]").onclick=()=>{sendNow();drawHud(true);};
@@ -4619,10 +4723,11 @@ function viewMaze(){
     const v=n=>hud.querySelector(`[data-v="${n}"]`);v("hp").textContent=Math.max(0,Math.ceil(R.hp));v("wv").textContent=R.n;v("sc").textContent=mzSc();v("xp").textContent=mzXp();v("k").textContent=R.kills;
     hud.querySelectorAll('[data-v="wa"]').forEach(b=>{b.textContent=(R.wa|0)+"/"+MZ_WG.ammo;b.classList.toggle("low",R.wa<=0);});
     const mg=hud.querySelector("[data-mg]");if(mg)mg.disabled=MZ.over||!mzHas(MZ_WG.cost);
-    const hb=v("hb"),hf=Math.max(0,Math.min(10,Math.ceil(R.hp/MZ_HP*10))),lo=R.hp<MZ_HP*0.35;hb.textContent="["+"#".repeat(hf)+".".repeat(10-hf)+"]"+(lo?" LOW":"");hb.classList.toggle("low",lo);
+    const hb=v("hb"),hf=Math.max(0,Math.min(10,Math.ceil(R.hp/(R.mhp||MZ_HP)*10))),lo=R.hp<(R.mhp||MZ_HP)*0.35;hb.textContent="["+"#".repeat(hf)+".".repeat(10-hf)+"]"+(lo?" LOW":"");hb.classList.toggle("low",lo);
     const w=hud.querySelector("[data-mw]");if(w){const bn=Math.ceil(Math.min(MZ.t,MZ_BREAK))*2;w.textContent=`SEND W${R.n} +${bn}`;w.title=`Send wave ${R.n} now for ${bn} bonus scrap`;}
     hud.querySelectorAll("[data-mk]").forEach(b=>{const T=mzT(b.dataset.mk),un=R.un.includes(T.k);b.disabled=MZ.over||(un?!mzHas(T.cost[0])&&MZ.pick!==T.k:!mzXpHas(T.xp));});
     const u=hud.querySelector("[data-mu]");if(u&&MZ.sel){const T=mzT(MZ.sel.k);u.disabled=MZ.over||MZ.sel.l>=MZ_MAX||(MZ.sel.l===MZ_MAX-1?!mzXpHas(T.x5):!mzHas(T.cost[MZ.sel.l]));}
+    hud.querySelectorAll("[data-mb]").forEach(b=>{b.disabled=MZ.over||!MZ.sel||!mzHas(mzT(MZ.sel.k).cost[2]);});
     const sb=hud.querySelector("[data-ms]");if(sb)sb.disabled=MZ.over;}
   // ---- pause, end run and the run-over panel (the outpost's pause styles) ----
   const pm=document.getElementById("mzPause");
@@ -4634,13 +4739,14 @@ function viewMaze(){
     pm.hidden=false;bindMute(pm);
     pm.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{const k=b.dataset.p;if(k==="go")showPause(false);else if(k==="quit"){location.hash="endless";}else endAsk();});
     pm.querySelector('[data-p="go"]').focus({preventScroll:true});}
-  function endAsk(){MZ.ask=true;const R=MZ.run;pm.innerHTML=`<div class="pt">END RUN?</div><div class="ps">The base gives up on wave ${R.n}. You keep ${Math.round(END_BANK*100)}% of what this run earned: +${Math.floor(R.es*END_BANK)} scrap and +${Math.floor(R.ex*END_BANK)} XP for your outpost. The saved run is erased.</div>
+  function endAsk(){MZ.ask=true;const R=MZ.run;pm.innerHTML=`<div class="pt">END RUN?</div><div class="ps">The base gives up on wave ${R.n}. You keep ${Math.round(END_BANK*100)}% of what this run earned: +${Math.floor(R.es*END_BANK)} scrap and +${Math.floor(R.ex*END_BANK)} XP for your outpost, and +${mzIntel(R.n-1,R.ti)} Intel for research. The saved run is erased.</div>
       <div class="bb"><button class="tpbtn" data-p="no">Keep playing</button><button class="btn danger" data-p="yes">End run</button></div>`;
     pm.querySelector('[data-p="no"]').onclick=()=>showPause(true);pm.querySelector('[data-p="yes"]').onclick=()=>lose(true);pm.querySelector('[data-p="no"]').focus({preventScroll:true});}
   function showOver(){const R=MZ.run,X=MZ.res;pm.innerHTML=`<div class="pt" style="color:var(--tp-mag)">RUN OVER · WAVE ${R.n}</div>
-      <div class="ps">${MZ.quit?"You ended the run":"The base fell"} on wave ${R.n}, after ${X.reached} wave${X.reached===1?"":"s"} cleared. ${R.kills} undead destroyed, earning ${R.es} scrap and ${R.ex} XP. ${Math.round(END_BANK*100)}% goes to your outpost: +${X.bs} scrap, +${X.bx} XP.${X.reached>0&&X.reached>=S.maze.best?" New best wave!":` Best wave: ${S.maze.best||0}.`}</div>
-      <div class="bb"><button class="tpbtn" data-p="menu">Endless Horde</button><button class="tpbtn hot" data-p="new">New maze</button></div>`;
-    pm.hidden=false;pm.querySelector('[data-p="menu"]').onclick=()=>{location.hash="endless";};pm.querySelector('[data-p="new"]').onclick=()=>start(null);pm.querySelector('[data-p="new"]').focus({preventScroll:true});}
+      <div class="ps">${MZ.quit?"You ended the run":"The base fell"} on wave ${R.n}, after ${X.reached} wave${X.reached===1?"":"s"} cleared. ${R.kills} undead destroyed, earning ${Math.floor(R.es)} scrap and ${Math.floor(R.ex)} XP. ${Math.round(END_BANK*100)}% goes to your outpost: +${X.bs} scrap, +${X.bx} XP.${X.reached>0&&X.reached>=S.maze.best?" New best wave!":` Best wave: ${S.maze.best||0}.`}</div>
+      <div class="pst"><span>INTEL <b>+${X.intel||0}</b></span><span>TOTAL <b>${S.maze.intel||0}</b></span></div>
+      <div class="bb"><button class="tpbtn" data-p="menu">Endless Horde</button><button class="tpbtn" data-p="res">Research</button><button class="tpbtn hot" data-p="new">New maze</button></div>`;
+    pm.hidden=false;pm.querySelector('[data-p="menu"]').onclick=()=>{location.hash="endless";};pm.querySelector('[data-p="res"]').onclick=()=>{location.hash="research";};pm.querySelector('[data-p="new"]').onclick=()=>start(null);pm.querySelector('[data-p="new"]').focus({preventScroll:true});}
   // Game speed (the owner asked for 2×, then 3×, then 4×): the button or F steps 1× → 2× → 3× → 4× → 1×; the game runs that many steps a frame, and the choice is remembered (S.maze.spd)
   function toggleFast(){S.maze.spd=mzSpd()%4+1;delete S.maze.fast;save();drawHud(true);}
   // Auto (the owner asked): sends each wave on its own MZ_AUTO s into the break, paying the usual early-send scrap; remembered in S.maze.auto
@@ -4658,7 +4764,7 @@ function viewMaze(){
   const ro=new ResizeObserver(()=>{if(MZ)layout();});ro.observe(fld);
   const ph=()=>mzSave();window.addEventListener("pagehide",ph);
   const sv=S.maze.run&&S.maze.run.seed!=null?S.maze.run:null;start(sv);raf=requestAnimationFrame(loop);
-  viewMaze.api={cp,cellAt,update,build,upgrade,sell,unlock,canBuild,sendNow,lose,wallOn,clearWave,skLeak,toggleAuto,toggleMulti,hurt,onTap}; // for the browser tests
+  viewMaze.api={cp,cellAt,update,build,upgrade,pickBr,sell,unlock,canBuild,sendNow,lose,wallOn,clearWave,skLeak,toggleAuto,toggleMulti,hurt,onTap,rally,rg,start}; // for the browser tests
   cleanup=()=>{cancelAnimationFrame(raf);ro.disconnect();document.removeEventListener("keydown",onKey);window.removeEventListener("pagehide",ph);mzSave();MZ=null;document.body.classList.remove("maze-mode");};
 }
 // The Endless Horde page: pick the Holdout (the outpost, endless) or Maze Defense.
@@ -4670,7 +4776,23 @@ function viewEndlessPick(){const hu=endUnlocked(),mu=mazeUnlocked(),E=S.endless,
     <div class="epks">${card("#holdout",hu,"#FF2BD6","Holdout","The outpost fills the screen and the waves never stop, with every exam's horde and bosses together. Build towers on pads and buy upgrades as you go.",
       `Best wave ${E.best||0} · ${E.runs||0} run${E.runs===1?"":"s"}${E.run?` · saved run on wave ${E.run.n}`:""}`,`Locked · reach night ${END_UNLOCK} in any exam's outpost (furthest: night ${far})`,E.run?"Continue":"Play")}
     ${card("#maze",mu,"#19F0FF","Maze Defense","A classic tower defense: the horde walks a maze to your base, and a new maze is drawn every run. Place towers on the open squares, mines and fences on the path, and face new zombies like the Juggernaut, the Field medic and the Labyrinth Titan.",
-      `Best wave ${M.best||0} · ${M.runs||0} run${M.runs===1?"":"s"}${M.run?` · saved run on wave ${M.run.n}`:""}`,`Locked · reach night ${MAZE_UNLOCK} in any exam's outpost (furthest: night ${far})`,M.run?"Continue":"Play")}</div></div>`;}
+      `Best wave ${M.best||0} · ${M.runs||0} run${M.runs===1?"":"s"}${M.run?` · saved run on wave ${M.run.n}`:""}`,`Locked · reach night ${MAZE_UNLOCK} in any exam's outpost (furthest: night ${far})`,M.run?"Continue":"Play")}</div>
+    ${mu?`<div class="row"><a class="btn" href="#research">Maze research · ${M.intel||0} Intel</a><span class="muted">Permanent upgrades for every new Maze Defense run.</span></div>`:""}</div>`;}
+// Maze Defense research (#research, the owner approved): Intel from finished runs buys permanent upgrades (MZ_RES)
+// that every new run starts with. Admin's infinite XP also makes research free.
+function viewResearch(){const M=S.maze;if(!M.res||typeof M.res!=="object")M.res={};
+  if(!mazeUnlocked()){location.hash="maze";return;}
+  const free=infXP(),intel=M.intel||0;
+  const cards=MZ_RES.map(r=>{const l=mzRes(r.k),mx=l>=r.c.length,cost=mx?0:r.c[l],can=!mx&&(free||intel>=cost);
+    return `<div class="rsc" style="--oc:${mx?"#FFD27A":"#19F0FF"}"><div class="row" style="justify-content:space-between;align-items:baseline"><b>${r.n}</b><span class="mono">${pips(l,r.c.length)}</span></div>
+      <p>${l?esc(r.d(l)):`<span class="muted">Not researched.</span>`}</p>${mx?`<p class="mono" style="color:#FFD27A">Fully researched</p>`:`<p class="muted">Next: ${esc(r.d(l+1))}</p>`}
+      ${mx?"":`<button class="btn${can?" primary":""}" data-rs="${r.k}"${can?"":" disabled"}>Research · ${cost} Intel</button>`}</div>`;}).join("");
+  $app.innerHTML=`<div class="panel stack"><div class="row" style="justify-content:space-between"><div><span class="label">Maze Defense · Research</span><h2 style="font-size:28px;margin-top:4px">Research</h2></div><div class="row"><a class="btn" href="#endless">Endless Horde</a><a class="btn primary" href="#maze">${M.run?"Continue run":"Play"}</a></div></div>
+    <p style="margin:0">Intel: <b class="mono" style="color:var(--accent)">${free?"∞":intel}</b> <span class="muted">· earned at the end of each run: 1 for every 2 waves cleared, plus 3 for every Labyrinth Titan destroyed. ${M.intelAll?`${M.intelAll} earned so far.`:""}</span></p>
+    <p class="muted" style="margin:0">Research is permanent and applies to every new run${M.run?"; your saved run keeps what it started with":""}.</p>
+    <div class="rscs">${cards}</div></div>`;
+  $app.querySelectorAll("[data-rs]").forEach(b=>b.onclick=()=>{const r=MZ_RES.find(o=>o.k===b.dataset.rs),l=mzRes(r.k);if(l>=r.c.length)return;const c=r.c[l];
+    if(!infXP()){if((S.maze.intel||0)<c)return;S.maze.intel-=c;}S.maze.res[r.k]=l+1;save();Music.sfx&&Music.sfx("thump",0);viewResearch();});}
 // A slow horde shuffling across the bottom of the title screen.
 function menuHorde(cv){
   const ctx=cv.getContext("2d");let W=0,H=0,raf=0,last=performance.now();
@@ -4985,7 +5107,7 @@ function setupScoreCard(){
 /* ---------------- Router ---------------- */
 let cleanup = null;
 const VIEWS = {guide:viewGuide,home:viewHome,mock:viewMock,quiz:viewQuizSetup,review:viewReview,ports:viewPorts,osi:viewOsi,subnet:viewSubnet,control:viewControl,attack:viewAttack,hardware:viewHardware,command:viewCommand,wintool:viewWintool,concept:viewConcept,risk:viewRisk,acro:viewAcro,steps:viewSteps,fw:viewFw,armory:viewArmory,ribbon:viewRibbon,keys:viewKeys,lab:viewLab};
-const GLOBAL_VIEWS = {endless:viewEndlessPick,holdout:viewEndless,maze:viewMaze,menu:()=>viewMenu(),comptia:()=>viewMenu("comptia"),isc2:()=>viewMenu("isc2"),isaca:()=>viewMenu("isaca"),microsoft:()=>viewMenu("microsoft"),scores:viewScores,settings:viewSettings};
+const GLOBAL_VIEWS = {endless:viewEndlessPick,holdout:viewEndless,maze:viewMaze,research:viewResearch,menu:()=>viewMenu(),comptia:()=>viewMenu("comptia"),isc2:()=>viewMenu("isc2"),isaca:()=>viewMenu("isaca"),microsoft:()=>viewMenu("microsoft"),scores:viewScores,settings:viewSettings};
 /* ---------------- Music ---------------- */
 // Relaxing 8-bit background music (the owner asked), synthesized live with the Web Audio API: no audio files. Each
 // mode has its own original loop: the menu screens, an exam's home, armory and review pages, quick exam nights, and the
@@ -5132,7 +5254,7 @@ function route(){crtScroll=null;document.body.classList.remove("crt-scroll");
   let name=(location.hash||"").slice(1)||"menu";
   if(S.exam&&EXAMS[S.exam]&&EXAMS[S.exam].ready&&(!EX||EX.id!==S.exam))setExam(S.exam);
   document.body.classList.toggle("menu-mode",name==="menu"||name==="comptia"||name==="isc2"||name==="isaca"||name==="microsoft");
-  document.body.classList.toggle("global-mode",name==="scores"||name==="settings"||name==="endless"||name==="holdout"||name==="maze");
+  document.body.classList.toggle("global-mode",name==="scores"||name==="settings"||name==="endless"||name==="holdout"||name==="maze"||name==="research");
   if(GLOBAL_VIEWS[name]){Music.mode(musicFor(name));renderChrome(name);window.scrollTo(0,0);return GLOBAL_VIEWS[name]();}
   if(!EX){location.hash="menu";return;}
   if(name==="lab")name=EX.LAB?"mock":"home";
