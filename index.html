@@ -4010,6 +4010,7 @@ const MZ_TW=[
   // L1–2 light helicopter with a door gun (L2 adds gun pods), L3 armed scout with rocket pods, L4 attack helicopter, L5 heavy attack helicopter.
   {k:"heli",n:"Helicopter",xp:100,cost:[100,110,190,290],x5:140,col:"#9BD46A",rng:[3,3.4,3.8,4.3,5],rate:[2,2.6,3.2,4.2,6],dmg:[2,2.5,3.5,5,7],
     rk:[0,0,2,4,6],rkd:[0,0,12,18,26],rkr:[0,0,0.6,0.7,0.8],rkcd:[0,0,3.2,2.6,2.1],
+    roam:5,fuel:30,refuel:6, // level 5 roams the whole map but lands to refuel after 30 s in the air (6 s on the pad)
     ln:["Light helicopter","Armed light helicopter","Armed scout helicopter","Attack helicopter","Heavy attack helicopter"]},
   {k:"rail",n:"Railgun",xp:120,cost:[140,150,250,380],x5:160,col:"#FF2BD6",rng:[5,5.5,6,6.6,7.2],cd:[3,2.6,2.2,1.9,1.6],dmg:[30,50,80,120,175]},
   {k:"drone",n:"Drone depot",xp:140,cost:[120,130,220,330],x5:150,col:"#8FA3B3",rng:[4,5,6,6.5,7],cnt:[2,3,4,5,6],dmg:[14,20,30,44,62],rb:[4,3.5,3,2.6,2.2]}];
@@ -4035,7 +4036,7 @@ const MZ_FLC=(l,f)=>l===1?[255,180-140*f,40]:l===2?[255,70-50*f,30]:l===3?[90+70
 const MZ_AUTO=3; // seconds into a break before Auto sends the next wave
 const MZ_WG={cost:150,ammo:200,rate:2.5,reach:2,dmg:n=>Math.round(3*mzHpScale(n)*10)/10};
 const mzT=k=>MZ_TW.find(t=>t.k===k);
-function mzDesc(T,l){const i=Math.max(0,Math.min(MZ_MAX-1,l-1)),r=T.rng?`Range ${T.min?T.min+"–":""}${T.rng[i]} squares. `:"Goes on the path. ";
+function mzDesc(T,l){const i=Math.max(0,Math.min(MZ_MAX-1,l-1)),r=T.roam&&i+1>=T.roam?"Range: the whole map. ":T.rng?`Range ${T.min?T.min+"–":""}${T.rng[i]} squares. `:"Goes on the path. ";
   return r+({gun:()=>`${T.rate[i]} rounds a second, ${T.dmg[i]} damage each, at the zombie furthest along.`,
     flame:()=>`Burns everything in reach for ${T.dps[i]} a second and sets it alight. Fire ignores armor.`,
     pulse:()=>`Slows every zombie in reach to ${Math.round(T.slow[i]*100)}% speed (bosses half as much). No damage.`,
@@ -4045,7 +4046,7 @@ function mzDesc(T,l){const i=Math.max(0,Math.min(MZ_MAX-1,l-1)),r=T.rng?`Range $
     mortar:()=>`A shell every ${T.cd[i]} s for ${T.dmg[i]} damage across ${T.r[i]} squares. Can't hit zombies right beside it.`,
     missile:()=>`A homing missile every ${T.cd[i]} s at the toughest zombie in reach: ${T.dmg[i]} damage, double against brutes.`,
     rail:()=>`Every ${T.cd[i]} s a slug goes through every zombie in line for ${T.dmg[i]}, ignoring armor.`,
-    heli:()=>`${T.ln[i]}: flies out to zombies within ${T.rng[i]} squares of its pad and fires ${T.rate[i]} rounds a second for ${T.dmg[i]} each${T.rk[i]?`, plus ${T.rk[i]} rockets every ${T.rkcd[i]} s for ${T.rkd[i]} damage across ${T.rkr[i]} squares`:""}.`,
+    heli:()=>`${T.ln[i]}: ${T.roam&&i+1>=T.roam?`hunts zombies anywhere on the map, but after ${T.fuel} s in the air it flies home to refuel (${T.refuel} s on the pad). It`:`flies out to zombies within ${T.rng[i]} squares of its pad and`} fires ${T.rate[i]} rounds a second for ${T.dmg[i]} each${T.rk[i]?`, plus ${T.rk[i]} rockets every ${T.rkcd[i]} s for ${T.rkd[i]} damage across ${T.rkr[i]} squares`:""}.`,
     drone:()=>`${T.cnt[i]} drones dive at zombies for ${T.dmg[i]} splash damage and are rebuilt ${T.rb[i]} s after each dive.`})[T.k]();}
 // A seeded random generator, so a saved run rebuilds the same maze.
 function mzRng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
@@ -4193,11 +4194,16 @@ function viewMaze(){
             if(t.cd<=0){const tgt=first(t,r,o=>o.t==="b"||!t.dr.some(z=>z.st==="dive"&&z.e===o));if(tgt){q.st="dive";q.e=tgt;t.cd=0.4;}}return;}
           if(q.e&&q.e.hp<=0)q.e=first(t,r);if(!q.e){q.st="hover";return;}
           const dx=q.e.x-q.x,dy=q.e.y-q.y,dd=Math.hypot(dx,dy),sp=6*dt;if(dd<=sp+0.1){blast(q.e.x,q.e.y,0.6,lv(t,T.dmg),"drone");snd("boom",q.x);q.st="build";q.rt=lv(t,T.rb);q.e=null;}else{q.x+=dx/dd*sp;q.y+=dy/dd*sp;}});}
-      else if(t.k==="heli"){const h=t.h,r=lv(t,T.rng),e=first(t,r);h.gcd-=dt;h.rcd-=dt;let gx=t.x,gy=t.y;
+      else if(t.k==="heli"){const h=t.h,ro=!!T.roam&&t.l>=T.roam;if(h.fuel==null||!ro){h.fuel=T.fuel;h.rf=0;}
+        const r=ro?99:lv(t,T.rng),e=h.rf?null:first(t,r); // out of fuel: no targets until it has refueled on its pad
+        h.gcd-=dt;h.rcd-=dt;let gx=t.x,gy=t.y;
         if(e){const dx=t.x-e.x,dy=t.y-e.y,dd=Math.hypot(dx,dy)||1,st=Math.min(1.3,dd);gx=e.x+dx/dd*st;gy=e.y+dy/dd*st;} // hold off a little short of the target, on the pad's side
         const mx=gx-h.x,my=gy-h.y,md=Math.hypot(mx,my),sp=(2.4+0.3*t.l)*dt,fly=e||md>0.08;
         h.alt=Math.max(0,Math.min(1,h.alt+(fly?2:-1.2)*dt)); // takes off before it moves, lands back on its pad when there's nothing to shoot
         if(h.alt>0.5&&md>0.02){const k2=Math.min(1,sp/md);h.x+=mx*k2;h.y+=my*k2;}
+        if(ro){const home=Math.hypot(h.x-t.x,h.y-t.y)<0.1;
+          if(h.alt>0&&!h.rf){h.fuel-=dt;if(h.fuel<=0){h.fuel=0;h.rf=1;}} // fuel burns only in the air
+          else if(home&&h.alt<=0){h.fuel=Math.min(T.fuel,h.fuel+T.fuel/T.refuel*dt);if(h.fuel>=T.fuel)h.rf=0;}} // tops up on the pad
         const want=e?Math.atan2(e.y-h.y,e.x-h.x):md>0.08?Math.atan2(my,mx):h.a,da=((want-h.a+Math.PI*3)%(Math.PI*2))-Math.PI;h.a+=Math.max(-5*dt,Math.min(5*dt,da));
         if(e&&h.alt>0.8){const de=Math.hypot(e.x-h.x,e.y-h.y);
           if(de<=2.4&&h.gcd<=0){MZ.rounds.push({x:h.x+Math.cos(h.a)*0.3,y:h.y+Math.sin(h.a)*0.3,e,dmg:lv(t,T.dmg),l:t.l,hc:1});h.gcd=1/lv(t,T.rate);t.flash=0.06;snd("rifle",h.x);}
@@ -4297,6 +4303,11 @@ function viewMaze(){
   // The helicopter, drawn over the zombies: a light helicopter at levels 1–2 (bubble cockpit, skids, two blades; gun pods
   // at 2), an armed scout with rocket pods at 3, a slim tandem-seat attack helicopter with stub wings, a chin gun and a
   // four-blade rotor at 4, and a black and gold heavy attack helicopter with more pods at 5. It grows a little each level.
+  // the heavy attack helicopter's fuel: a gauge along the bottom of its pad, and BINGO (flying home) or REFUEL (on the pad) blinking under it
+  function heliFuel(t){const T=mzT("heli"),h=t.h;if(!h||!T.roam||t.l<T.roam)return;const s=cs,[X,Y]=cp(t.x,t.y),f=Math.max(0,h.fuel==null?1:h.fuel/T.fuel),w=s*0.72,y=Y+s*0.36,bh=Math.max(3,s*0.08);
+    c.fillStyle="rgba(0,0,0,.7)";c.fillRect(X-w/2-1,y-1,w+2,bh+2);c.fillStyle=f>0.5?"#5CFF9D":f>0.2?"#FFB020":"#FF4D6D";c.fillRect(X-w/2,y,w*f,bh);
+    if(h.rf&&(still||Math.sin(MZ.time*8)>0)){const tx=h.alt<=0&&Math.hypot(h.x-t.x,h.y-t.y)<0.1?"REFUEL":"BINGO";c.font=`700 ${Math.max(9,Math.round(s*0.2))}px monospace`;c.textAlign="center";c.textBaseline="top";
+      const tw=c.measureText(tx).width;c.fillStyle="rgba(0,0,0,.75)";c.fillRect(X-tw/2-3,y+bh+2,tw+6,Math.max(9,s*0.2)+3);c.fillStyle="#FFB020";c.fillText(tx,X,y+bh+3);}}
   function drawHeli(t){const h=t.h;if(!h)return;const L=MZ_LOOK.heli[t.l-1],l=t.l,s=cs,tm=still?0:MZ.time,[X,Y]=cp(h.x,h.y),[XA,YA]=cp(h.x+Math.cos(h.a),h.y+Math.sin(h.a)),sa=Math.atan2(YA-Y,XA-X),
       k=s*(0.62+0.07*l),lift=h.alt*s*0.32,atk=l>=4;
     c.fillStyle=`rgba(0,0,0,${0.18+0.2*(1-h.alt)})`;c.beginPath();c.ellipse(X,Y+s*0.08,k*0.42,k*0.16,0,0,7);c.fill(); // shadow on the ground
@@ -4522,7 +4533,7 @@ function viewMaze(){
       const sp=MZ.time*30;for(const k of [-1,1]){c.beginPath();c.moveTo(X+k*r*1.4-Math.cos(sp)*r*0.7,Y-r*0.7);c.lineTo(X+k*r*1.4+Math.cos(sp)*r*0.7,Y-r*0.7);c.stroke();}if(q.st==="dive"){c.fillStyle="#FF3B3B";c.fillRect(X-1,Y-1,2,2);}});});
     MZ.rockets.forEach(k=>{if(k.dl>0)return;c.strokeStyle="rgba(210,210,210,.35)";c.lineWidth=Math.max(1,s*0.04);c.beginPath();k.tr.forEach((p,i)=>{const [X,Y]=cp(p[0],p[1]);i?c.lineTo(X,Y):c.moveTo(X,Y);});c.stroke();
       const [X,Y]=cp(k.x,k.y),[X2,Y2]=cp(k.tx,k.ty),sa=Math.atan2(Y2-Y,X2-X);c.save();c.translate(X,Y);c.rotate(sa);c.fillStyle="#C9CED2";c.fillRect(-s*0.08,-s*0.02,s*0.16,s*0.04);c.fillStyle="#FF9A3A";c.fillRect(-s*0.13,-s*0.015,s*0.05,s*0.03);c.restore();});
-    MZ.tw.forEach(t=>{if(t.k==="heli")drawHeli(t);});
+    MZ.tw.forEach(t=>{if(t.k==="heli")drawHeli(t);});MZ.tw.forEach(t=>{if(t.k==="heli")heliFuel(t);});
     MZ.bolts.forEach(b=>{const pts=[];b.pts.forEach((p,i)=>{const [X,Y]=cp(p[0],p[1]);if(!i){pts.push([X,Y]);return;}const [PX,PY]=cp(b.pts[i-1][0],b.pts[i-1][1]);
         for(let k=1;k<=4;k++){const f=k/4;pts.push([PX+(X-PX)*f+(k<4?(Math.random()-0.5)*s*0.25:0),PY+(Y-PY)*f+(k<4?(Math.random()-0.5)*s*0.25:0)]);}});
       const al=Math.min(1,b.t*5),ln=(cl,w)=>{c.strokeStyle=cl;c.lineWidth=w;c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.stroke();};
@@ -4535,7 +4546,7 @@ function viewMaze(){
     drawBase();
     // the selected tower's reach
     if(MZ.sel){const t=MZ.sel,T=mzT(t.k),[X,Y]=cp(t.x,t.y);c.strokeStyle="#FFB020";c.lineWidth=2;c.strokeRect(X-s/2+1,Y-s/2+1,s-2,s-2);
-      if(T.rng){c.strokeStyle="rgba(255,176,32,.55)";c.setLineDash([5,4]);c.beginPath();c.arc(X,Y,lv(t,T.rng)*s,0,7);c.stroke();if(T.min){c.beginPath();c.arc(X,Y,T.min*s,0,7);c.stroke();}c.setLineDash([]);}}
+      if(T.rng&&!(T.roam&&t.l>=T.roam)){c.strokeStyle="rgba(255,176,32,.55)";c.setLineDash([5,4]);c.beginPath();c.arc(X,Y,lv(t,T.rng)*s,0,7);c.stroke();if(T.min){c.beginPath();c.arc(X,Y,T.min*s,0,7);c.stroke();}c.setLineDash([]);}}
     // the titan's health across the top, and callouts
     const ti=MZ.en.find(e=>e.k==="titan");if(ti){const w=Math.min(W-40,420),x0=(W-w)/2;c.fillStyle="rgba(0,0,0,.7)";c.fillRect(x0,10,w,8);c.fillStyle="#B388FF";c.fillRect(x0,10,w*Math.max(0,ti.hp/ti.max),8);
       c.fillStyle="#D9C7FF";c.font=`600 11px monospace`;c.textAlign="center";c.fillText("LABYRINTH TITAN",W/2,32);}
