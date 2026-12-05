@@ -4683,6 +4683,34 @@ function menuHorde(cv){
 }
 
 /* ---------------- Settings ---------------- */
+// Settings › Info (admin only, the owner asked): the resources each exam's content was built from and the study links it uses.
+// Keep it in step with CLAUDE.md's notes on sources. Every question and guide section is original writing.
+function examRes(){const CT=["comptia.org (the study plan also links a search for the exam objectives PDF)","https://www.comptia.org/"],
+  PM=["Professor Messer videos and course notes (study guide and study plan links)","https://www.professormesser.com/"],
+  PC=["PowerCert Animated Videos (YouTube searches in the study guide)"],
+  CISSP=[["ISC2 CISSP exam outline (2024 domains and weights)","https://www.isc2.org/"],["CISSP domain videos, Destination Certification and Pete Zerger exam cram (YouTube searches in the study guide)"]],
+  MS=id=>[["Microsoft Learn exam page and skills measured",EXAMS[id].page],["Microsoft Support how-to articles","https://support.microsoft.com/"],["App tutorials, Kevin Stratvert and exam walkthroughs (YouTube searches in the study guide)"]];
+  return {
+  net:{src:["Sybex CompTIA Network+ Study Guide, Sixth Edition: objective map (objective titles), chapter map for each objective (book pages in the study plan), and a coverage check of the question bank against the chapters"],links:[PM,PC,CT]},
+  sec:{src:["Sybex CompTIA Security+ Study Guide, Ninth Edition: chapter map for each objective","Security+ Practice Tests, Third Edition: domain subtopic lists used to find gaps in the question bank"],links:[PM,PC,CT]},
+  a1:{src:["CompTIA A+ 220-1201 objectives, written from memory (no book or official PDF was available); check against the official objectives"],links:[PM,PC,CT]},
+  a2:{src:["CompTIA A+ 220-1202 objectives, written from memory (no book or official PDF was available); check against the official objectives"],links:[PM,PC,CT]},
+  cissp:{src:["ISC2 CISSP 2024 exam outline: domain weights; objective titles written from memory of it, to check against the outline"],links:CISSP},
+  wd:{src:["Microsoft skills outline for MO-110 (Word Associate, Microsoft 365 Apps)"],links:MS("wd")},
+  wdx:{src:["Microsoft skills outline for MO-111 (Word Expert, Microsoft 365 Apps)"],links:MS("wdx")},
+  xl:{src:["MO-210 (Excel Associate) objective titles and weights, written from memory because the outline couldn't be fetched; check against Microsoft Learn's study guide"],links:MS("xl")},
+  xlx:{src:["Microsoft skills outline for MO-211 (Excel Expert, Microsoft 365 Apps)"],links:MS("xlx")},
+  pp:{src:["Microsoft skills outline for MO-310 (PowerPoint Associate, Microsoft 365 Apps)"],links:MS("pp")},
+  ol:{src:["MO-400 (Outlook Associate) domain weights from its exam page; objective groups written from memory, to check against Microsoft Learn's study guide"],links:MS("ol")},
+  ac:{src:["MO-500 (Access Expert) exam outline: domains and weights"],links:MS("ac")}};}
+function infoHTML(){const RES=examRes(),li=([t,u])=>`<li>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t)}</li>`;
+  return `<div class="panel stack">
+    <div><span class="label">Info</span><h3 style="font-size:20px;margin:4px 0 0">Resources used for the exams</h3></div>
+    <p class="muted small" style="margin:0">What each exam's objectives, question bank and study guide were built from, and the study links the app sends you to. Every question, explanation and study guide section is original writing, never copied from a book, practice test or real exam. The books were used only for their objective and chapter maps and subtopic lists.</p>
+    ${EXAM_IDS.filter(id=>EXAMS[id].ready!==false&&RES[id]).map(id=>{const E=EXAMS[id],r=RES[id];
+      return `<details class="info-ex"><summary><b>${esc(E.name)}</b> <span class="muted small">${esc(E.code)}</span></summary>
+        <div class="small"><b>Built from</b><ul>${r.src.map(t=>li([t])).join("")}</ul><b>Study links</b><ul>${r.links.map(li).join("")}</ul></div></details>`;}).join("")}
+  </div>`;}
 function viewSettings(){
   const rows=[
     ...EXAM_IDS.filter(id=>EXAMS[id].ready).map(id=>{const n=EXAMS[id].name;return [id,n+" progress",`Stats, review queue, miss history, mock exams and high scores for ${n}.`,n+" progress"];}),
@@ -4741,7 +4769,8 @@ function viewSettings(){
         ${done?`<p class="set-done" role="status">${esc(done)}</p>`:""}
         ${rows.map(([k,n,d,c])=>`<div class="set-row"><div><b>${n}</b><p>${d}</p></div><button class="btn" data-r="${k}">Reset</button>
           ${armed===k?`<div class="confirm"><b>Reset ${c}?</b><span class="muted">This can't be undone.</span><div class="row"><button class="btn danger" id="yes">Reset ${c}</button><button class="btn" id="no">Cancel</button></div></div>`:""}</div>`).join("")}
-      </div></div>`;
+      </div>
+      ${ADMIN?infoHTML():""}</div>`;
     document.getElementById("expOpt").onchange=e=>{S.settings.expandChoices=e.target.checked;save();};
     document.getElementById("musOpt").onchange=e=>{S.settings.music=e.target.checked;save();Music.refresh();};
     document.getElementById("musVol").oninput=e=>{S.settings.musicVol=+e.target.value;save();Music.refresh();};
