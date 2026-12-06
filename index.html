@@ -4010,7 +4010,9 @@ const MZ_FOE={walker:{hp:6,sp:1.3,sc:3,xp:0,dm:1},runner:{hp:3.5,sp:2.5,sc:3,xp:
   jugg:{t:"b",hp:44,sp:0.7,sc:15,xp:0,dm:3,ar:2,from:12},titan:{t:"b",hp:420,sp:0.5,sc:100,xp:50,dm:10,from:MZ_BOSS}};
 // Rewards grow slowly (the owner asked: "+.05 every 5 waves"): one multiplier for kill scrap, the titan's XP and the
 // wave-clear bonus, ×1.00 on waves 1–5, ×1.05 on 6–10, ×1.10 on 11–15 and so on. The wave-clear bonus is MZ_CLEAR at that rate.
-const mzRewX=n=>Math.round((1+0.05*Math.floor((Math.max(1,n)-1)/5))*100)/100;
+const MZ_STEP=50,MZ_REW50=0.25; // every 50 waves: one more titan on boss waves and +0.25 on every reward (the owner asked)
+const mzTitans=n=>1+Math.floor(n/MZ_STEP);
+const mzRewX=n=>Math.round((1+0.05*Math.floor((Math.max(1,n)-1)/5)+MZ_REW50*Math.floor(n/MZ_STEP))*100)/100;
 const MZ_CLEAR={scrap:12,xp:13};
 // Every exam's horde walks the maze too: walkers and brutes take these looks (and their health and speed) at random.
 const MZ_MIXW=["bot","spark","phish","insider","clerk","worm","surge","rootkit","spy","intern"],MZ_MIXB=["brute","ransom","chassis","trojan","apt","manager"];
@@ -4184,7 +4186,7 @@ function viewMaze(){
   function waveList(n){const q=[],add=(v,k)=>{for(let i=0;i<k;i++)q.push(v);};
     add("walker",6+2*n);add("brute",Math.floor(n/3));if(n>=3)add("runner",2+Math.floor(n/2));if(n>=5)add("swarm",Math.floor((n-2)/3));
     if(n>=7)add("medic",1+Math.floor((n-7)/5));if(n>=9)add("sabot",1+Math.floor((n-9)/5));if(n>=12)add("jugg",1+Math.floor((n-12)/4));
-    const s=shuffle(q);if(n%MZ_BOSS===0)s.splice(Math.floor(s.length/3),0,"titan");return s;}
+    const s=shuffle(q);if(n%MZ_BOSS===0){const k=mzTitans(n),L0=s.length;for(let i=k;i>=1;i--)s.splice(Math.floor(L0*i/(k+1)),0,"titan");}return s;}
   const FX=D.codex().FOE;
   function mkZ(v,d,n){const F=MZ_FOE[v],sc=mzHpScale(n),sp=Math.min(1.25,1+0.005*(n-1));let look=v,hm=1,sm=1;
     if(v==="walker"&&Math.random()<0.4){look=MZ_MIXW[Math.floor(Math.random()*MZ_MIXW.length)];hm=(FX[look]&&FX[look].hp)||1;sm=(FX[look]&&FX[look].sp)||1;}
@@ -4194,7 +4196,7 @@ function viewMaze(){
       off:(Math.random()-0.5)*(v==="titan"?0:0.24),ph:Math.random()*6,hit:0,stun:0,burn:0,bd:0,emp:0,ec:2+Math.random()*2,sum:6,face:1,x:0,y:0,lk:0,sc2:1,imm:{},rev:true,boost:false,sh:0,shMax:1};}
   function spawn(v){const n=MZ.run.n;if(v==="swarm"){for(let i=0;i<6;i++){const e=mkZ("swarm",-i*0.22,n);e.off=(Math.random()-0.5)*0.4;MZ.en.push(e);}return;}
     const e=mkZ(v,0,n);MZ.en.push(e);if(v==="titan"){snd("roar",0);MZ.msg="LABYRINTH TITAN";MZ.msgT=3;}}
-  function startWave(){if(MZ.st!=="break"||MZ.over)return;mzSnap();save();MZ.st="wave";MZ.q=waveList(MZ.run.n);MZ.sT=0;hudKey="";if(MZ.run.n>1&&(MZ.run.n-1)%5===0){MZ.msg=`REWARDS ×${mzRewX(MZ.run.n).toFixed(2)}`;MZ.msgT=3;}}
+  function startWave(){if(MZ.st!=="break"||MZ.over)return;mzSnap();save();MZ.st="wave";MZ.q=waveList(MZ.run.n);MZ.sT=0;hudKey="";const n=MZ.run.n;if(n%MZ_STEP===0){MZ.msg=`REWARDS ×${mzRewX(n).toFixed(2)} · ${mzTitans(n)} TITANS`;MZ.msgT=4;}else if(n>1&&(n-1)%5===0){MZ.msg=`REWARDS ×${mzRewX(n).toFixed(2)}`;MZ.msgT=3;}}
   function sendNow(){if(MZ.st!=="break"||MZ.over)return;const b=Math.ceil(Math.min(MZ.t,MZ_BREAK))*2;if(b>0){MZ.run.scrap+=b;MZ.run.es+=b;}startWave();}
   function clearWave(){const R=MZ.run,rx=mzRewX(R.n),b=Math.round(MZ_CLEAR.scrap*rx),x=Math.round(MZ_CLEAR.xp*rx);R.scrap+=b;R.es+=b;R.xp+=x;R.ex+=x;MZ.plT=Math.min(MZ.plT,1.2); /* the supply plane brings it in */S.maze.best=Math.max(S.maze.best||0,R.n);S.maze.bestKills=Math.max(S.maze.bestKills||0,R.kills);
     const re=R.wg&&R.n%MZ_BOSS===0;if(re)R.wa=MZ_WG.ammo; // the wall guns restock only after a boss wave
@@ -4709,9 +4711,9 @@ function viewMaze(){
     if(MZ.sel){const t=MZ.sel,T=mzT(t.k),[X,Y]=cp(t.x,t.y);c.strokeStyle="#FFB020";c.lineWidth=2;c.strokeRect(X-s/2+1,Y-s/2+1,s-2,s-2);
       if(T.rng&&!(T.roam&&t.l>=T.roam)){c.strokeStyle="rgba(255,176,32,.55)";c.setLineDash([5,4]);c.beginPath();c.arc(X,Y,rg(t)*s,0,7);c.stroke();if(T.min){c.beginPath();c.arc(X,Y,T.min*s,0,7);c.stroke();}c.setLineDash([]);}}
     // the titan's health across the top, and callouts
-    const ti=MZ.en.find(e=>e.k==="titan");if(ti){const w=Math.min(W-40,420),x0=(W-w)/2;c.fillStyle="rgba(0,0,0,.7)";c.fillRect(x0,10,w,8);c.fillStyle="#B388FF";c.fillRect(x0,10,w*Math.max(0,ti.hp/ti.max),8);
-      c.fillStyle="#D9C7FF";c.font=`600 11px monospace`;c.textAlign="center";c.fillText("LABYRINTH TITAN",W/2,32);}
-    if(MZ.msgT>0){c.save();c.globalAlpha=Math.min(1,MZ.msgT);c.fillStyle="#FFB020";let fz=Math.max(14,Math.min(26,W/24));c.font=`700 ${fz}px monospace`;const mw=c.measureText(MZ.msg).width;if(mw>W-16){fz=Math.max(9,fz*(W-16)/mw);c.font=`700 ${fz}px monospace`;} /* long callouts shrink to fit */c.textAlign="center";c.fillText(MZ.msg,W/2,H*0.14+(ti?24:0));c.restore();}
+    const tis=MZ.en.filter(e=>e.k==="titan"&&e.hp>0);if(tis.length){const hp=tis.reduce((a,e)=>a+e.hp,0),mx=tis.reduce((a,e)=>a+e.max,0),w=Math.min(W-40,420),x0=(W-w)/2;c.fillStyle="rgba(0,0,0,.7)";c.fillRect(x0,10,w,8);c.fillStyle="#B388FF";c.fillRect(x0,10,w*Math.max(0,hp/mx),8);
+      c.fillStyle="#D9C7FF";c.font=`600 11px monospace`;c.textAlign="center";c.fillText("LABYRINTH TITAN"+(tis.length>1?" ×"+tis.length:""),W/2,32);}
+    if(MZ.msgT>0){c.save();c.globalAlpha=Math.min(1,MZ.msgT);c.fillStyle="#FFB020";let fz=Math.max(14,Math.min(26,W/24));c.font=`700 ${fz}px monospace`;const mw=c.measureText(MZ.msg).width;if(mw>W-16){fz=Math.max(9,fz*(W-16)/mw);c.font=`700 ${fz}px monospace`;} /* long callouts shrink to fit */c.textAlign="center";c.fillText(MZ.msg,W/2,H*0.14+(tis.length?24:0));c.restore();}
     if(MZ.st==="break"&&!MZ.over){const fs=Math.max(11,Math.min(15,W/50)),txt=`WAVE ${MZ.run.n} IN ${Math.ceil(MZ.t)} S`,ty=oy-6>12?oy-6:oy+fs+6;c.font=`600 ${fs}px monospace`;c.textAlign="center";
       if(oy-6<=12){const tw=c.measureText(txt).width;c.fillStyle="rgba(5,8,11,.75)";c.fillRect(W/2-tw/2-6,ty-fs,tw+12,fs+6);} // over the top of the maze when there's no margin above it
       c.fillStyle="rgba(25,240,255,.85)";c.fillText(txt,W/2,ty);}}
@@ -5507,7 +5509,7 @@ function codexEntries(){const C=D.codex(),ids=EXAM_IDS.filter(id=>EXAMS[id].read
   C.SPECIALS.forEach(v=>ids.forEach(id=>add(v,"w","Special",`Mixed into the horde from night ${C.specialNight}, more often every night.`,id)));
   ids.forEach(id=>{const v=C.THEMED[id];if(!v)return;add(v,"w","Themed special",`From night ${C.specialNight}, twice as common as the other specials.`,id);if(v==="storm")add("packet","w","Fragment","Three burst out when a packet storm dies.",id);if(v==="replyall")add("email","w","Fragment","Two burst out when a reply-all chain dies.",id);});
   ids.forEach(id=>add("boss","b","Super boss",`Every ${C.bossEvery}th night (night ${C.bossEvery}, ${C.bossEvery*2}, and so on).`,id));
-  ["runner","swarm","medic","sabot","jugg","titan"].forEach(v=>{const F=MZ_FOE[v];add(v,F.t||"w",v==="titan"?"Maze boss":"Maze zombie",v==="titan"?`Every ${MZ_BOSS}th wave of Maze Defense.`:`Maze Defense, from wave ${F.from}.`);E.get(v).maze=true;});
+  ["runner","swarm","medic","sabot","jugg","titan"].forEach(v=>{const F=MZ_FOE[v];add(v,F.t||"w",v==="titan"?"Maze boss":"Maze zombie",v==="titan"?`Every ${MZ_BOSS}th wave of Maze Defense, with one more every ${MZ_STEP} waves.`:`Maze Defense, from wave ${F.from}.`);E.get(v).maze=true;});
   return {C,list:[...E.values()]};}
 function codexMount(){const box=document.getElementById("codex");if(!box)return;const {C,list}=codexEntries();
   const show=list.filter(o=>codexF==="all"?true:codexF==="exam"?o.exams.includes(S.exam):codexF==="special"?/special|fragment/i.test(o.role):codexF==="maze"?o.maze:/boss/i.test(o.role));
