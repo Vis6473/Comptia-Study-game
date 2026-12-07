@@ -5866,7 +5866,7 @@ function viewHome(){
         <span class="label">Daily drill</span>
         <h2>Short rounds that build exam recall.</h2>
         <p>${EX.blurb} Anything you miss goes into your review queue.</p>
-        <div class="row"><a class="btn primary" href="#quiz">Start a quick exam</a>${P.review.length?`<a class="btn" href="#review">Review ${P.review.length} missed</a>`:""}</div>
+        <div class="row"><a class="btn primary" href="#quiz">Start a quick exam</a>${P.review.length?`<a class="btn" href="#review">Review ${P.review.length} missed</a>`:""}${EX.games.length?`<a class="btn" href="#arcade">Study Arcade</a>`:""}</div>
       </div>
       ${homeReadout(ready,seen)}
     </section>
