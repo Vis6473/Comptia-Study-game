@@ -1371,6 +1371,56 @@ body.maze-mode{padding:0!important;overflow:hidden}
 @media (max-width:359px){.mzbtns{flex-wrap:wrap}}
 @media (orientation:landscape) and (max-height:600px){.mzw{flex-direction:row}.mzh{width:min(300px,40vw);border-top:0;border-left:2px solid var(--tp-cyan);overflow-y:auto;padding-top:max(6px,env(safe-area-inset-top,0px))}
   .mzt{flex-wrap:wrap;overflow:visible}.mzt .ec,.mzt .ec.etw{width:calc(50% - 2px)}.mzt.sel .ec.etw{flex:none;width:100%;min-width:0;max-width:none}.mzt.sel .ec.etw+.ec{margin-left:0}.mzbtns{margin-left:0}.mzhint{white-space:normal}}
+/* One HUD look everywhere (the owner asked): the Maze Defense field terminal's style (scanlined phosphor panels, a
+   colored left edge and a "> " prompt on each entry, bracketed commands) shared by the quick exam dock, the Holdout's
+   armory strip, the Armory shop cards, the pause menus and the night banners. */
+.tpbtn{clip-path:none;border-color:rgba(25,240,255,.4);background:rgba(25,240,255,.05);cursor:pointer}
+.tpbtn:not(.mmute)::before{content:"[";opacity:.75}.tpbtn:not(.mmute)::after{content:"]";opacity:.75}
+.epad .tpbtn::before,.epad .tpbtn::after{content:none}
+.tpbtn:hover,.tpbtn:focus-visible{background:rgba(25,240,255,.16);border-color:var(--tp-cyan)}
+.tpbtn.hot{background:rgba(255,176,32,.16);border-color:var(--tp-amb);color:var(--tp-amb);text-shadow:0 0 6px rgba(255,176,32,.5)}
+.tpbtn.hot:hover,.tpbtn.hot:focus-visible{background:rgba(255,176,32,.28)}
+.tpbtn.danger{border-color:var(--tp-mag);color:var(--tp-mag);background:rgba(255,43,214,.08)}
+/* the quick exam and Holdout canvas HUD: a prompt-style status line */
+.dhud{font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:linear-gradient(180deg,rgba(4,8,11,.94) 60%,rgba(4,8,11,0)),repeating-linear-gradient(0deg,rgba(25,240,255,.035) 0 1px,transparent 1px 3px)}
+.dhud>.dh-g:first-child::before{content:">";color:var(--tp-cyan);text-shadow:0 0 6px rgba(25,240,255,.7);margin-right:-4px}
+.dhud b{color:var(--tp-cyan);font-weight:500;text-shadow:0 0 6px rgba(25,240,255,.55)}
+.dhud .tpbtn{padding:3px 7px;font-size:11px;letter-spacing:.06em}
+.dstatus{font-size:11px;letter-spacing:.06em}.dstatus::before{content:"$ ";color:var(--tp-cyan)}
+/* the Holdout's armory strip, like the Maze HUD */
+.edock{gap:8px;border-top:2px solid var(--tp-cyan);background:repeating-linear-gradient(0deg,rgba(25,240,255,.035) 0 1px,transparent 1px 3px),radial-gradient(120% 140% at 50% 0%,#0A161C,#04080B 70%);box-shadow:0 -6px 24px rgba(25,240,255,.14),inset 0 1px 0 rgba(25,240,255,.25)}
+.ewal{font-size:11px;letter-spacing:.06em;text-transform:uppercase}.ewal b{color:var(--tp-cyan);text-shadow:0 0 6px rgba(25,240,255,.55)}
+.ec{clip-path:none;gap:1px;padding:3px 6px 4px;font-size:10px;background:rgba(25,240,255,.03);border:1px solid rgba(25,240,255,.2);border-left:3px solid var(--tc,rgba(25,240,255,.55))}
+.ec>span{font-size:11px}.ec>span::before{content:"> ";color:var(--tc,var(--tp-cyan))}.ec>b{min-height:0}
+.ec.own{--tc:var(--tp-cyan)}.ec.hot{--tc:var(--tp-amb)}
+.egrp{--tc:var(--tp-amb)}.egrp.etws{--tc:var(--tp-cyan)}.egrp.etws~.egrp{--tc:#C9A8FF}.egh{color:var(--tp-dim)}
+/* Armory shop cards (the Armory tab and the in-night armory) */
+.up{clip-path:none;gap:3px;padding:7px 10px 8px;font-family:var(--f-mono);background:repeating-linear-gradient(0deg,rgba(25,240,255,.03) 0 1px,transparent 1px 3px),rgba(25,240,255,.03);border:1px solid rgba(25,240,255,.2);border-left:3px solid var(--tc,rgba(25,240,255,.45))}
+.up.owned{--tc:var(--tp-cyan);border-color:rgba(25,240,255,.3)}.up.supply{--tc:var(--tp-amb);border-color:rgba(255,176,32,.3)}
+.up:has(.up-lock){--tc:var(--tp-mag)}
+.up:hover:not([disabled]),.up:focus-visible{background:rgba(25,240,255,.12);border-color:var(--tp-cyan);border-left-color:var(--tc,var(--tp-cyan))}
+.up-n{font-family:var(--f-mono);font-size:13px;font-weight:600;letter-spacing:.02em}.up-n::before{content:"> ";color:var(--tc,var(--tp-cyan))}
+.up-d{font-family:var(--f-body,inherit);font-size:12px;line-height:1.4}
+.up-c{font-size:11px}.up-lock{font-size:10px}
+.shop-h{font-size:11px;letter-spacing:.06em;text-transform:uppercase}.shop-h>:first-child::before{content:"$ ";color:var(--tp-cyan)}
+.dshop{background:repeating-linear-gradient(0deg,rgba(25,240,255,.03) 0 1px,transparent 1px 3px),rgba(4,8,11,.97)}
+.dshop-h{font-family:var(--f-mono);font-size:13px;text-transform:uppercase}.dshop-h>:first-child::before{content:"> ";color:var(--tp-cyan)}
+.outpost{clip-path:none;border-left:3px solid var(--tp-cyan);background:repeating-linear-gradient(0deg,rgba(25,240,255,.03) 0 1px,transparent 1px 3px),var(--tp-bg)}
+.op-stats{font-size:11px;text-transform:uppercase}.op-stats b{color:var(--tp-cyan);text-shadow:0 0 6px rgba(25,240,255,.5)}
+/* pause menus and night banners: terminal panels */
+.dpause,.dbanner{clip-path:none;border:1px solid rgba(25,240,255,.35);border-top:2px solid var(--pc,var(--tp-amb));background:repeating-linear-gradient(0deg,rgba(25,240,255,.035) 0 1px,transparent 1px 3px),radial-gradient(120% 140% at 50% 0%,rgba(10,22,28,.97),rgba(4,8,11,.97) 70%);box-shadow:0 0 24px rgba(25,240,255,.12),inset 0 0 40px rgba(0,0,0,.6)}
+.dbanner{--pc:var(--tp-cyan)}.dbanner.lost{--pc:var(--tp-mag);border-color:rgba(255,43,214,.4)}
+.dpause .pt::before,.dbanner .bt::before{content:"> ";opacity:.8}
+.dpause .pst,.dpause .ps,.dbanner .bs{font-family:var(--f-mono);font-size:11px;letter-spacing:.06em}
+.dpause .pst b{color:var(--tp-cyan)}
+/* stat boards (Armory loadout and weapons, home page, High Scores) and the horde guide as terminal entries */
+.board{gap:6px;background:none;border:0;border-radius:0;overflow:visible}
+.board>div{border:1px solid rgba(25,240,255,.2);border-left:3px solid var(--tc,rgba(25,240,255,.55));background:repeating-linear-gradient(0deg,rgba(25,240,255,.03) 0 1px,transparent 1px 3px),rgba(25,240,255,.03);padding:8px 10px 9px}
+.board>div>small:first-child{font-family:var(--f-mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase}.board>div>small:first-child::before{content:"> ";color:var(--tc,var(--tp-cyan,#19F0FF))}
+.board>div>b{font-family:var(--f-mono);font-size:20px;font-weight:600;color:var(--tc,var(--tp-cyan,#19F0FF));text-shadow:0 0 8px rgba(25,240,255,.35)}
+.foe{border-radius:0;border:1px solid rgba(25,240,255,.2);border-left:3px solid var(--tp-mag,#FF2BD6);background:repeating-linear-gradient(0deg,rgba(25,240,255,.03) 0 1px,transparent 1px 3px),rgba(25,240,255,.03);padding:8px 10px 9px}
+.foe>b{font-family:var(--f-mono);font-size:13px}.foe>b::before{content:"> ";color:var(--tp-mag,#FF2BD6)}
+.foe-s{font-family:var(--f-mono);font-size:11px;text-transform:uppercase;letter-spacing:.04em}.foe-s b{color:var(--tp-cyan,#19F0FF)}
 </style>
 </head>
 <body>
