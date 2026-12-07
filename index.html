@@ -2625,7 +2625,7 @@ const D=(function(){
   // Sound effects for the fight (very quiet; see Music.sfx), panned by where they happen on the field.
   const snd=(n,x)=>Music.sfx(n,x==null?0:(x/Math.max(1,W)*2-1)*0.7);
   function update(dt){
-    G.time+=dt;if(G.status==="live"||G.status==="air")Music.mode((!G.end&&G.night%BOSS_EVERY===0)||G.enemies.some(e=>e.v==="boss")?"boss":"night"); // boss music
+    G.time+=dt;if(G.status==="live"||G.status==="air")Music.mode((!G.end&&G.night%BOSS_EVERY===0)||G.enemies.some(e=>e.v==="boss")?"boss":G.end?"endless":"night"); // boss music; the Holdout has its own song
     if(G.shake>0)G.shake=Math.max(0,G.shake-dt);
     for(let i=G.planes.length-1;i>=0;i--){const p=G.planes[i];p.t+=dt;if(!p.drop&&p.t>=3.3){p.drop=true;G.pallets=Math.min(40,G.pallets+p.cargo);}if(p.t>=6)G.planes.splice(i,1);}
     {const b=G.cbot||(G.cbot={f:0,dir:0,load:0,wait:0});const LEG=2.4; // cargo bot: airstrip pile (f=0) to the ammo station (f=1)
@@ -4587,7 +4587,7 @@ function viewMaze(){
     if(MZ.st==="break"){MZ.t-=dt;MZ.bt=(MZ.bt||0)+dt;if(MZ.t<=0)startWave();else if(S.maze.auto&&MZ.bt>=MZ_AUTO)sendNow();} // Auto sends the next wave a moment after the last one is cleared
     else if(MZ.st==="wave"){MZ.sT-=dt;if(MZ.q.length&&MZ.sT<=0){spawn(MZ.q.shift());MZ.sT=Math.max(0.3,1.05-0.015*R.n)*(0.7+Math.random()*0.6);}
       if(!MZ.q.length&&!MZ.en.length)clearWave();}
-    Music.mode(MZ.en.some(e=>e.k==="titan")?"boss":"night");
+    Music.mode(MZ.en.some(e=>e.k==="titan")?"boss":"endless");
     const pulses=MZ.tw.filter(t=>t.k==="pulse"&&t.off<=0),traps=MZ.tw.filter(t=>t.k==="wire");
     // zombies
     for(const e of MZ.en){if(e.hp<=0)continue;e.ph+=dt*(2+e.sp*1.6);if(e.hit>0)e.hit-=dt;if(e.emp>0)e.emp-=dt*1.5;e.vul=1;
@@ -5568,17 +5568,20 @@ const Music=(()=>{
     // a driving eighth-note bass, a soft snare on 2 and 4, a quicker heartbeat and a busier pulse lead.
     boss:{bpm:112,root:52,scale:[0,3,5,7,10],prog:[[0,3,7],[1,5,8],[0,3,7],[-2,2,5]],seed:41,density:0.6,accent:0.14,lead:"pulse",heart:true,hat:true,drive:true},
     arcade:{bpm:86,root:60,scale:[0,3,5,7,10],prog:[[0,3,7],[-4,0,3],[3,7,10],[-5,-1,2]],seed:5,density:0.5,accent:0.05,lead:"pulse",heart:false,hat:true}};
+  TRACKS.endless=TRACKS.night; // Holdout and Maze Defense: a recording (FILES.endless); this loop only plays if the file fails
   let ac=null,master=null,pulse=null,noise=null,cur=null,want=null,timer=null,step=0,nextT=0,fadeT=null;
   const vol=()=>(S.settings.musicVol==null?0.5:S.settings.musicVol)*0.8,on=()=>S.settings.music!==false;
   const sfxOn=()=>S.settings.sfx!==false,sfxVol=()=>(S.settings.sfxVol==null?0.5:S.settings.sfxVol)*0.7;
   let sbus=null;const lastSfx={};
-  // Recorded tracks (the owner asked: their own song for the main menu). FILES maps a mode to an audio file next to
+  // Recorded tracks (the owner asked: their own song for the main menu, and Gabriel Lewis's "Cold War Games" from
+  // Epidemic Sound for the Holdout and Maze Defense, mode endless, and Ben Elson's "UNIX 82" for Quick Exams, mode night;
+  // a boss night or a boss or titan on the field still switches to boss). FILES maps a mode to an audio file next to
   // index.html, played looped instead of that mode's synthesized loop; if the file is missing or won't load, the
   // synthesized loop plays instead. On http(s) the element is routed through Web Audio into a gain, so fades and the
   // volume slider also work on iPhones (an audio element's own volume can't be set there); from a file:// page it
   // can't be (Chrome silences a file:// element routed into Web Audio), so the element's own volume is used.
   // FILE_GAIN matches the recording's loudness to the synthesized tracks.
-  const FILES={menu:"music/menu.mp3"},FILE_GAIN=0.7,fx={};
+  const FILES={menu:"music/menu.mp3",endless:"music/endless.mp3",night:"music/night.mp3"},FILE_GAIN=0.7,fx={};
   const fileOk=m=>!!(m&&FILES[m]&&!(fx[m]&&fx[m].bad));
   function fileGet(m){if(fx[m])return fx[m];const a=new Audio(),f=fx[m]={a,g:null,lv:0,iv:null,bad:false};a.loop=true;a.preload="auto";
     a.addEventListener("error",()=>{f.bad=true;clearInterval(f.iv);if(cur===m&&ac){step=0;nextT=ac.currentTime+0.05;}}); // fall back to the synthesized loop
@@ -5703,7 +5706,7 @@ document.addEventListener("wheel",e=>{if(e.deltaY<=0||e.ctrlKey)return;const scr
   const room=document.documentElement.scrollHeight-innerHeight-window.scrollY;if(room>1){e.preventDefault();window.scrollBy(0,Math.min(room,e.deltaY*(e.deltaMode===1?16:1)));}},{passive:false});
 new MutationObserver(crtify).observe($app,{childList:true});
 // The music for a route: menu screens, an exam's pages, quick exam nights, mini-games; the mock exam is silent.
-const musicFor=name=>name==="holdout"||name==="maze"?"night":GLOBAL_VIEWS[name]?"menu":name==="mock"?null:name==="quiz"?"night":GAMES[name]?"arcade":"base";
+const musicFor=name=>name==="holdout"||name==="maze"?"endless":GLOBAL_VIEWS[name]?"menu":name==="mock"?null:name==="quiz"?"night":GAMES[name]?"arcade":"base";
 
 function route(){crtScroll=null;document.body.classList.remove("crt-scroll");
   if(cleanup){cleanup();cleanup=null;}
