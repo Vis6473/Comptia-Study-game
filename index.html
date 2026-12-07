@@ -395,6 +395,21 @@ details.obj summary .chips{grid-column:2;display:flex;gap:6px;flex-wrap:wrap}
 .board small{color:var(--muted);font-size:12px}
 .board.board-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:560px){.board.board-3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.board.board-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.board b .of{font-size:15px;color:var(--muted);margin-left:2px}
+@media (max-width:720px){.board.board-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nights{display:flex;flex-wrap:wrap;gap:12px 18px}
+.ngrp{flex:var(--nn) 1 calc(var(--nn) * 156px);min-width:0}
+.ngh{display:block;font-family:var(--f-mono,monospace);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--nc);margin-bottom:6px}
+.nrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+@media (max-width:560px){.ngrp{flex-basis:100%}.nrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ncell{position:relative;border:1px solid var(--line);border-left:3px solid var(--nc);border-radius:6px;padding:7px 10px 9px;display:flex;flex-direction:column;gap:1px;min-width:0;overflow:hidden;background:var(--surface)}
+.ncell small{color:var(--muted);font-size:12px;line-height:1.3}
+.ncell small:first-child{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ncell b{font-family:var(--f-display);font-size:20px;font-variant-numeric:tabular-nums;line-height:1.15}
+.ncell i{position:absolute;left:0;bottom:0;height:2px;background:var(--nc);opacity:.7}
+.ncell.top{box-shadow:inset 0 0 0 1px var(--nc)}
+.ncell.top small:last-of-type::after{content:" ★ top";color:var(--nc)}
 .foes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
 .foe{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
 .foe-s{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin-top:4px}
@@ -5104,7 +5119,9 @@ function achPanel(){
     <div class="achs">${AL.map(a=>{const u=S.ach[a.id];return `<div class="ach${u?" on":""}"><span class="ach-i" aria-hidden="true">${u?"★":"☆"}</span><div><b>${esc(a.n)}</b><small>${esc(a.d)}</small><small>${u?"Unlocked"+(u.date?" "+esc(u.date):""):`Bonus: ${a.scrap} scrap, ${a.ammo} ammo`}</small></div></div>`;}).join("")}</div></div>`;
 }
 function viewScores(){
-  const B=S.base;
+  const B=S.base,num=v=>Number(v||0).toLocaleString(),rdy=EXAM_IDS.filter(id=>EXAMS[id].ready!==false);
+  const topEx=rdy.reduce((a,id)=>(S.ex[id].bestNight||0)>(a?S.ex[a].bestNight||0:0)?id:a,null),topN=Math.max(B.bestNight||0,topEx?S.ex[topEx].bestNight||0:0);
+  const maxN=Math.max(1,...rdy.map(id=>S.ex[id].night||1)),AL=achievementList(),achAll=AL.length,achGot=AL.filter(a=>S.ach[a.id]).length;
   const exBoard=id=>{const X=EXAMS[id],p=S.ex[id],m=p.best.mock,hist=p.mockHistory.slice(-5).reverse();
     return `<div class="panel stack"><div class="row" style="justify-content:space-between"><div><span class="label">${X.badge||X.code}</span><h3 style="font-size:22px;margin-top:2px">${X.name}</h3></div>${X.ready?"":`<span class="chip-s">Arriving soon</span>`}</div>
       <div class="board">
@@ -5118,14 +5135,20 @@ function viewScores(){
     <div class="panel stack">
       <div class="row" style="justify-content:space-between"><div><span class="label">High scores</span><h2 style="font-size:28px;margin-top:4px">High scores</h2></div><a class="btn" href="#menu">Main menu</a></div>
       <span class="label">The outpost · shared by every exam</span>
-      <div class="board">
-        <div><small>Highest night survived</small><b>${B.bestNight||"—"}</b><small>Now on: ${EXAM_IDS.filter(id=>EXAMS[id].ready!==false).map(id=>`${esc(EXAMS[id].name)} night ${S.ex[id].night||1}`).join(", ")}</small></div>
-        <div><small>Most undead in one night</small><b>${B.bestKills||"—"}</b><small>Single quick exam</small></div>
-        <div><small>Undead destroyed</small><b>${B.kills||0}</b><small>All time</small></div>
-        <div><small>Level</small><b>${level()}</b><small>${S.xp} XP earned</small></div>
-        <div><small>Maze Defense best wave</small><b>${S.maze.best||"—"}</b><small>${mazeUnlocked()?`${S.maze.runs||0} run${S.maze.runs===1?"":"s"} · most kills in a run ${S.maze.bestKills||0}`:`Unlocks at night ${MAZE_UNLOCK} in any exam`}</small></div>
-        <div><small>Holdout best wave</small><b>${S.endless.best||"—"}</b><small>${endUnlocked()?`${S.endless.runs||0} run${S.endless.runs===1?"":"s"} · most kills in a run ${S.endless.bestKills||0}`:`Unlocks at night ${END_UNLOCK} in any exam`}</small></div>
+      <div class="board board-4">
+        <div><small>Highest night survived</small><b>${topN||"—"}</b><small>${topN&&topEx?esc(EXAMS[topEx].name):"Win a night to set one"}</small></div>
+        <div><small>Most undead in one night</small><b>${B.bestKills?num(B.bestKills):"—"}</b><small>Single quick exam</small></div>
+        <div><small>Undead destroyed</small><b>${num(B.kills||0)}</b><small>All time</small></div>
+        <div><small>Level</small><b>${level()}</b><small>${num(S.xp)} XP · ${esc(curTitle().n)}</small></div>
+        <div><small>Holdout best wave</small><b>${S.endless.best||"—"}</b><small>${endUnlocked()?`${S.endless.runs||0} run${S.endless.runs===1?"":"s"} · best ${num(S.endless.bestKills||0)} kills`:`Unlocks at night ${END_UNLOCK}`}</small></div>
+        <div><small>Maze Defense best wave</small><b>${S.maze.best||"—"}</b><small>${mazeUnlocked()?`${S.maze.runs||0} run${S.maze.runs===1?"":"s"} · best ${num(S.maze.bestKills||0)} kills`:`Unlocks at night ${MAZE_UNLOCK}`}</small></div>
+        <div><small>Day streak</small><b>${S.streak||0}</b><small>${S.streak===1?"day":"days"} in a row</small></div>
+        <div><small>Achievements</small><b>${achGot}<span class="of">/${achAll}</span></b><small>Unlocked</small></div>
       </div>
+      <span class="label">Nights by exam · current night and best</span>
+      <div class="nights">${Object.values(MENU_CATS).map(c=>{const ids=c.ids().filter(id=>EXAMS[id].ready!==false);if(!ids.length)return "";
+        return `<div class="ngrp" style="--nc:${c.c};--nn:${ids.length}"><span class="ngh">${esc(c.n)}</span><div class="nrow">${ids.map(id=>{const p=S.ex[id],n=p.night||1,bn=p.bestNight||0;
+          return `<div class="ncell${id===topEx&&topN?" top":""}" title="${esc(EXAMS[id].name)}: on night ${n}, best night survived ${bn||"none yet"}"><small>${esc(EXAMS[id].name)}</small><b>${n}</b><small>${bn?"best "+bn:"no wins yet"}</small><i style="width:${Math.max(2,Math.round(n/maxN*100))}%"></i></div>`;}).join("")}</div></div>`;}).join("")}</div>
     </div>
     <div class="panel stack">
       <div><span class="label">Share</span><h3 style="font-size:22px;margin-top:2px">Score card</h3></div>
