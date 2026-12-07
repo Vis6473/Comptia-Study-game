@@ -1315,6 +1315,8 @@ body.maze-mode{padding:0!important;overflow:hidden}
 .mzhint{font-size:10px;color:var(--tp-dim);min-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mzhint::before{content:"$ ";color:var(--tp-cyan)}
 @media (max-width:640px){.mzs{font-size:10px;gap:2px 9px}.mzbtns{margin-left:0;width:100%;flex-wrap:nowrap}.mzbtns .tpbtn{flex:1 1 auto;min-width:0;padding:3px 2px;letter-spacing:0;white-space:nowrap;overflow:hidden}
   .mzt.sel{flex-wrap:wrap;overflow:visible}.mzt.sel .ec.etw{flex:none;width:100%;min-width:0;max-width:none}.mzt.sel .ec:not(.etw){flex:1;width:auto;min-width:0}.mzt.sel .ec.etw+.ec{margin-left:0}}
+.mzbtns .oo{font-style:normal}
+@media (max-width:480px){.mzbtns .oo{display:none} /* on phones the lit (amber) button shows ON */}
 @media (max-width:359px){.mzbtns{flex-wrap:wrap}}
 @media (orientation:landscape) and (max-height:600px){.mzw{flex-direction:row}.mzh{width:min(300px,40vw);border-top:0;border-left:2px solid var(--tp-cyan);overflow-y:auto;padding-top:max(6px,env(safe-area-inset-top,0px))}
   .mzt{flex-wrap:wrap;overflow:visible}.mzt .ec,.mzt .ec.etw{width:calc(50% - 2px)}.mzt.sel .ec.etw{flex:none;width:100%;min-width:0;max-width:none}.mzt.sel .ec.etw+.ec{margin-left:0}.mzbtns{margin-left:0}.mzhint{white-space:normal}}
@@ -1788,7 +1790,7 @@ const EXAM_IDS=["net","sec","a1","a2","cissp","crisc","wd","wdx","xl","xlx","pp"
 const perExam=f=>Object.fromEntries(EXAM_IDS.map(id=>[id,f(id)]));
 const EX_FIELDS=["qs","dom","review","reviewHits","missedEver","mock","mockLast","mockHistory","best","missedPorts","answered","night","bestNight","rounds","labs","labHist","gobj","gread"];
 function exFresh(){return {qs:{},dom:{},review:[],reviewHits:{},missedEver:[],mock:null,mockLast:null,mockHistory:[],best:{ports:0,osi:0,subnet:0,quick:0,control:0,attack:0,hardware:0,command:0,wintool:0,concept:0,risk:0,acro:0,steps:0,fw:0,ribbon:0,keys:0,lab:0,mock:null},missedPorts:{},answered:0,night:1,bestNight:0,rounds:[],labs:{},labHist:[],gobj:{},gread:{}};} // gobj: mini-game and practice window results per objective {c,w,m:[[prompt,answer,game]]}; gread: guide sections marked studied {obj:date} // labs: best tasks done per practice project; labHist: timed practice exam scores // rounds: each finished quick exam {t,c,n}, for the home chart // night: each exam has its own night counter (the owner asked)
-function freshState(){return {xp:0,streak:0,lastDay:null,exam:null,settings:{expandChoices:true,playerName:"",music:true,musicVol:0.5,sfx:true,sfxVol:0.5,cb:"off"},ach:{},borrow:{},seen:{},endless:{best:0,bestKills:0,runs:0,run:null,spd:1},maze:{best:0,bestKills:0,runs:0,run:null,spd:1,auto:false,multi:false,intel:0,res:{}},ex:perExam(()=>exFresh()),
+function freshState(){return {xp:0,streak:0,lastDay:null,exam:null,settings:{expandChoices:true,playerName:"",music:true,musicVol:0.5,sfx:true,sfxVol:0.5,cb:"off"},ach:{},borrow:{},seen:{},endless:{best:0,bestKills:0,runs:0,run:null,spd:1},maze:{best:0,bestKills:0,runs:0,run:null,spd:1,auto:false,multi:false,aup:false,intel:0,res:{}},ex:perExam(()=>exFresh()),
   base:{scrap:0,up:perExam(()=>({})),night:1,bestNight:0,xpSpent:0,stock:0,kills:0,bestKills:0}};}
 function mergeEx(src){
   const e=exFresh();if(!src||typeof src!=="object")return e;
@@ -4733,14 +4735,17 @@ function viewMaze(){
   function onTap(ev){if(!MZ||MZ.over||MZ.paused)return;const r=cv.getBoundingClientRect(),cell=cellAt(ev.clientX-r.left,ev.clientY-r.top);if(!cell)return;const [x,y]=cell,t=MZ.occ.get(key(x,y));
     if(MZ.pick){const T=mzT(MZ.pick);if(canBuild(T,x,y)){if(build(MZ.pick,x,y)){if(!S.maze.multi)MZ.pick=null;}else{MZ.msg="NOT ENOUGH SCRAP";MZ.msgT=1.2;}}
       else if(t){MZ.pick=null;MZ.sel=t;}else{MZ.msg=T.path?"MINES AND FENCES GO ON THE PATH":"BUILD ON AN OPEN SQUARE";MZ.msgT=1.2;}}
-    else MZ.sel=t||null;hudKey="";drawHud(true);}
+    else{MZ.sel=t||null;if(t&&S.maze.aup)autoUp(t);}hudKey="";drawHud(true);}
+  // Auto upgrade (the owner asked): with S.maze.aup on, tapping a built tower also buys its next level; the level 3 branch is still picked by hand
+  function autoUp(t){const T=mzT(t.k);let m=null;if(t.l>=MZ_MAX)m="MAXED";else if(t.l===2&&!t.br)m="PICK A BRANCH: A OR B";
+    else if(!upgrade(t))m=t.l===MZ_MAX-1?`NEED ${T.x5} XP`:"NOT ENOUGH SCRAP";else snd("thump",t.x);if(m){MZ.msg=m;MZ.msgT=1.2;}}
   cv.addEventListener("pointerdown",onTap);
   cv.addEventListener("pointermove",ev=>{if(!MZ||ev.pointerType!=="mouse")return;const r=cv.getBoundingClientRect();MZ.hov=cellAt(ev.clientX-r.left,ev.clientY-r.top);});
   cv.addEventListener("pointerleave",()=>{if(MZ)MZ.hov=null;});
   // ---- the HUD: base, wave and wallet on top, the tower bar (or the selected tower's Upgrade and Sell) below ----
   let hudKey="";
   function drawHud(force){if(!MZ)return;const R=MZ.run,st=MZ.st,t=MZ.sel;
-    const k=[st,MZ.over,R.n,MZ.pick,t?MZ.tw.indexOf(t)+":"+t.l+(t.br||""):"",R.un.join(),R.wg,S.maze.auto,mzSpd(),S.maze.multi].join("|");
+    const k=[st,MZ.over,R.n,MZ.pick,t?MZ.tw.indexOf(t)+":"+t.l+(t.br||""):"",R.un.join(),R.wg,S.maze.auto,mzSpd(),S.maze.multi,S.maze.aup].join("|");
     if(force||k!==hudKey){hudKey=k;
       let bar;if(t){const T=mzT(t.k),mx=t.l>=MZ_MAX,last=t.l===MZ_MAX-1,B=MZ_BR[t.k],brB=(k2,attr,sub,price)=>`<button class="ec hot mzbr" ${attr}="${k2}" style="--tc:${k2==="a"?"#FF2BD6":"#FFB020"}" title="${esc(B[k2][0]+": "+mzBrTxt(t.k,k2,3))}"><span>Branch ${k2.toUpperCase()}</span><b>${B[k2][0]}</b><i>${esc(price)}</i></button>`;
         const up=t.l===2&&!t.br?brB("a","data-mb","","L3 · "+T.cost[2]+" scrap")+brB("b","data-mb","","L3 · "+T.cost[2]+" scrap") // level 3 picks a branch for good
@@ -4754,9 +4759,9 @@ function viewMaze(){
         +(R.wg?`<div class="ec own" style="--tc:#19F0FF"><span>Wall guns</span><b>Ammo <span data-v="wa"></span></b><i>Refills after a boss wave</i></div>`
           :`<button class="ec" data-mg="1" style="--tc:#19F0FF" title="Arms the turrets on the base wall: they shoot zombies within ${MZ_WG.reach} squares of the gate, from ${MZ_WG.ammo} rounds that refill only after a boss wave."><span>Wall guns</span><b>Wall upgrade</b><i>${MZ_WG.cost} scrap</i></button>`);
       const hint=t?(t.l===2&&!t.br?"Level 3 picks a branch for good: A or B.":t.l>=3&&!t.br?"Built before branches: pick one free.":"Tap another tower to switch, or an empty square to close."):MZ.pick?(T=>`Tap a lit square to build the ${T.n} (${T.cost[0]} scrap). ${T.path?"It goes on the path. ":""}${S.maze.multi?"Multi-build is on: keep tapping squares to build more. ":""}Tap its button again to stop.`)(mzT(MZ.pick))
-        :`Pick a tower, tap an open square to build. Tap a built tower to upgrade or sell. Locked towers unlock with run XP. MULTI (M) places several in a row.${R.wg?"":" Wall guns arm the base wall's turrets."}`;
+        :`Pick a tower, tap an open square to build. Tap a built tower to upgrade or sell. Locked towers unlock with run XP. MULTI (M) places several in a row; UPG (U) upgrades a tower when you tap it.${R.wg?"":" Wall guns arm the base wall's turrets."}`;
       hud.innerHTML=`<div class="mzs"><span class="mzp" aria-hidden="true">&gt;</span><span class="mzb">BASE <b class="mzab" data-v="hb" aria-hidden="true"></b> <b data-v="hp"></b></span><span>WAVE <b data-v="wv"></b></span><span>SCRAP <b data-v="sc"></b></span><span>XP <b class="x" data-v="xp"></b></span><span>KILLS <b data-v="k"></b></span>${R.wg?'<span>WALL <b data-v="wa"></b></span>':""}
-        <span class="mzbtns">${st==="break"&&!MZ.over?`<button class="tpbtn hot" data-mw="1"></button>`:""}<button class="tpbtn${S.maze.auto?" hot":""}" data-ma="1" aria-pressed="${!!S.maze.auto}" title="Send each wave automatically, ${MZ_AUTO} s after the last one is cleared (A)">AUTO ${S.maze.auto?"ON":"OFF"}</button><button class="tpbtn${S.maze.multi?" hot":""}" data-mm="1" aria-pressed="${!!S.maze.multi}" title="Multi-build: keep the picked tower selected after you build it, to place several in a row (M)">MULTI ${S.maze.multi?"ON":"OFF"}</button><button class="tpbtn${mzSpd()>1?" hot":""}" data-mf="1" title="Game speed: 1×, 2×, 3× or 4× (F)" aria-label="Game speed ${mzSpd()}×">SPD ${mzSpd()}×</button><button class="tpbtn" data-mp="1" title="Pause (P)">PAUSE</button></span></div>
+        <span class="mzbtns">${st==="break"&&!MZ.over?`<button class="tpbtn hot" data-mw="1"></button>`:""}<button class="tpbtn${S.maze.auto?" hot":""}" data-ma="1" aria-pressed="${!!S.maze.auto}" title="Send each wave automatically, ${MZ_AUTO} s after the last one is cleared (A)">AUTO<i class="oo"> ${S.maze.auto?"ON":"OFF"}</i></button><button class="tpbtn${S.maze.multi?" hot":""}" data-mm="1" aria-pressed="${!!S.maze.multi}" title="Multi-build: keep the picked tower selected after you build it, to place several in a row (M)">MULTI<i class="oo"> ${S.maze.multi?"ON":"OFF"}</i></button><button class="tpbtn${S.maze.aup?" hot":""}" data-mau="1" aria-pressed="${!!S.maze.aup}" title="Auto upgrade: tapping a built tower buys its next level (U)">UPG<i class="oo"> ${S.maze.aup?"ON":"OFF"}</i></button><button class="tpbtn${mzSpd()>1?" hot":""}" data-mf="1" title="Game speed: 1×, 2×, 3× or 4× (F)" aria-label="Game speed ${mzSpd()}×">SPD ${mzSpd()}×</button><button class="tpbtn" data-mp="1" title="Pause (P)">PAUSE</button></span></div>
         <div class="mzt${t?" sel":""}" role="toolbar" aria-label="${t?"Selected tower":"Towers"}">${bar}</div><div class="mzhint">${esc(hint)}</div>`;
       hud.querySelectorAll("[data-mk]").forEach(b=>b.onclick=()=>{const kk=b.dataset.mk;if(!R.un.includes(kk)){if(unlock(kk)){MZ.pick=kk;}}else MZ.pick=MZ.pick===kk?null:kk;MZ.sel=null;drawHud(true);});
       const q=s=>hud.querySelector(s);
@@ -4767,7 +4772,7 @@ function viewMaze(){
       if(q("[data-mx]"))q("[data-mx]").onclick=()=>{MZ.sel=null;drawHud(true);};
       if(q("[data-mw]"))q("[data-mw]").onclick=()=>{sendNow();drawHud(true);};
       if(q("[data-mg]"))q("[data-mg]").onclick=()=>{wallOn();drawHud(true);};
-      q("[data-mp]").onclick=()=>showPause(true);q("[data-mf]").onclick=toggleFast;q("[data-ma]").onclick=toggleAuto;q("[data-mm]").onclick=toggleMulti;}
+      q("[data-mp]").onclick=()=>showPause(true);q("[data-mf]").onclick=toggleFast;q("[data-ma]").onclick=toggleAuto;q("[data-mm]").onclick=toggleMulti;q("[data-mau]").onclick=toggleAup;}
     const v=n=>hud.querySelector(`[data-v="${n}"]`);v("hp").textContent=Math.max(0,Math.ceil(R.hp));v("wv").textContent=R.n;v("sc").textContent=mzSc();v("xp").textContent=mzXp();v("k").textContent=R.kills;
     hud.querySelectorAll('[data-v="wa"]').forEach(b=>{b.textContent=(R.wa|0)+"/"+MZ_WG.ammo;b.classList.toggle("low",R.wa<=0);});
     const mg=hud.querySelector("[data-mg]");if(mg)mg.disabled=MZ.over||!mzHas(MZ_WG.cost);
@@ -4799,11 +4804,13 @@ function viewMaze(){
   function toggleFast(){S.maze.spd=mzSpd()%4+1;delete S.maze.fast;save();drawHud(true);}
   // Auto (the owner asked): sends each wave on its own MZ_AUTO s into the break, paying the usual early-send scrap; remembered in S.maze.auto
   function toggleMulti(){S.maze.multi=!S.maze.multi;save();drawHud(true);}
+  function toggleAup(){S.maze.aup=!S.maze.aup;save();drawHud(true);}
   function toggleAuto(){S.maze.auto=!S.maze.auto;if(MZ)MZ.bt=0;save();drawHud(true);}
   const onKey=ev=>{if(!MZ||ev.ctrlKey||ev.metaKey||ev.altKey)return;const k=ev.key;
     if((k==="f"||k==="F")&&!MZ.over&&!MZ.paused){toggleFast();ev.preventDefault();}
     else if((k==="a"||k==="A")&&!MZ.over&&!MZ.paused){toggleAuto();ev.preventDefault();}
     else if((k==="m"||k==="M")&&!MZ.over&&!MZ.paused){toggleMulti();ev.preventDefault();}
+    else if((k==="u"||k==="U")&&!MZ.over&&!MZ.paused){toggleAup();ev.preventDefault();}
     else if(k==="p"||k==="P"){if(!MZ.over){showPause(!MZ.paused);ev.preventDefault();}}
     else if(k==="Escape"){if(MZ.over)return;if(MZ.paused){MZ.ask?showPause(true):showPause(false);}else if(MZ.pick||MZ.sel){MZ.pick=null;MZ.sel=null;drawHud(true);}else showPause(true);ev.preventDefault();}};
   document.addEventListener("keydown",onKey);
@@ -4812,7 +4819,7 @@ function viewMaze(){
   const ro=new ResizeObserver(()=>{if(MZ)layout();});ro.observe(fld);
   const ph=()=>mzSave();window.addEventListener("pagehide",ph);
   const sv=S.maze.run&&S.maze.run.seed!=null?S.maze.run:null;start(sv);raf=requestAnimationFrame(loop);
-  viewMaze.api={cp,cellAt,update,build,upgrade,pickBr,sell,unlock,canBuild,sendNow,lose,wallOn,clearWave,skLeak,toggleAuto,toggleMulti,hurt,onTap,rally,rg,start}; // for the browser tests
+  viewMaze.api={cp,cellAt,update,build,upgrade,pickBr,sell,unlock,canBuild,sendNow,lose,wallOn,clearWave,skLeak,toggleAuto,toggleMulti,toggleAup,hurt,onTap,rally,rg,start}; // for the browser tests
   cleanup=()=>{cancelAnimationFrame(raf);ro.disconnect();document.removeEventListener("keydown",onKey);window.removeEventListener("pagehide",ph);mzSave();MZ=null;document.body.classList.remove("maze-mode");};
 }
 // The Endless Horde page: pick the Holdout (the outpost, endless) or Maze Defense.
