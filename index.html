@@ -5660,7 +5660,14 @@ const Music=(()=>{
   const GROANS=[1,2,3,4,5,6].map(i=>"music/sfx/groan"+i+".mp3"),gBuf=[],GROAN_GAIN=0.22;let gi=0,gLoad=false;
   function loadGroans(){if(gLoad||!ac||location.protocol==="file:")return;gLoad=true;
     GROANS.forEach((u,i)=>fetch(u).then(x=>x.ok?x.arrayBuffer():Promise.reject()).then(b=>ac.decodeAudioData(b)).then(d=>{gBuf[i]=d;}).catch(()=>{}));
-    fetch(ZAP_FILE).then(x=>x.ok?x.arrayBuffer():Promise.reject()).then(b=>ac.decodeAudioData(b)).then(d=>{zBuf=d;}).catch(()=>{});}
+    fetch(ZAP_FILE).then(x=>x.ok?x.arrayBuffer():Promise.reject()).then(b=>ac.decodeAudioData(b)).then(d=>{zBuf=d;}).catch(()=>{});
+    fetch(FLAME_FILE).then(x=>x.ok?x.arrayBuffer():Promise.reject()).then(b=>ac.decodeAudioData(b)).then(d=>{fBuf=d;}).catch(()=>{});}
+  // Flame bunker (the owner asked): 8 s of an Epidemic Sound inferno recording; each flame sound plays a random 0.4 s
+  // slice of it with soft edges, so the bursts (every 0.22 s or more while it fires) overlap into a steady roar.
+  const FLAME_FILE="music/sfx/flame.mp3";let fBuf=null;const FLAME_GAIN=0.24,FLAME_LEN=0.4;
+  function playFlame(t,out){if(!fBuf)return false;const s=ac.createBufferSource(),g=ac.createGain(),off=Math.random()*(fBuf.duration-FLAME_LEN);s.buffer=fBuf;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(FLAME_GAIN,t+0.08);g.gain.setValueAtTime(FLAME_GAIN,t+FLAME_LEN-0.12);g.gain.linearRampToValueAtTime(0,t+FLAME_LEN);
+    s.connect(g);g.connect(out);s.start(t,off,FLAME_LEN);return true;}
   // Tesla-slot towers' zap (the owner asked): an Epidemic Sound electricity-sparks clip, trimmed to 0.5 s; the
   // synthesized cartoon zap plays until it loads or from file://.
   const ZAP_FILE="music/sfx/zap.mp3";let zBuf=null;const ZAP_GAIN=1.9; // peak about the groans' peak
@@ -5684,7 +5691,7 @@ const Music=(()=>{
         g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.025,t+0.012);g.gain.setValueAtTime(0.025,t+d*0.65);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
         o.connect(g);g.connect(out);o.start(t);lfo.start(t);o.stop(t+d+0.02);lfo.stop(t+d+0.02);
         sTone(t,"sine",r(450,550),r(2400,2900),0.06,0.05,out);sNoise(t,0.07,0.025,"bandpass",3200,1.5,out);break;}
-      case "flame":{const f=sNoise(t,0.3,0.05,"bandpass",700,0.6,out);f.frequency.exponentialRampToValueAtTime(400,t+0.3);break;}
+      case "flame":if(playFlame(t,dst))break;{const f=sNoise(t,0.3,0.05,"bandpass",700,0.6,out);f.frequency.exponentialRampToValueAtTime(400,t+0.3);break;}
       case "rail":sTone(t,"square",1400,120,0.32,0.035,out);sNoise(t,0.2,0.05,"highpass",2500,0.7,out);break;
       case "jet":{const f=sNoise(t,1.6,0.04,"bandpass",500,0.8,out);f.frequency.exponentialRampToValueAtTime(1800,t+0.8);f.frequency.exponentialRampToValueAtTime(400,t+1.6);break;}
       case "squish":sNoise(t,0.12,0.06,"lowpass",r(600,900),2,out);sTone(t,"sine",r(150,190),55,0.12,0.05,out);break;
