@@ -1291,6 +1291,12 @@ body.maze-mode{padding:0!important;overflow:hidden}
 .mzw{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:#05080B;color:var(--tp-ink)}
 .mzf{position:relative;flex:1;min-height:0}
 .mzf canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+/* the branch picker over a selected tower while auto upgrade is on */
+.mzpop{position:absolute;z-index:3;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px 4px 4px;font-family:var(--f-mono);background:rgba(4,8,11,.92);border:1px solid var(--tp-cyan);box-shadow:0 0 10px rgba(25,240,255,.35)}
+.mzpop.below{transform:translate(-50%,0)}.mzpop[hidden]{display:none}
+.mzpop i{font-style:normal;font-size:9px;letter-spacing:.06em;color:var(--tp-dim);white-space:nowrap}
+.mzpop .bb{display:flex;gap:4px}.mzpop button{min-width:28px;min-height:28px;padding:0 6px;font:700 13px var(--f-mono);color:#06090D;border:0;cursor:pointer;background:var(--c)}
+.mzpop button:disabled{opacity:.4;cursor:not-allowed}.mzpop button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 /* Maze HUD as a field terminal (the owner asked): a compact phosphor screen with a prompt-style status line, an ASCII base
    bar, bracketed commands, slim tower entries and a one-line $ hint. */
 .mzh{flex:none;position:relative;display:flex;flex-direction:column;gap:5px;padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));border-top:2px solid var(--tp-cyan);font-family:var(--f-mono);
@@ -4140,7 +4146,7 @@ function viewMaze(){
     <p><b>Reach night ${MAZE_UNLOCK} in any exam's outpost to unlock it.</b> Your furthest so far: night ${endReach()}.</p><div class="row"><a class="btn" href="#endless">Back</a></div></div>`;return;}
   document.body.classList.add("focus-mode","maze-mode");
   $app.innerHTML=`<div class="mzw tp" id="mzw"><h1 style="position:absolute;left:-9999px">Maze Defense</h1>
-    <div class="mzf"><canvas id="mzc" aria-label="Maze Defense field: tap an open square to build the tower you picked, or a tower to upgrade or sell it"></canvas><div class="dpause" id="mzPause" hidden></div></div>
+    <div class="mzf"><canvas id="mzc" aria-label="Maze Defense field: tap an open square to build the tower you picked, or a tower to upgrade or sell it"></canvas><div class="mzpop" id="mzPop" hidden></div><div class="dpause" id="mzPause" hidden></div></div>
     <div class="mzh" id="mzh"></div></div>`;
   const cv=document.getElementById("mzc"),fld=cv.parentNode,hud=document.getElementById("mzh"),c=cv.getContext("2d"),still=matchMedia("(prefers-reduced-motion: reduce)").matches;
   let W=0,H=0,dpr=1,cs=20,ox=0,oy=0,tr=false,bg=null,raf=0,last=performance.now(),hudT=0;
@@ -4814,8 +4820,17 @@ function viewMaze(){
     else if(k==="p"||k==="P"){if(!MZ.over){showPause(!MZ.paused);ev.preventDefault();}}
     else if(k==="Escape"){if(MZ.over)return;if(MZ.paused){MZ.ask?showPause(true):showPause(false);}else if(MZ.pick||MZ.sel){MZ.pick=null;MZ.sel=null;drawHud(true);}else showPause(true);ev.preventDefault();}};
   document.addEventListener("keydown",onKey);
+  // with auto upgrade on, a small A/B box over a selected tower that needs its branch (the owner asked)
+  const pop=document.getElementById("mzPop");let popK="";
+  function brPop(){const t=MZ.sel,on=S.maze.aup&&t&&!MZ.over&&!MZ.paused&&!t.br&&t.l>=2&&MZ.tw.includes(t);
+    if(!on){if(!pop.hidden){pop.hidden=true;popK="";}return;}
+    const T=mzT(t.k),free=t.l>=3,c3=T.cost[2],ok=free||mzHas(c3),[X,Y]=cp(t.x,t.y),below=Y-cs*0.55<44,k=[MZ.tw.indexOf(t),t.l,ok,Math.round(X),Math.round(Y),below].join("|");
+    if(k===popK)return;popK=k;const B=MZ_BR[t.k],bt=b=>`<button data-pb="${b}" style="--c:${b==="a"?"#FF2BD6":"#FFB020"}" title="${esc(B[b][0]+": "+mzBrTxt(t.k,b,3))}" aria-label="Branch ${b.toUpperCase()}: ${esc(B[b][0])}"${ok?"":" disabled"}>${b.toUpperCase()}</button>`;
+    pop.innerHTML=`<i>${free?"BRANCH · FREE":"L3 · "+c3+" SCRAP"}</i><span class="bb">${bt("a")}${bt("b")}</span>`;pop.classList.toggle("below",below);
+    pop.hidden=false;const fw=fld.clientWidth,hw=pop.offsetWidth/2+3;pop.style.left=Math.max(hw,Math.min(fw-hw,X))+"px";pop.style.top=(below?Y+cs*0.55:Y-cs*0.55)+"px";
+    pop.querySelectorAll("[data-pb]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const s2=MZ.sel;if(!s2)return;const br=b.dataset.pb;if(s2.l===2?upgrade(s2,br):pickBr(s2,br))snd("thump",s2.x);popK="";hudKey="";drawHud(true);});}
   const loop=now=>{raf=requestAnimationFrame(loop);if(!MZ)return;const dt=Math.min(0.05,(now-last)/1000);last=now;
-    if(!MZ.paused&&!MZ.over&&!document.hidden){for(let i=mzSpd();i>0&&!MZ.over;i--)update(dt);}draw();hudT-=dt;if(hudT<=0){hudT=0.1;drawHud(false);}};
+    if(!MZ.paused&&!MZ.over&&!document.hidden){for(let i=mzSpd();i>0&&!MZ.over;i--)update(dt);}draw();brPop();hudT-=dt;if(hudT<=0){hudT=0.1;drawHud(false);}};
   const ro=new ResizeObserver(()=>{if(MZ)layout();});ro.observe(fld);
   const ph=()=>mzSave();window.addEventListener("pagehide",ph);
   const sv=S.maze.run&&S.maze.run.seed!=null?S.maze.run:null;start(sv);raf=requestAnimationFrame(loop);
