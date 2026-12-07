@@ -5659,7 +5659,12 @@ const Music=(()=>{
   // sound effect; until then, or from a file:// page (where fetch fails), the synthesized groan plays instead.
   const GROANS=[1,2,3,4,5,6].map(i=>"music/sfx/groan"+i+".mp3"),gBuf=[],GROAN_GAIN=0.22;let gi=0,gLoad=false;
   function loadGroans(){if(gLoad||!ac||location.protocol==="file:")return;gLoad=true;
-    GROANS.forEach((u,i)=>fetch(u).then(x=>x.ok?x.arrayBuffer():Promise.reject()).then(b=>ac.decodeAudioData(b)).then(d=>{gBuf[i]=d;}).catch(()=>{}));}
+    GROANS.forEach((u,i)=>fetch(u).then(x=>x.ok?x.arrayBuffer():Promise.reject()).then(b=>ac.decodeAudioData(b)).then(d=>{gBuf[i]=d;}).catch(()=>{}));
+    fetch(ZAP_FILE).then(x=>x.ok?x.arrayBuffer():Promise.reject()).then(b=>ac.decodeAudioData(b)).then(d=>{zBuf=d;}).catch(()=>{});}
+  // Tesla-slot towers' zap (the owner asked): an Epidemic Sound electricity-sparks clip, trimmed to 0.5 s; the
+  // synthesized cartoon zap plays until it loads or from file://.
+  const ZAP_FILE="music/sfx/zap.mp3";let zBuf=null;const ZAP_GAIN=1.9; // peak about the groans' peak
+  function playZap(t,out){if(!zBuf)return false;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=zBuf;s.playbackRate.value=0.94+Math.random()*0.12;g.gain.value=ZAP_GAIN;s.connect(g);g.connect(out);s.start(t);return true;}
   function playGroan(t,out){const ok=[];for(let i=0;i<GROANS.length;i++)if(gBuf[i])ok.push(i);if(!ok.length)return false;
     const s=ac.createBufferSource(),g=ac.createGain();s.buffer=gBuf[ok[gi++%ok.length]];g.gain.value=GROAN_GAIN;s.connect(g);g.connect(out);s.start(t);return true;}
   function sfx(name,pan){if(!ac||!sbus||!sfxOn()||ac.state!=="running")return;loadGroans();const t=ac.currentTime;if(lastSfx[name]&&t-lastSfx[name]<(GAP[name]||0.1))return;lastSfx[name]=t;
@@ -5672,7 +5677,7 @@ const Music=(()=>{
       case "thump":sTone(t,"sine",160,60,0.18,0.08,out);sNoise(t,0.08,0.04,"lowpass",900,0.7,out);break; // mortar leaving the tube
       case "boom":sNoise(t,0.45,0.1,"lowpass",r(380,520),0.8,out);sTone(t,"sine",80,35,0.35,0.1,out);break;
       case "bigboom":sNoise(t,0.9,0.14,"lowpass",300,0.8,out);sTone(t,"sine",60,28,0.7,0.14,out);break;
-      case "zap":{ // cartoon zap (the owner asked): a quick "zwip" up, then a warbling square-wave "bzzzt" that drops in pitch
+      case "zap":if(playZap(t,dst))break;{ // the recorded sparks, or else the cartoon zap (the owner asked): a quick "zwip" up, then a warbling square-wave "bzzzt" that drops in pitch
         const o=ac.createOscillator(),g=ac.createGain(),lfo=ac.createOscillator(),lg=ac.createGain(),d=0.34;
         o.type="square";o.frequency.setValueAtTime(r(1100,1300),t);o.frequency.exponentialRampToValueAtTime(r(170,230),t+d);
         lfo.type="square";lfo.frequency.value=r(36,46);lg.gain.setValueAtTime(280,t);lg.gain.linearRampToValueAtTime(50,t+d);lfo.connect(lg);lg.connect(o.frequency);
