@@ -5646,6 +5646,10 @@ const Music=(()=>{
     sbus=ac.createGain();sbus.gain.value=sfxOn()?sfxVol():0;const sl=ac.createBiquadFilter();sl.type="lowpass";sl.frequency.value=5000;sbus.connect(sl);sl.connect(ac.destination);}
   // ---- Sound effects (the owner asked for very quiet ones): synthesized, panned by field position, and rate-limited
   // per sound so a busy night stays quiet. GAP is the shortest time between two of the same sound, in seconds.
+  // Level lift per effect (the owner asked: the other sound effects as loud as the recorded zombie groans). Each
+  // multiplier brings that effect's peak to about the groans' peak (measured in Chromium); cannon, boom, bigboom and
+  // roar were already there.
+  const SFX_LIFT={gun:6.6,rifle:15,thump:1.6,zap:2.4,flame:9.8,rail:2.3,jet:12.6,squish:2.5,thud:2.2,spit:16.6,bossdie:2};
   const GAP={gun:0.07,rifle:0.09,cannon:0.15,thump:0.2,boom:0.1,bigboom:0.25,zap:0.18,flame:0.22,rail:0.3,jet:1,squish:0.06,thud:0.45,spit:0.3,groan:0.5,roar:1,bossdie:1};
   function sNoise(t,dur,v,type,freq,q,out){const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();src.buffer=noise;src.playbackRate.value=0.8+Math.random()*0.4;
     f.type=type;f.frequency.value=freq;f.Q.value=q||0.7;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);src.connect(f);f.connect(g);g.connect(out);src.start(t,Math.random()*0.3);src.stop(t+dur+0.02);return f;}
@@ -5659,7 +5663,8 @@ const Music=(()=>{
   function playGroan(t,out){const ok=[];for(let i=0;i<GROANS.length;i++)if(gBuf[i])ok.push(i);if(!ok.length)return false;
     const s=ac.createBufferSource(),g=ac.createGain();s.buffer=gBuf[ok[gi++%ok.length]];g.gain.value=GROAN_GAIN;s.connect(g);g.connect(out);s.start(t);return true;}
   function sfx(name,pan){if(!ac||!sbus||!sfxOn()||ac.state!=="running")return;loadGroans();const t=ac.currentTime;if(lastSfx[name]&&t-lastSfx[name]<(GAP[name]||0.1))return;lastSfx[name]=t;
-    const p=ac.createStereoPanner?ac.createStereoPanner():null,out=p||sbus;if(p){p.pan.value=Math.max(-1,Math.min(1,pan||0));p.connect(sbus);}const r=(a,b)=>a+Math.random()*(b-a);
+    const p=ac.createStereoPanner?ac.createStereoPanner():null,dst=p||sbus;if(p){p.pan.value=Math.max(-1,Math.min(1,pan||0));p.connect(sbus);}
+    let out=dst;if(SFX_LIFT[name]){out=ac.createGain();out.gain.value=SFX_LIFT[name];out.connect(dst);}const r=(a,b)=>a+Math.random()*(b-a);
     switch(name){
       case "gun":sNoise(t,0.05,0.09,"bandpass",r(1400,1900),1.2,out);sTone(t,"square",r(220,260),90,0.04,0.025,out);break; // autocannon tick
       case "rifle":sNoise(t,0.035,0.05,"bandpass",r(2200,2800),1.5,out);break;
