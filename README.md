@@ -1,6 +1,6 @@
 # Cyber Zombie Attack
 
-A browser study game for **CompTIA Network+ (N10-009)**, **CompTIA Security+ (SY0-701)**, **CompTIA A+**, which is split into its two exams, **A+ Core 1 (220-1201)** and **A+ Core 2 (220-1202)**, **ISC2 CISSP**, **ISACA CRISC**, seven **Microsoft Office Specialist (Microsoft 365 Apps)** exams: Word, Word Expert, Excel, Excel Expert, PowerPoint, Outlook and Access Expert (their mock exams are hands-on, like the real ones: a practice window that simulates the Office app, with a task pane), and four **Apple** certifications: Apple Device Support, Apple Deployment and Management, and Certiport's App Development with Swift Certified User and Associate. You answer exam questions to keep a zombie horde off your outpost. It is a single HTML file with no build step and no dependencies apart from Google Fonts.
+A browser study game for **CompTIA Network+ (N10-009)**, **CompTIA Security+ (SY0-701)**, **CompTIA A+**, which is split into its two exams, **A+ Core 1 (220-1201)** and **A+ Core 2 (220-1202)**, **ISC2 CISSP**, **ISACA CRISC**, seven **Microsoft Office Specialist** exams (five for Microsoft 365 Apps; Outlook and Access Expert are Office 2019 exams, because Microsoft has no Microsoft 365 Apps version of them): Word, Word Expert, Excel, Excel Expert, PowerPoint, Outlook and Access Expert (their mock exams are hands-on, like the real ones: a practice window that simulates the Office app, with a task pane), and four **Apple** certifications: Apple Device Support, Apple Deployment and Management, and Certiport's App Development with Swift Certified User and Associate. You answer exam questions to keep a zombie horde off your outpost. It is a single HTML file with no build step and no dependencies apart from Google Fonts.
 
 ## Main menu, settings and high scores
 
@@ -71,7 +71,7 @@ Each exam's home page has a terminal-style status readout: weighted accuracy and
 
 ## CRISC modes (ISACA)
 
-- **Quick Exams + Outpost Defense:** 10-question rounds from 241 original questions covering all 48 subtopics in the four CRISC domains (Governance 26%, IT Risk Assessment 22%, Risk Response and Reporting 32%, Information Technology and Security 20%), with at least 5 per subtopic.
+- **Quick Exams + Outpost Defense:** 10-question rounds from 241 original questions covering all 48 subtopics in the four CRISC domains (Governance 26%, Risk Assessment 22%, Risk Response and Reporting 32%, Technology and Security 20%), with at least 5 per subtopic.
 - **Mock Exam:** 150 multiple-choice questions in 4 hours, split by the domain weights (39/33/48/30), like the real exam. Scores are estimated on ISACA's 200–800 scale with 450 to pass. ISACA doesn't publish its scaling, so the estimate puts 450 at 65% correct and scales evenly below and above it.
 - **Risk Match:** 60 seconds to name risk terms from their descriptions: appetite, tolerance and capacity, the four responses, key risk, control and performance indicators, the three lines, recovery objectives and more.
 - **Acronym Decoder** and **Step Order** (the IT risk management cycle, building a business continuity plan, and the NIST Risk Management Framework).
@@ -94,7 +94,7 @@ Each exam's home page has a terminal-style status readout: weighted accuracy and
 - **Tool Match:** 60 seconds to pick the Windows tool or settings page for each job, such as Event Viewer, Disk Management or msconfig.
 - **Review:** the same review queue and study plan as Core 1.
 
-## Microsoft Office Specialist modes (Microsoft 365 Apps)
+## Microsoft Office Specialist modes (Microsoft 365 Apps and Office 2019)
 
 Seven exams, each with its own progress, outpost night and upgrades:
 
@@ -105,8 +105,8 @@ Seven exams, each with its own progress, outpost night and upgrades:
 | Excel | MO-210 | 82 | 5 |
 | Excel Expert | MO-211 | 73 | 4 |
 | PowerPoint | MO-310 | 84 | 5 |
-| Outlook | MO-400 | 58 | 5 |
-| Access Expert | MO-500 | 58 | 5 |
+| Outlook (Office 2019) | MO-400 | 58 | 5 |
+| Access Expert (Office 2019) | MO-500 | 58 | 5 |
 
 - **Mock Exam (the practice window):** the real MOS exams are taken inside the app itself: a project file opens with a task pane underneath, and you complete each task with the ribbon. The practice window works the same way in a simulated Word, Excel, PowerPoint, Outlook or Access (its title bar uses stand-in names close to the real ones: Writer, Excelerate, PowerSlide, Outbox and Gateway), with a working ribbon (tabs, groups, menus and dialog boxes), the File backstage view, a status bar and Ctrl+Z. Excel recalculates real formulas (SUM, IF, XLOOKUP, COUNTIFS, structured table references and more), Word has styles, sections, tables, references and mail merge, PowerPoint has slides, sections, layouts, transitions and animations, Outlook has mail, calendar, people and tasks, and Access has tables, relationships, queries, forms and reports. Every project has six tasks. Right answers can be reached more than one way, as in the real app.
   - **Mock exam:** every project for that exam in 50 minutes, full screen like the other mock exams (it leaves full screen when you quit or see your results). Submit each project when you're done with it (you can't go back, like the real exam), flag tasks to revisit within a project, and get graded at the end on the 1,000-point scale with 700 to pass. The result lists every task, right or wrong. It counts like any mock exam: best score on the menu card and in High Scores, and a pass pays the mock reward and unlocks the exam's achievements.
