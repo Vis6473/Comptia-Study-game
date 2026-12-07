@@ -5579,13 +5579,14 @@ const Music=(()=>{
   let sbus=null;const lastSfx={};
   // Recorded tracks (the owner asked: their own song for the main menu, and Gabriel Lewis's "Cold War Games" from
   // Epidemic Sound for the Holdout and Maze Defense, mode endless, and Ben Elson's "UNIX 82" for Quick Exams, mode night,
-  // and Ava Low's "Pixels" for boss fights, mode boss: a boss night, or a boss or titan on the field). FILES maps a mode to an audio file next to
+  // Ava Low's "Pixels" for boss fights, mode boss: a boss night, or a boss or titan on the field, and Lexica's
+  // "Tiger Tracks" for the mini-games, mode arcade). FILES maps a mode to an audio file next to
   // index.html, played looped instead of that mode's synthesized loop; if the file is missing or won't load, the
   // synthesized loop plays instead. On http(s) the element is routed through Web Audio into a gain, so fades and the
   // volume slider also work on iPhones (an audio element's own volume can't be set there); from a file:// page it
   // can't be (Chrome silences a file:// element routed into Web Audio), so the element's own volume is used.
   // FILE_GAIN matches the recording's loudness to the synthesized tracks.
-  const FILES={menu:"music/menu.mp3",endless:"music/endless.mp3",night:"music/night.mp3",boss:"music/boss.mp3"},FILE_GAIN=0.7,fx={};
+  const FILES={menu:"music/menu.mp3",endless:"music/endless.mp3",night:"music/night.mp3",boss:"music/boss.mp3",arcade:"music/arcade.mp3"},FILE_GAIN=0.7,fx={};
   const fileOk=m=>!!(m&&FILES[m]&&!(fx[m]&&fx[m].bad));
   function fileGet(m){if(fx[m])return fx[m];const a=new Audio(),f=fx[m]={a,g:null,lv:0,iv:null,bad:false};a.loop=true;a.preload="auto";
     a.addEventListener("error",()=>{f.bad=true;clearInterval(f.iv);if(cur===m&&ac){step=0;nextT=ac.currentTime+0.05;}}); // fall back to the synthesized loop
