@@ -4827,7 +4827,9 @@ function viewMaze(){
     const T=mzT(t.k),free=t.l>=3,c3=T.cost[2],ok=free||mzHas(c3),[X,Y]=cp(t.x,t.y),below=Y-cs*0.55<44,k=[MZ.tw.indexOf(t),t.l,ok,Math.round(X),Math.round(Y),below].join("|");
     if(k===popK)return;popK=k;const B=MZ_BR[t.k],bt=b=>`<button data-pb="${b}" style="--c:${b==="a"?"#FF2BD6":"#FFB020"}" title="${esc(B[b][0]+": "+mzBrTxt(t.k,b,3))}" aria-label="Branch ${b.toUpperCase()}: ${esc(B[b][0])}"${ok?"":" disabled"}>${b.toUpperCase()}</button>`;
     pop.innerHTML=`<i>${free?"BRANCH · FREE":"L3 · "+c3+" SCRAP"}</i><span class="bb">${bt("a")}${bt("b")}</span>`;pop.classList.toggle("below",below);
-    pop.hidden=false;const fw=fld.clientWidth,hw=pop.offsetWidth/2+3;pop.style.left=Math.max(hw,Math.min(fw-hw,X))+"px";pop.style.top=(below?Y+cs*0.55:Y-cs*0.55)+"px";
+    pop.hidden=false;const place=()=>{const fw=fld.clientWidth,hw=pop.offsetWidth/2+3;pop.style.left=Math.max(hw,Math.min(fw-hw,X))+"px";};place();pop.style.top=(below?Y+cs*0.55:Y-cs*0.55)+"px";
+    const cap=pop.querySelector("i"),cap0=cap.textContent,show=b=>{cap.textContent=b?b.toUpperCase()+" · "+B[b][0].toUpperCase():cap0;cap.style.color=b?(b==="a"?"#FF2BD6":"#FFB020"):"";place();}; // hovering a letter names its branch (the owner asked)
+    pop.querySelectorAll("[data-pb]").forEach(b=>{b.onmouseenter=b.onfocus=()=>show(b.dataset.pb);b.onmouseleave=b.onblur=()=>show(null);});
     pop.querySelectorAll("[data-pb]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const s2=MZ.sel;if(!s2)return;const br=b.dataset.pb;if(s2.l===2?upgrade(s2,br):pickBr(s2,br))snd("thump",s2.x);popK="";hudKey="";drawHud(true);});}
   const loop=now=>{raf=requestAnimationFrame(loop);if(!MZ)return;const dt=Math.min(0.05,(now-last)/1000);last=now;
     if(!MZ.paused&&!MZ.over&&!document.hidden){for(let i=mzSpd();i>0&&!MZ.over;i--)update(dt);}draw();brPop();hudT-=dt;if(hudT<=0){hudT=0.1;drawHud(false);}};
