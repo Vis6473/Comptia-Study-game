@@ -5326,7 +5326,7 @@ const Music=(()=>{
   function apply(){if(!ac)return;const m=on()?want:null;if(pend!==undefined?m===pend:m===cur)return;pend=m;
     const t=ac.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(0,t+0.6);
     if(fileOk(cur)&&fx[cur])fileFade(cur,0,600,true);
-    clearTimeout(fadeT);fadeT=setTimeout(()=>{cur=m;pend=undefined;step=0;nextT=ac.currentTime+0.05;if(m){const t2=ac.currentTime;master.gain.cancelScheduledValues(t2);master.gain.setValueAtTime(0,t2);master.gain.linearRampToValueAtTime(vol(),t2+1.5);if(fileOk(m))filePlay(m);}},cur?620:0);}
+    clearTimeout(fadeT);fadeT=setTimeout(()=>{cur=m;pend=undefined;step=0;nextT=ac.currentTime+0.05;for(const k in fx)if(k!==m&&!fx[k].a.paused)fileFade(k,0,300,true); /* no recording keeps playing once its mode is gone */if(m){const t2=ac.currentTime;master.gain.cancelScheduledValues(t2);master.gain.setValueAtTime(0,t2);master.gain.linearRampToValueAtTime(vol(),t2+1.5);if(fileOk(m))filePlay(m);}},cur?620:0);}
   // the audio graph: master gain → low-pass (softens square edges) → speakers, plus a dark echo (delay with filtered feedback)
   function build(){const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=2200;lp.connect(ac.destination);
     master=ac.createGain();master.gain.value=0;master.connect(lp);
@@ -5376,7 +5376,7 @@ const Music=(()=>{
   document.addEventListener("visibilitychange",()=>{if(!ac)return;if(document.hidden){ac.suspend();for(const k in fx)fx[k].a.pause();}
     else{ac.resume();if(cur&&on()&&fileOk(cur)&&pend===undefined)fileKick(fileGet(cur));}});
   return {mode(m){want=m||null;apply();},sfx,
-    refresh(){if(!ac){start();return;}if(sbus){const t=ac.currentTime;sbus.gain.cancelScheduledValues(t);sbus.gain.setValueAtTime(sbus.gain.value,t);sbus.gain.linearRampToValueAtTime(sfxOn()?sfxVol():0,t+0.1);}apply();if(ac&&cur){const t=ac.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(vol(),t+0.2);if(fileOk(cur)&&fx[cur])fileFade(cur,vol()*FILE_GAIN,200);}},
+    refresh(){if(!ac){start();return;}if(sbus){const t=ac.currentTime;sbus.gain.cancelScheduledValues(t);sbus.gain.setValueAtTime(sbus.gain.value,t);sbus.gain.linearRampToValueAtTime(sfxOn()?sfxVol():0,t+0.1);}apply();if(ac&&cur&&on()&&pend===undefined){const t=ac.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(vol(),t+0.2);if(fileOk(cur)&&fx[cur])fileFade(cur,vol()*FILE_GAIN,200);}},
     playing:()=>cur,ctx:()=>ac,file:()=>cur&&fx[cur]?{src:FILES[cur],bad:fx[cur].bad,paused:fx[cur].a.paused,lv:fx[cur].lv,routed:!!fx[cur].g,t:fx[cur].a.currentTime}:null};
 })();
 // Every page goes on the terminal too (the owner asked): after a view renders, its content is moved into a CRT
