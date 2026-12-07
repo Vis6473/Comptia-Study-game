@@ -1,6 +1,6 @@
 # Cyber Zombie Attack
 
-A browser study game for **CompTIA Network+ (N10-009)**, **CompTIA Security+** in both its versions, **SY0-701** and the new **Security+ V8 (SY0-801)**, **CompTIA A+**, which is split into its two exams, **A+ Core 1 (220-1201)** and **A+ Core 2 (220-1202)**, **ISC2 CISSP**, **ISACA CRISC**, seven **Microsoft Office Specialist (Microsoft 365 Apps)** exams: Word, Word Expert, Excel, Excel Expert, PowerPoint, Outlook and Access Expert (their mock exams are hands-on, like the real ones: a practice window that simulates the Office app, with a task pane), and four **Apple** certifications: Apple Device Support, Apple Deployment and Management, and Certiport's App Development with Swift Certified User and Associate. You answer exam questions to keep a zombie horde off your outpost. It is a single HTML file with no build step and no dependencies apart from Google Fonts.
+A browser study game for **CompTIA Network+ (N10-009)**, **CompTIA Security+** in both its versions, **SY0-701** and the new **Security+ V8 (SY0-801)**, **CompTIA A+**, which is split into its two exams, **A+ Core 1 (220-1201)** and **A+ Core 2 (220-1202)**, **ISC2 CISSP**, **ISACA CRISC**, seven **Microsoft Office Specialist** exams (five for Microsoft 365 Apps; Outlook and Access Expert are Office 2019 exams, because Microsoft has no Microsoft 365 Apps version of them): Word, Word Expert, Excel, Excel Expert, PowerPoint, Outlook and Access Expert (their mock exams are hands-on, like the real ones: a practice window that simulates the Office app, with a task pane), and four **Apple** certifications: Apple Device Support, Apple Deployment and Management, and Certiport's App Development with Swift Certified User and Associate. You answer exam questions to keep a zombie horde off your outpost. It is a single HTML file with no build step and no dependencies apart from Google Fonts.
 
 ## Main menu, settings and high scores
 
@@ -80,7 +80,7 @@ CompTIA launched SY0-801 on November 17, 2026, and SY0-701 retires on June 11, 2
 
 ## CRISC modes (ISACA)
 
-- **Quick Exams + Outpost Defense:** 10-question rounds from 241 original questions covering all 48 subtopics in the four CRISC domains (Governance 26%, IT Risk Assessment 22%, Risk Response and Reporting 32%, Information Technology and Security 20%), with at least 5 per subtopic.
+- **Quick Exams + Outpost Defense:** 10-question rounds from 241 original questions covering all 48 subtopics in the four CRISC domains (Governance 26%, Risk Assessment 22%, Risk Response and Reporting 32%, Technology and Security 20%), with at least 5 per subtopic.
 - **Mock Exam:** 150 multiple-choice questions in 4 hours, split by the domain weights (39/33/48/30), like the real exam. Scores are estimated on ISACA's 200–800 scale with 450 to pass. ISACA doesn't publish its scaling, so the estimate puts 450 at 65% correct and scales evenly below and above it.
 - **Risk Match:** 60 seconds to name risk terms from their descriptions: appetite, tolerance and capacity, the four responses, key risk, control and performance indicators, the three lines, recovery objectives and more.
 - **Acronym Decoder** and **Step Order** (the IT risk management cycle, building a business continuity plan, and the NIST Risk Management Framework).
@@ -89,9 +89,9 @@ CompTIA launched SY0-801 on November 17, 2026, and SY0-701 retires on June 11, 2
 
 ## A+ Core 1 modes (220-1201)
 
-- **Quick Exams + Outpost Defense:** 10-question rounds from 216 original questions covering all 27 Core 1 objectives, with at least 8 per objective across mobile devices, networking, hardware, virtualization and cloud, and hardware and network troubleshooting.
-- **Mock Exam:** 90 questions in 90 minutes: 3 performance-based questions (ports, hardware, and ordering the troubleshooting steps), then 87 multiple-choice questions split by the domain weights (13/23/25/11/28%). The pass mark is 675 on the 100–900 scale.
-- **Port Blitz:** the port drill, limited to the 15 ports the A+ objectives list (including NetBIOS 137–139), with its own high score.
+- **Quick Exams + Outpost Defense:** 10-question rounds from 226 original questions covering all 27 objectives of CompTIA's official 220-1201 (V15) list, with at least 8 per objective across mobile devices, networking, hardware (including 3.1, display components and attributes), virtualization and cloud, and hardware and network troubleshooting. CompTIA lists the troubleshooting methodology as a best practice that isn't a numbered objective or tested on 220-1201, so the game files its 8 questions under 5.0 and keeps them out of the mock exam.
+- **Mock Exam:** 90 questions in 90 minutes: 2 performance-based questions (ports and hardware), then 88 multiple-choice questions split by the domain weights (13/23/25/11/28%). The pass mark is 675 on the 100–900 scale.
+- **Port Blitz:** the port drill, limited to the 14 ports the 220-1201 objectives list (including NetBIOS 137–139), with its own high score.
 - **Hardware Match:** 60 seconds to name connectors, cables, components, printer parts and tools from their descriptions.
 - **Review:** the same review queue and study plan, with Professor Messer and CompTIA objective links for each weak objective. There's no A+ study guide mapped yet, so no chapter references.
 
@@ -103,7 +103,7 @@ CompTIA launched SY0-801 on November 17, 2026, and SY0-701 retires on June 11, 2
 - **Tool Match:** 60 seconds to pick the Windows tool or settings page for each job, such as Event Viewer, Disk Management or msconfig.
 - **Review:** the same review queue and study plan as Core 1.
 
-## Microsoft Office Specialist modes (Microsoft 365 Apps)
+## Microsoft Office Specialist modes (Microsoft 365 Apps and Office 2019)
 
 Seven exams, each with its own progress, outpost night and upgrades:
 
@@ -114,8 +114,8 @@ Seven exams, each with its own progress, outpost night and upgrades:
 | Excel | MO-210 | 82 | 5 |
 | Excel Expert | MO-211 | 73 | 4 |
 | PowerPoint | MO-310 | 84 | 5 |
-| Outlook | MO-400 | 58 | 5 |
-| Access Expert | MO-500 | 58 | 5 |
+| Outlook (Office 2019) | MO-400 | 58 | 5 |
+| Access Expert (Office 2019) | MO-500 | 58 | 5 |
 
 - **Mock Exam (the practice window):** the real MOS exams are taken inside the app itself: a project file opens with a task pane underneath, and you complete each task with the ribbon. The practice window works the same way in a simulated Word, Excel, PowerPoint, Outlook or Access (its title bar uses stand-in names close to the real ones: Writer, Excelerate, PowerSlide, Outbox and Gateway), with a working ribbon (tabs, groups, menus and dialog boxes), the File backstage view, a status bar and Ctrl+Z. Excel recalculates real formulas (SUM, IF, XLOOKUP, COUNTIFS, structured table references and more), Word has styles, sections, tables, references and mail merge, PowerPoint has slides, sections, layouts, transitions and animations, Outlook has mail, calendar, people and tasks, and Access has tables, relationships, queries, forms and reports. Every project has six tasks. Right answers can be reached more than one way, as in the real app.
   - **Mock exam:** every project for that exam in 50 minutes, full screen like the other mock exams (it leaves full screen when you quit or see your results). Submit each project when you're done with it (you can't go back, like the real exam), flag tasks to revisit within a project, and get graded at the end on the 1,000-point scale with 700 to pass. The result lists every task, right or wrong. It counts like any mock exam: best score on the menu card and in High Scores, and a pass pays the mock reward and unlocks the exam's achievements.
