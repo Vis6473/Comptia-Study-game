@@ -1297,7 +1297,8 @@ body.maze-mode{padding:0!important;overflow:hidden}
 .mzpop i{font-style:normal;font-size:9px;letter-spacing:.06em;color:var(--tp-dim);white-space:nowrap}
 .mzpop .mztip{position:absolute;left:50%;bottom:calc(100% + 3px);transform:translateX(-50%);width:max-content;max-width:170px;padding:3px 6px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center;pointer-events:none;background:rgba(4,8,11,.95);border:1px solid rgba(25,240,255,.45)}
 .mzpop.below .mztip{bottom:auto;top:calc(100% + 3px)}.mzpop .mztip[hidden]{display:none}
-.mzpop .mztip b{font-size:9px;letter-spacing:.06em;white-space:nowrap}.mzpop .mztip em{font-style:normal;font-size:9px;line-height:1.3;color:#CFEFF5}
+.mzpop .mztip b{font-size:9px;letter-spacing:.06em;white-space:nowrap}.mzpop .mztip small{font-size:8px;letter-spacing:.08em;color:var(--tp-cyan)}.mzpop .mztip small[hidden]{display:none}
+.mzpop button.armed{outline:2px solid #fff;outline-offset:1px}.mzpop .mztip em{font-style:normal;font-size:9px;line-height:1.3;color:#CFEFF5}
 .mzpop .bb{display:flex;gap:4px}.mzpop button{min-width:28px;min-height:28px;padding:0 6px;font:700 13px var(--f-mono);color:#06090D;border:0;cursor:pointer;background:var(--c)}
 .mzpop button:disabled{opacity:.4;cursor:not-allowed}.mzpop button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 /* Maze HUD as a field terminal (the owner asked): a compact phosphor screen with a prompt-style status line, an ASCII base
@@ -4831,13 +4832,18 @@ function viewMaze(){
     if(!on){if(!pop.hidden){pop.hidden=true;popK="";}return;}
     const T=mzT(t.k),free=t.l>=3,c3=T.cost[2],ok=free||mzHas(c3),[X,Y]=cp(t.x,t.y),below=Y-cs*0.55<44,k=[MZ.tw.indexOf(t),t.l,ok,Math.round(X),Math.round(Y),below].join("|");
     if(k===popK)return;popK=k;const B=MZ_BR[t.k],bt=b=>`<button data-pb="${b}" style="--c:${b==="a"?"#FF2BD6":"#FFB020"}" aria-label="Branch ${b.toUpperCase()}: ${esc(B[b][0]+". "+mzBrTxt(t.k,b,3))}"${ok?"":" disabled"}>${b.toUpperCase()}</button>`;
-    pop.innerHTML=`<i>${free?"BRANCH · FREE":"L3 · "+c3+" SCRAP"}</i><div class="mztip" hidden><b></b><em></em></div><span class="bb">${bt("a")}${bt("b")}</span>`;pop.classList.toggle("below",below);
+    pop.innerHTML=`<i>${free?"BRANCH · FREE":"L3 · "+c3+" SCRAP"}</i><div class="mztip" hidden><b></b><em></em><small hidden>TAP AGAIN TO PICK</small></div><span class="bb">${bt("a")}${bt("b")}</span>`;pop.classList.toggle("below",below);
     pop.hidden=false;const place=()=>{const fw=fld.clientWidth,hw=pop.offsetWidth/2+3;pop.style.left=Math.max(hw,Math.min(fw-hw,X))+"px";};place();pop.style.top=(below?Y+cs*0.55:Y-cs*0.55)+"px";
     const tip=pop.querySelector(".mztip"),show=b=>{if(!b){tip.hidden=true;return;} // a tooltip beside the box, so the buttons never move under the pointer
       const nm=tip.querySelector("b");nm.textContent=b.toUpperCase()+" · "+B[b][0].toUpperCase();nm.style.color=b==="a"?"#FF2BD6":"#FFB020";tip.querySelector("em").textContent=mzBrSum(t.k,b,3);
       tip.style.marginLeft="0px";tip.hidden=false;const fr=fld.getBoundingClientRect(),tr2=tip.getBoundingClientRect();let dx=0;if(tr2.left<fr.left+3)dx=fr.left+3-tr2.left;else if(tr2.right>fr.right-3)dx=fr.right-3-tr2.right;tip.style.marginLeft=dx+"px";}; // hovering a letter names its branch (the owner asked)
-    pop.querySelectorAll("[data-pb]").forEach(b=>{b.onmouseenter=b.onfocus=()=>show(b.dataset.pb);b.onmouseleave=b.onblur=()=>show(null);});
-    pop.querySelectorAll("[data-pb]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const s2=MZ.sel;if(!s2)return;const br=b.dataset.pb;if(s2.l===2?upgrade(s2,br):pickBr(s2,br))snd("thump",s2.x);popK="";hudKey="";drawHud(true);});}
+    // on a touchscreen the first tap on a letter shows its tooltip and arms it, and a second tap picks it (the owner asked)
+    let armed=null,pt="mouse";const arm=b=>{armed=b;pop.querySelectorAll("[data-pb]").forEach(x=>x.classList.toggle("armed",x.dataset.pb===b));tip.querySelector("small").hidden=!b;};
+    pop.querySelectorAll("[data-pb]").forEach(b=>{b.onpointerdown=ev=>{pt=ev.pointerType||"mouse";};
+      b.onmouseenter=b.onfocus=()=>{if(!armed)show(b.dataset.pb);};b.onmouseleave=b.onblur=()=>{if(!armed)show(null);};});
+    pop.querySelectorAll("[data-pb]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const s2=MZ.sel;if(!s2)return;const br=b.dataset.pb;
+      if(pt!=="mouse"&&armed!==br){arm(br);show(br);return;}
+      if(s2.l===2?upgrade(s2,br):pickBr(s2,br))snd("thump",s2.x);popK="";hudKey="";drawHud(true);});}
   const loop=now=>{raf=requestAnimationFrame(loop);if(!MZ)return;const dt=Math.min(0.05,(now-last)/1000);last=now;
     if(!MZ.paused&&!MZ.over&&!document.hidden){for(let i=mzSpd();i>0&&!MZ.over;i--)update(dt);}draw();brPop();hudT-=dt;if(hudT<=0){hudT=0.1;drawHud(false);}};
   const ro=new ResizeObserver(()=>{if(MZ)layout();});ro.observe(fld);
