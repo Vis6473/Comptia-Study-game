@@ -5266,6 +5266,24 @@ const Music=(()=>{
   const vol=()=>(S.settings.musicVol==null?0.5:S.settings.musicVol)*0.8,on=()=>S.settings.music!==false;
   const sfxOn=()=>S.settings.sfx!==false,sfxVol=()=>(S.settings.sfxVol==null?0.5:S.settings.sfxVol)*0.7;
   let sbus=null;const lastSfx={};
+  // Recorded tracks (the owner asked: their own song for the main menu). FILES maps a mode to an audio file next to
+  // index.html, played looped instead of that mode's synthesized loop; if the file is missing or won't load, the
+  // synthesized loop plays instead. On http(s) the element is routed through Web Audio into a gain, so fades and the
+  // volume slider also work on iPhones (an audio element's own volume can't be set there); from a file:// page it
+  // can't be (Chrome silences a file:// element routed into Web Audio), so the element's own volume is used.
+  // FILE_GAIN matches the recording's loudness to the synthesized tracks.
+  const FILES={menu:"music/menu.mp3"},FILE_GAIN=0.7,fx={};
+  const fileOk=m=>!!(m&&FILES[m]&&!(fx[m]&&fx[m].bad));
+  function fileGet(m){if(fx[m])return fx[m];const a=new Audio(),f=fx[m]={a,g:null,lv:0,iv:null,bad:false};a.loop=true;a.preload="auto";
+    a.addEventListener("error",()=>{f.bad=true;clearInterval(f.iv);if(cur===m&&ac){step=0;nextT=ac.currentTime+0.05;}}); // fall back to the synthesized loop
+    a.src=FILES[m];
+    if(/^https?:$/.test(location.protocol)&&location.origin!=="null"&&ac&&ac.createMediaElementSource){try{const src=ac.createMediaElementSource(a);f.g=ac.createGain();f.g.gain.value=0;src.connect(f.g);f.g.connect(ac.destination);}catch(e){f.g=null;}}
+    if(!f.g)a.volume=0;return f;}
+  function fileSet(f,v){f.lv=v;if(f.g)f.g.gain.value=v;else f.a.volume=Math.max(0,Math.min(1,v));}
+  function fileFade(m,to,ms,stop){const f=fileGet(m);clearInterval(f.iv);const from=f.lv,t0=performance.now();
+    f.iv=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/ms);fileSet(f,from+(to-from)*k);if(k>=1){clearInterval(f.iv);if(stop)f.a.pause();}},30);}
+  const fileKick=f=>{const p=f.a.play();if(p&&p.catch)p.catch(()=>{});}; // autoplay can refuse; the next tap or key press retries
+  function filePlay(m){const f=fileGet(m);if(f.bad)return;try{f.a.currentTime=0;}catch(e){}fileSet(f,0);fileKick(f);fileFade(m,vol()*FILE_GAIN,1500);}
   const hz=m=>440*Math.pow(2,(m-69)/12);
   // a melody for a track: 8 bars of 16 steps, moving by small steps, landing on the chord's root on each downbeat
   const melodies={};
@@ -5303,11 +5321,12 @@ const Music=(()=>{
     if(s16%2===0){const tones=[ch[0],ch[1],ch[2],ch[1]];voice("triangle",hz(T.root+12+tones[(s16/2)%4]),t,q*3,0.035,null,true);} // music-box broken chord
     if(T.heart&&(s16%(T.drive?8:16)===0||s16%(T.drive?8:16)===3))thump(t,s16%8?0.12:0.18); // lub-dub, once a bar (twice on boss nights)
     if(T.hat&&s16%4===2)hat(t);}
-  function tick(){if(!ac||!cur)return;const T=TRACKS[cur],q=60/T.bpm/4;while(nextT<ac.currentTime+0.2){play(cur,step,nextT);nextT+=q;step=(step+1)%128;}}
+  function tick(){if(!ac||!cur||fileOk(cur))return;const T=TRACKS[cur],q=60/T.bpm/4;while(nextT<ac.currentTime+0.2){play(cur,step,nextT);nextT+=q;step=(step+1)%128;}}
   let pend;
   function apply(){if(!ac)return;const m=on()?want:null;if(pend!==undefined?m===pend:m===cur)return;pend=m;
     const t=ac.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(0,t+0.6);
-    clearTimeout(fadeT);fadeT=setTimeout(()=>{cur=m;pend=undefined;step=0;nextT=ac.currentTime+0.05;if(m){const t2=ac.currentTime;master.gain.cancelScheduledValues(t2);master.gain.setValueAtTime(0,t2);master.gain.linearRampToValueAtTime(vol(),t2+1.5);}},cur?620:0);}
+    if(fileOk(cur)&&fx[cur])fileFade(cur,0,600,true);
+    clearTimeout(fadeT);fadeT=setTimeout(()=>{cur=m;pend=undefined;step=0;nextT=ac.currentTime+0.05;if(m){const t2=ac.currentTime;master.gain.cancelScheduledValues(t2);master.gain.setValueAtTime(0,t2);master.gain.linearRampToValueAtTime(vol(),t2+1.5);if(fileOk(m))filePlay(m);}},cur?620:0);}
   // the audio graph: master gain → low-pass (softens square edges) → speakers, plus a dark echo (delay with filtered feedback)
   function build(){const lp=ac.createBiquadFilter();lp.type="lowpass";lp.frequency.value=2200;lp.connect(ac.destination);
     master=ac.createGain();master.gain.value=0;master.connect(lp);
@@ -5352,11 +5371,13 @@ const Music=(()=>{
       case "bossdie":sNoise(t,1.4,0.14,"lowpass",350,0.8,out);sTone(t,"sawtooth",90,30,1.2,0.06,out);break;}}
   function start(){if(ac||(!on()&&!sfxOn()))return;const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
     try{ac=new C();}catch(e){return;}build();timer=setInterval(tick,40);apply();}
-  ["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,()=>{start();if(ac&&ac.state==="suspended"&&!document.hidden)ac.resume();},{capture:true}));
-  document.addEventListener("visibilitychange",()=>{if(!ac)return;if(document.hidden)ac.suspend();else ac.resume();});
+  ["pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,()=>{start();if(ac&&ac.state==="suspended"&&!document.hidden)ac.resume();
+    const m=ac&&on()?want:null;if(fileOk(m)){const f=fileGet(m);if(f.a.paused&&!f.bad)fileKick(f);}},{capture:true})); // start a recording inside the tap (iPhones need that)
+  document.addEventListener("visibilitychange",()=>{if(!ac)return;if(document.hidden){ac.suspend();for(const k in fx)fx[k].a.pause();}
+    else{ac.resume();if(cur&&on()&&fileOk(cur)&&pend===undefined)fileKick(fileGet(cur));}});
   return {mode(m){want=m||null;apply();},sfx,
-    refresh(){if(!ac){start();return;}if(sbus){const t=ac.currentTime;sbus.gain.cancelScheduledValues(t);sbus.gain.setValueAtTime(sbus.gain.value,t);sbus.gain.linearRampToValueAtTime(sfxOn()?sfxVol():0,t+0.1);}apply();if(ac&&cur){const t=ac.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(vol(),t+0.2);}},
-    playing:()=>cur,ctx:()=>ac};
+    refresh(){if(!ac){start();return;}if(sbus){const t=ac.currentTime;sbus.gain.cancelScheduledValues(t);sbus.gain.setValueAtTime(sbus.gain.value,t);sbus.gain.linearRampToValueAtTime(sfxOn()?sfxVol():0,t+0.1);}apply();if(ac&&cur){const t=ac.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(vol(),t+0.2);if(fileOk(cur)&&fx[cur])fileFade(cur,vol()*FILE_GAIN,200);}},
+    playing:()=>cur,ctx:()=>ac,file:()=>cur&&fx[cur]?{src:FILES[cur],bad:fx[cur].bad,paused:fx[cur].a.paused,lv:fx[cur].lv,routed:!!fx[cur].g,t:fx[cur].a.currentTime}:null};
 })();
 // Every page goes on the terminal too (the owner asked): after a view renders, its content is moved into a CRT
 // monitor (moving keeps event handlers). Skipped on the title screen, while an exam is running (focus mode), and for
