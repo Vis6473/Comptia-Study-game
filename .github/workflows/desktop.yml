@@ -1,0 +1,128 @@
+# Builds the Windows and Mac desktop apps.
+# - On a pull request that touches the game or the desktop files: builds both and attaches them to the run as artifacts (nothing is published).
+# - Run it by hand (Actions > Desktop apps > Run workflow) to publish a release. Leave the version empty to bump the last
+#   release's patch number. The release is created as a draft, both builds are uploaded to it, then it's published, so the
+#   app's Update button only sees a version once both downloads exist.
+name: Desktop apps
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, like 1.2.0 (empty = next patch version)"
+        required: false
+        default: ""
+  pull_request:
+    paths:
+      - "index.html"
+      - "music/**"
+      - "desktop/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/desktop.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  prepare:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      release_id: ${{ steps.r.outputs.id }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        name: Pick the version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT: ${{ github.event.inputs.version }}
+        run: |
+          V="${INPUT#v}"
+          if [ -z "$V" ]; then
+            LAST=$(gh api "repos/${{ github.repository }}/releases" --jq '[.[] | select(.draft == false)][0].tag_name // ""')
+            if [ -z "$LAST" ]; then V=$(node -p "require('./package.json').version")
+            else IFS=. read -r A B C <<< "${LAST#v}"; V="$A.$B.$((C+1))"; fi
+          fi
+          echo "$V" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Version must look like 1.2.3, got '$V'"; exit 1; }
+          if gh api "repos/${{ github.repository }}/releases/tags/v$V" >/dev/null 2>&1; then echo "v$V already exists"; exit 1; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+      - id: r
+        name: Create a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ID=$(gh api -X POST "repos/${{ github.repository }}/releases" \
+            -f tag_name="v${{ steps.v.outputs.version }}" -f target_commitish="${{ github.sha }}" \
+            -f name="Cyber Zombie Attack ${{ steps.v.outputs.version }}" -F draft=true -F generate_release_notes=true --jq .id)
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: [prepare]
+    if: always() && (github.event_name == 'pull_request' || needs.prepare.result == 'success')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: --win
+          - os: macos-latest
+            target: --mac
+    runs-on: ${{ matrix.os }}
+    env:
+      HAS_MAC_SIGN: ${{ secrets.MAC_CERT_P12 != '' && secrets.APPLE_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Set the version
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: npm version "${{ needs.prepare.outputs.version }}" --no-git-tag-version --allow-same-version
+      - name: Mark the Mac build as signed
+        if: runner.os == 'macOS' && env.HAS_MAC_SIGN == 'true'
+        run: npm pkg set macSigned=true --json
+      - name: Build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Optional signing. Without these secrets the apps are built unsigned (see desktop/README.md).
+          CSC_LINK: ${{ runner.os == 'macOS' && secrets.MAC_CERT_P12 || secrets.WIN_CERT_PFX }}
+          CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CERT_PASSWORD || secrets.WIN_CERT_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          EXTRA=""
+          if [ -z "$CSC_LINK" ]; then unset CSC_LINK CSC_KEY_PASSWORD; export CSC_IDENTITY_AUTO_DISCOVERY=false; fi
+          if [ "${{ runner.os }}" = "macOS" ] && [ -n "$CSC_LINK" ] && [ -n "$APPLE_ID" ]; then EXTRA="-c.mac.notarize=true"; fi
+          PUB=never; [ "${{ github.event_name }}" = "workflow_dispatch" ] && PUB=always
+          npx electron-builder ${{ matrix.target }} --publish $PUB $EXTRA
+      - name: Attach the builds to this run
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cyber-zombie-attack-${{ runner.os }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: [prepare, build]
+    if: github.event_name == 'workflow_dispatch' && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PATCH "repos/${{ github.repository }}/releases/${{ needs.prepare.outputs.release_id }}" -F draft=false -f make_latest=true

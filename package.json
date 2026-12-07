@@ -1,0 +1,63 @@
+{
+  "name": "cyber-zombie-attack",
+  "productName": "Cyber Zombie Attack",
+  "version": "1.0.0",
+  "description": "A study game for CompTIA, ISC2, ISACA, Microsoft Office Specialist and Apple exams, with a zombie tower defense built in.",
+  "author": "Vis6473",
+  "license": "UNLICENSED",
+  "private": true,
+  "homepage": "https://github.com/Vis6473/Comptia-Study-game",
+  "main": "desktop/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never",
+    "dist:win": "electron-builder --win --publish never",
+    "dist:mac": "electron-builder --mac --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.vis6473.cyberzombieattack",
+    "productName": "Cyber Zombie Attack",
+    "copyright": "Copyright © 2026 Vis6473",
+    "directories": { "output": "dist", "buildResources": "desktop/build" },
+    "files": [
+      "index.html",
+      "music/**/*",
+      "desktop/main.js",
+      "desktop/preload.js",
+      "package.json",
+      "!**/.DS_Store"
+    ],
+    "publish": [{ "provider": "github", "owner": "Vis6473", "repo": "Comptia-Study-game", "releaseType": "draft" }],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "desktop/build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Cyber-Zombie-Attack-Setup-${version}.${ext}"
+    },
+    "mac": {
+      "target": [
+        { "target": "dmg", "arch": ["arm64", "x64"] },
+        { "target": "zip", "arch": ["arm64", "x64"] }
+      ],
+      "category": "public.app-category.education",
+      "icon": "desktop/build/icon.png",
+      "artifactName": "Cyber-Zombie-Attack-${version}-${arch}.${ext}"
+    },
+    "linux": {
+      "target": ["dir"],
+      "icon": "desktop/build/icon.png",
+      "category": "Education"
+    }
+  }
+}
