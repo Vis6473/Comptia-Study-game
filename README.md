@@ -80,9 +80,9 @@ Each exam's home page has a terminal-style status readout: weighted accuracy and
 
 ## A+ Core 1 modes (220-1201)
 
-- **Quick Exams + Outpost Defense:** 10-question rounds from 216 original questions covering all 27 Core 1 objectives, with at least 8 per objective across mobile devices, networking, hardware, virtualization and cloud, and hardware and network troubleshooting.
-- **Mock Exam:** 90 questions in 90 minutes: 3 performance-based questions (ports, hardware, and ordering the troubleshooting steps), then 87 multiple-choice questions split by the domain weights (13/23/25/11/28%). The pass mark is 675 on the 100–900 scale.
-- **Port Blitz:** the port drill, limited to the 15 ports the A+ objectives list (including NetBIOS 137–139), with its own high score.
+- **Quick Exams + Outpost Defense:** 10-question rounds from 226 original questions covering all 27 objectives of CompTIA's official 220-1201 (V15) list, with at least 8 per objective across mobile devices, networking, hardware (including 3.1, display components and attributes), virtualization and cloud, and hardware and network troubleshooting. CompTIA lists the troubleshooting methodology as a best practice that isn't a numbered objective or tested on 220-1201, so the game files its 8 questions under 5.0 and keeps them out of the mock exam.
+- **Mock Exam:** 90 questions in 90 minutes: 2 performance-based questions (ports and hardware), then 88 multiple-choice questions split by the domain weights (13/23/25/11/28%). The pass mark is 675 on the 100–900 scale.
+- **Port Blitz:** the port drill, limited to the 14 ports the 220-1201 objectives list (including NetBIOS 137–139), with its own high score.
 - **Hardware Match:** 60 seconds to name connectors, cables, components, printer parts and tools from their descriptions.
 - **Review:** the same review queue and study plan, with Professor Messer and CompTIA objective links for each weak objective. There's no A+ study guide mapped yet, so no chapter references.
 
