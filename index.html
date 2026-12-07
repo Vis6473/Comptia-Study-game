@@ -1295,6 +1295,9 @@ body.maze-mode{padding:0!important;overflow:hidden}
 .mzpop{position:absolute;z-index:3;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px 4px 4px;font-family:var(--f-mono);background:rgba(4,8,11,.92);border:1px solid var(--tp-cyan);box-shadow:0 0 10px rgba(25,240,255,.35)}
 .mzpop.below{transform:translate(-50%,0)}.mzpop[hidden]{display:none}
 .mzpop i{font-style:normal;font-size:9px;letter-spacing:.06em;color:var(--tp-dim);white-space:nowrap}
+.mzpop .mztip{position:absolute;left:50%;bottom:calc(100% + 3px);transform:translateX(-50%);width:max-content;max-width:170px;padding:3px 6px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center;pointer-events:none;background:rgba(4,8,11,.95);border:1px solid rgba(25,240,255,.45)}
+.mzpop.below .mztip{bottom:auto;top:calc(100% + 3px)}.mzpop .mztip[hidden]{display:none}
+.mzpop .mztip b{font-size:9px;letter-spacing:.06em;white-space:nowrap}.mzpop .mztip em{font-style:normal;font-size:9px;line-height:1.3;color:#CFEFF5}
 .mzpop .bb{display:flex;gap:4px}.mzpop button{min-width:28px;min-height:28px;padding:0 6px;font:700 13px var(--f-mono);color:#06090D;border:0;cursor:pointer;background:var(--c)}
 .mzpop button:disabled{opacity:.4;cursor:not-allowed}.mzpop button:focus-visible{outline:2px solid #fff;outline-offset:1px}
 /* Maze HUD as a field terminal (the owner asked): a compact phosphor screen with a prompt-style status line, an ASCII base
@@ -4049,18 +4052,20 @@ const MZ_TW=[
 const MZ_MAX=5;
 // Tower specializations (the owner approved): at level 3 every tower takes branch a or b for good. Levels 4 and 5 keep
 // their normal stats and strengthen the branch: mzBk(t,b) is 0 off the branch, 1 at level 3, 1.25 at 4 and 1.5 at 5.
-const MZ_BR={gun:{a:["Armor-piercing","Rounds ignore armor and deal +X25% to brutes."],b:["Long barrel","+X30% range."]},
-  flame:{a:["Napalm","Zombies keep burning X3 s after they leave the flames."],b:["Wide nozzle","+X30% range."]},
-  pulse:{a:["Overload","Zombies in reach take +X20% damage from everything."],b:["Lockdown","Every 6 s it freezes every zombie in reach for X1 s (not bosses)."]},
-  tesla:{a:["Storm","The bolt jumps to N3 more zombies."],b:["Overcharge","Stuns X0.5 s longer, and the first zombie hit takes +X25%."]},
-  mine:{a:["Cluster","The blast throws 3 bomblets that each deal X30% of its damage."],b:["Quick arm","Rearms X40% faster."]},
-  wire:{a:["Razor wire","+X60% cut damage."],b:["Steel cable","+X80% durability, and it slows zombies X12% more."]},
-  mortar:{a:["Cluster shells","Each shell scatters 4 bomblets for X25% of its damage."],b:["Napalm shells","Each shell leaves a 2 s fire patch that burns for X30% of its damage a second, ignoring armor."]},
-  missile:{a:["Swarm","Fires 2 missiles at a time, each X65% damage."],b:["Bunker buster","+X50% against brutes and the titan, and ignores armor."]},
-  heli:{a:["Gunship","+X40% gun fire rate."],b:["Rocket strike","N2 more rockets a volley."]},
-  rail:{a:["Heavy slug","+X40% damage."],b:["Rapid capacitor","X30% shorter cooldown."]},
-  drone:{a:["Swarm","N2 more drones."],b:["Heavy payload","+X50% splash damage and a X30% bigger blast."]},
-  barr:{a:["Shield wall","+X60% soldier health."],b:["Rangers","Soldiers also shoot zombies up to 1.5 squares away when they aren't holding one."]}};
+const MZ_BR={gun:{a:["Armor-piercing","Rounds ignore armor and deal +X25% to brutes.","Ignores armor, +X25% vs brutes"],b:["Long barrel","+X30% range.","+X30% range"]},
+  flame:{a:["Napalm","Zombies keep burning X3 s after they leave the flames.","Burn lasts X3 s"],b:["Wide nozzle","+X30% range.","+X30% range"]},
+  pulse:{a:["Overload","Zombies in reach take +X20% damage from everything.","Zombies in reach take +X20%"],b:["Lockdown","Every 6 s it freezes every zombie in reach for X1 s (not bosses).","Freezes all in reach X1 s, every 6 s"]},
+  tesla:{a:["Storm","The bolt jumps to N3 more zombies.","Bolt hits N3 more"],b:["Overcharge","Stuns X0.5 s longer, and the first zombie hit takes +X25%.","+X0.5 s stun, +X25% first hit"]},
+  mine:{a:["Cluster","The blast throws 3 bomblets that each deal X30% of its damage.","3 bomblets, X30% each"],b:["Quick arm","Rearms X40% faster.","Rearms X40% faster"]},
+  wire:{a:["Razor wire","+X60% cut damage.","+X60% cut damage"],b:["Steel cable","+X80% durability, and it slows zombies X12% more.","+X80% durability, X12% more slow"]},
+  mortar:{a:["Cluster shells","Each shell scatters 4 bomblets for X25% of its damage.","4 bomblets, X25% each"],b:["Napalm shells","Each shell leaves a 2 s fire patch that burns for X30% of its damage a second, ignoring armor.","Fire patch, X30%/s, ignores armor"]},
+  missile:{a:["Swarm","Fires 2 missiles at a time, each X65% damage.","2 missiles, X65% each"],b:["Bunker buster","+X50% against brutes and the titan, and ignores armor.","+X50% vs brutes, ignores armor"]},
+  heli:{a:["Gunship","+X40% gun fire rate.","+X40% fire rate"],b:["Rocket strike","N2 more rockets a volley.","N2 more rockets"]},
+  rail:{a:["Heavy slug","+X40% damage.","+X40% damage"],b:["Rapid capacitor","X30% shorter cooldown.","X30% shorter cooldown"]},
+  drone:{a:["Swarm","N2 more drones.","N2 more drones"],b:["Heavy payload","+X50% splash damage and a X30% bigger blast.","+X50% splash, X30% bigger blast"]},
+  barr:{a:["Shield wall","+X60% soldier health.","+X60% soldier health"],b:["Rangers","Soldiers also shoot zombies up to 1.5 squares away when they aren't holding one.","Soldiers shoot 1.5 squares out"]}};
+// each branch's third entry is a short summary for the field's A/B box (the owner asked)
+const mzBrSum=(k,b,l)=>{const m=1+0.25*(Math.max(3,l||3)-3);return (MZ_BR[k][b][2]||"").replace(/([XN])(\d+(?:\.\d+)?)/g,(_,f,v)=>{const x=+v*m;return f==="N"?String(Math.round(x)):String(Math.round(x*100)/100);});};
 const mzBk=(t,b)=>t.br===b&&t.l>=3?1+0.25*(t.l-3):0;
 // a branch's text at level l: X<n> numbers scale with the level, N<n> counts round (Rapid capacitor and Quick arm stay under 100%)
 const mzBrTxt=(k,b,l)=>{const m=1+0.25*(Math.max(3,l||3)-3);return MZ_BR[k][b][1].replace(/([XN])(\d+(?:\.\d+)?)/g,(_,f,v)=>{const x=+v*m;return f==="N"?String(Math.round(x)):String(Math.round(x*100)/100);});};
@@ -4825,10 +4830,12 @@ function viewMaze(){
   function brPop(){const t=MZ.sel,on=S.maze.aup&&t&&!MZ.over&&!MZ.paused&&!t.br&&t.l>=2&&MZ.tw.includes(t);
     if(!on){if(!pop.hidden){pop.hidden=true;popK="";}return;}
     const T=mzT(t.k),free=t.l>=3,c3=T.cost[2],ok=free||mzHas(c3),[X,Y]=cp(t.x,t.y),below=Y-cs*0.55<44,k=[MZ.tw.indexOf(t),t.l,ok,Math.round(X),Math.round(Y),below].join("|");
-    if(k===popK)return;popK=k;const B=MZ_BR[t.k],bt=b=>`<button data-pb="${b}" style="--c:${b==="a"?"#FF2BD6":"#FFB020"}" title="${esc(B[b][0]+": "+mzBrTxt(t.k,b,3))}" aria-label="Branch ${b.toUpperCase()}: ${esc(B[b][0])}"${ok?"":" disabled"}>${b.toUpperCase()}</button>`;
-    pop.innerHTML=`<i>${free?"BRANCH · FREE":"L3 · "+c3+" SCRAP"}</i><span class="bb">${bt("a")}${bt("b")}</span>`;pop.classList.toggle("below",below);
+    if(k===popK)return;popK=k;const B=MZ_BR[t.k],bt=b=>`<button data-pb="${b}" style="--c:${b==="a"?"#FF2BD6":"#FFB020"}" aria-label="Branch ${b.toUpperCase()}: ${esc(B[b][0]+". "+mzBrTxt(t.k,b,3))}"${ok?"":" disabled"}>${b.toUpperCase()}</button>`;
+    pop.innerHTML=`<i>${free?"BRANCH · FREE":"L3 · "+c3+" SCRAP"}</i><div class="mztip" hidden><b></b><em></em></div><span class="bb">${bt("a")}${bt("b")}</span>`;pop.classList.toggle("below",below);
     pop.hidden=false;const place=()=>{const fw=fld.clientWidth,hw=pop.offsetWidth/2+3;pop.style.left=Math.max(hw,Math.min(fw-hw,X))+"px";};place();pop.style.top=(below?Y+cs*0.55:Y-cs*0.55)+"px";
-    const cap=pop.querySelector("i"),cap0=cap.textContent,show=b=>{cap.textContent=b?b.toUpperCase()+" · "+B[b][0].toUpperCase():cap0;cap.style.color=b?(b==="a"?"#FF2BD6":"#FFB020"):"";place();}; // hovering a letter names its branch (the owner asked)
+    const tip=pop.querySelector(".mztip"),show=b=>{if(!b){tip.hidden=true;return;} // a tooltip beside the box, so the buttons never move under the pointer
+      const nm=tip.querySelector("b");nm.textContent=b.toUpperCase()+" · "+B[b][0].toUpperCase();nm.style.color=b==="a"?"#FF2BD6":"#FFB020";tip.querySelector("em").textContent=mzBrSum(t.k,b,3);
+      tip.style.marginLeft="0px";tip.hidden=false;const fr=fld.getBoundingClientRect(),tr2=tip.getBoundingClientRect();let dx=0;if(tr2.left<fr.left+3)dx=fr.left+3-tr2.left;else if(tr2.right>fr.right-3)dx=fr.right-3-tr2.right;tip.style.marginLeft=dx+"px";}; // hovering a letter names its branch (the owner asked)
     pop.querySelectorAll("[data-pb]").forEach(b=>{b.onmouseenter=b.onfocus=()=>show(b.dataset.pb);b.onmouseleave=b.onblur=()=>show(null);});
     pop.querySelectorAll("[data-pb]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();const s2=MZ.sel;if(!s2)return;const br=b.dataset.pb;if(s2.l===2?upgrade(s2,br):pickBr(s2,br))snd("thump",s2.x);popK="";hudKey="";drawHud(true);});}
   const loop=now=>{raf=requestAnimationFrame(loop);if(!MZ)return;const dt=Math.min(0.05,(now-last)/1000);last=now;
