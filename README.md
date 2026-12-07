@@ -29,6 +29,8 @@ Every page, from your exam's home, Quick Exams setup, Mock Exam, Armory and Revi
 
 ## Mini-games on the terminal
 
+Each exam's mini-games share one tab, **Study Arcade**. It lists the exam's games on the terminal as numbered `[1]`, `[2]`… entries with what each one drills and your best score; tap one or press its number to play. The Study Arcade tab stays lit while you play, and each game's results page has a button back to the arcade.
+
 Every mini-game is played on an old CRT terminal: Port Blitz, OSI Stack, Subnet Sprint, Control Sort, Attack Match, Hardware Match, Command Match, Tool Match and Concept Match. It's in the game's own look: a dark monitor bezel with a hazard stripe and an amber power light, and a curved, scanlined screen with glowing cyan text. In the match games, boot lines type out, answers are numbered `[1]`–`[4]` entries (keys 1–4 still work), and the timer is an ASCII bar that turns amber in the last 10 seconds. Across all of them, and in quick exams, right answers glow green and misses glow magenta-red, and the gameplay is the same as before.
 
 ## Home page status

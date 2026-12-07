@@ -1421,6 +1421,21 @@ body.maze-mode{padding:0!important;overflow:hidden}
 .foe{border-radius:0;border:1px solid rgba(25,240,255,.2);border-left:3px solid var(--tp-mag,#FF2BD6);background:repeating-linear-gradient(0deg,rgba(25,240,255,.03) 0 1px,transparent 1px 3px),rgba(25,240,255,.03);padding:8px 10px 9px}
 .foe>b{font-family:var(--f-mono);font-size:13px}.foe>b::before{content:"> ";color:var(--tp-mag,#FF2BD6)}
 .foe-s{font-family:var(--f-mono);font-size:11px;text-transform:uppercase;letter-spacing:.04em}.foe-s b{color:var(--tp-cyan,#19F0FF)}
+/* Study Arcade: the exam's mini-games listed on one terminal */
+.arc{font-family:"IBM Plex Mono",monospace;display:flex;flex-direction:column;gap:10px;padding:4px 2px 8px}
+.arc-p{color:var(--tp-cyan,#19F0FF);font-size:13px;letter-spacing:.06em;text-shadow:0 0 6px rgba(25,240,255,.45)}
+.arc-m{color:var(--muted)}
+.arc-l{display:flex;flex-direction:column;gap:6px}
+.arc-g{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:start;padding:9px 12px;text-decoration:none;color:var(--ink);background:rgba(25,240,255,.03);border:1px solid rgba(25,240,255,.2);border-left:3px solid var(--tc,var(--tp-cyan));background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);transition:background-color .12s,border-color .12s}
+.arc-g:hover,.arc-g:focus-visible{background-color:rgba(25,240,255,.09);border-color:rgba(25,240,255,.5);border-left-color:var(--tc,var(--tp-cyan));outline:none}
+.arc-k{color:var(--tp-amb,#FFB020);font-weight:700;font-size:14px}
+.arc-b{display:flex;flex-direction:column;gap:2px;min-width:0}
+.arc-b b{font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:var(--tc,var(--tp-cyan))}
+.arc-b b::before{content:"> ";color:var(--tp-cyan,#19F0FF)}
+.arc-b i{font-style:normal;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.arc-d{font-family:"IBM Plex Sans",sans-serif;font-size:13px;color:var(--ink);opacity:.85;line-height:1.4}
+.arc-s{font-size:12px;color:var(--tp-amb,#FFB020);white-space:nowrap}
+@media (max-width:520px){.arc-g{grid-template-columns:auto 1fr}.arc-s{grid-column:2}}
 </style>
 </head>
 <body>
@@ -4198,13 +4213,21 @@ function setExam(id){
   ({DOMAINS,Q,OBJ,GUIDE,TIER,MOCK_SPLIT,PASS,UPG,WPN}=EX);
   const bo=borrowOf(id);if(bo)WPN=WPN.map(w=>w.k===bo.k?Object.assign({},bo.w,{borrowed:bo.from}):w);
 }
-function gameCards(){
-  return EX.games.map(k=>{const g=GAMES[k];return `<a class="mode" href="#${k}" style="--c:${g.c}"><span class="label">${g.lbl}</span><h3>${g.n}</h3><p>${g.d}</p><span class="best">${g.fmt(g.rec(P))}</span></a>`;}).join("");
+function viewArcade(){
+  const ks=EX.games,rows=ks.map((k,i)=>{const g=GAMES[k];return `<a class="arc-g" href="#${k}" style="--tc:${g.c}"><span class="arc-k">[${i+1}]</span><span class="arc-b"><b>${esc(g.n)}</b><i>${esc(g.lbl)}</i><span class="arc-d">${g.d}</span></span><span class="arc-s">${g.fmt(g.rec(P))}</span></a>`;}).join("");
+  $app.innerHTML=crtWrap(crtBar("Study Arcade")+`<div class="arc">
+    <div class="arc-p">&gt; STUDY ARCADE // ${esc(EX.name).toUpperCase()} // ${ks.length} GAME${ks.length===1?"":"S"} LOADED</div>
+    <div class="arc-p arc-m">$ ls ./games</div>
+    <div class="arc-l">${rows}</div>
+    <div class="arc-p arc-m">$ press 1&ndash;${ks.length} or tap a game to run it_</div>
+  </div>`);
+  const onKey=e=>{if(e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test((e.target||{}).tagName||""))return;const n=+e.key;if(n>=1&&n<=ks.length){e.preventDefault();location.hash=ks[n-1];}};
+  document.addEventListener("keydown",onKey);cleanup=()=>document.removeEventListener("keydown",onKey);
 }
 function renderChrome(view){
   document.getElementById("brandSub").textContent=EX?`${EX.full} · ${EX.code}`.toUpperCase():"CHOOSE AN EXAM";
-  const tabs=EX?[["menu","Menu"],["home","Home"],["guide","Study Guide"],["quiz","Quick Exams"],["mock","Mock Exam"],...EX.games.map(k=>[k,GAMES[k].n]),["armory","Armory"],["review","Review"]]:[];
-  document.getElementById("tabs").innerHTML=tabs.map(([h,n])=>`<a href="#${h}"${h===view?' aria-current="page"':""}>${n}</a>`).join("");
+  const tabs=EX?[["menu","Menu"],["home","Home"],["guide","Study Guide"],["quiz","Quick Exams"],["mock","Mock Exam"],...(EX.games.length?[["arcade","Study Arcade"]]:[]),["armory","Armory"],["review","Review"]]:[];
+  document.getElementById("tabs").innerHTML=tabs.map(([h,n])=>`<a href="#${h}"${h===view||(h==="arcade"&&GAMES[view])?' aria-current="page"':""}>${n}</a>`).join("");
 }
 
 /* ---------------- Main menu ---------------- */
@@ -5547,7 +5570,7 @@ function setupScoreCard(){
 
 /* ---------------- Router ---------------- */
 let cleanup = null;
-const VIEWS = {guide:viewGuide,home:viewHome,mock:viewMock,quiz:viewQuizSetup,review:viewReview,ports:viewPorts,osi:viewOsi,subnet:viewSubnet,control:viewControl,attack:viewAttack,hardware:viewHardware,command:viewCommand,wintool:viewWintool,concept:viewConcept,risk:viewRisk,mactool:viewMacTool,mdm:viewMdm,swift:viewSwift,acro:viewAcro,steps:viewSteps,fw:viewFw,armory:viewArmory,ribbon:viewRibbon,keys:viewKeys,lab:viewLab};
+const VIEWS = {guide:viewGuide,home:viewHome,mock:viewMock,quiz:viewQuizSetup,review:viewReview,arcade:viewArcade,ports:viewPorts,osi:viewOsi,subnet:viewSubnet,control:viewControl,attack:viewAttack,hardware:viewHardware,command:viewCommand,wintool:viewWintool,concept:viewConcept,risk:viewRisk,mactool:viewMacTool,mdm:viewMdm,swift:viewSwift,acro:viewAcro,steps:viewSteps,fw:viewFw,armory:viewArmory,ribbon:viewRibbon,keys:viewKeys,lab:viewLab};
 const GLOBAL_VIEWS = {endless:viewEndlessPick,holdout:viewEndless,maze:viewMaze,research:viewResearch,menu:()=>viewMenu(),comptia:()=>viewMenu("comptia"),isc2:()=>viewMenu("isc2"),isaca:()=>viewMenu("isaca"),microsoft:()=>viewMenu("microsoft"),apple:()=>viewMenu("apple"),scores:viewScores,settings:viewSettings};
 /* ---------------- Music ---------------- */
 // Relaxing 8-bit background music (the owner asked), synthesized live with the Web Audio API: no audio files. Each
@@ -5736,7 +5759,7 @@ document.addEventListener("wheel",e=>{if(e.deltaY<=0||e.ctrlKey)return;const scr
   const room=document.documentElement.scrollHeight-innerHeight-window.scrollY;if(room>1){e.preventDefault();window.scrollBy(0,Math.min(room,e.deltaY*(e.deltaMode===1?16:1)));}},{passive:false});
 new MutationObserver(crtify).observe($app,{childList:true});
 // The music for a route: menu screens, an exam's pages, quick exam nights, mini-games; the mock exam is silent.
-const musicFor=name=>name==="holdout"||name==="maze"?"endless":GLOBAL_VIEWS[name]?"menu":name==="mock"?null:name==="quiz"?"night":GAMES[name]?"arcade":"base";
+const musicFor=name=>name==="holdout"||name==="maze"?"endless":GLOBAL_VIEWS[name]?"menu":name==="mock"?null:name==="quiz"?"night":GAMES[name]||name==="arcade"?"arcade":"base";
 
 function route(){crtScroll=null;document.body.classList.remove("crt-scroll");
   if(cleanup){cleanup();cleanup=null;}
@@ -5749,7 +5772,7 @@ function route(){crtScroll=null;document.body.classList.remove("crt-scroll");
   if(GLOBAL_VIEWS[name]){Music.mode(musicFor(name));renderChrome(name);window.scrollTo(0,0);return GLOBAL_VIEWS[name]();}
   if(!EX){location.hash="menu";return;}
   if(name==="lab")name=EX.LAB?"mock":"home";
-  if(!VIEWS[name]||(GAMES[name]&&!EX.games.includes(name)))name="home";
+  if(!VIEWS[name]||(GAMES[name]&&!EX.games.includes(name))||(name==="arcade"&&!EX.games.length))name="home";
   if(name==="mock"&&EX.LAB){Music.mode(musicFor(name));renderChrome(name);return viewLab();}
   Music.mode(musicFor(name));
   renderChrome(name);
@@ -5858,7 +5881,7 @@ function viewHome(){
       <div class="modes">
         <a class="mode" href="#quiz" style="--c:var(--orange)"><span class="label">All domains</span><h3>Quick Exams</h3><p>Each quick exam is a night at the outpost. Correct answers resupply the wall's guns.</p><span class="best">${Q.length} questions in the bank</span></a>
         ${EX.LAB?`<a class="mode" href="#mock" style="--c:var(--ink)"><span class="label">Hands-on · ${LAB_MIN} min</span><h3>Mock Exam</h3><p>Work real tasks in a simulated ${esc(LAB_APPS[LAB_PROJ[EX.LAB[0]].app].n)} with a task pane, like the live ${EX.code}: ${Math.min(EX.LAB.length,EX.LAB_N||4)} projects against the clock, or practice one project at a time. Pass it for scrap, ammo and achievements.</p><span class="best">${P.mockHistory.length?"Last score: "+P.mockHistory[P.mockHistory.length-1].scaled:"Not taken yet"}</span></a>`:`<a class="mode" href="#mock" style="--c:var(--ink)"><span class="label">${EX.MOCK_MIN||90} min</span><h3>Mock Exam</h3><p>A timed ${mockCount()}-question exam ${EX.CAT?"that adapts like the real":(EX.PBQ?"with performance-based questions, weighted like the real":"weighted like the real")} ${EX.code}. Pass it for scrap, ammo and achievements.</p><span class="best">${P.mock?"In progress: "+fmtTime(P.mock.ends-Date.now())+" left":P.mockHistory.length?"Last score: "+P.mockHistory[P.mockHistory.length-1].scaled:"Not taken yet"}</span></a>`}
-        ${gameCards()}
+        ${EX.games.length?`<a class="mode" href="#arcade" style="--c:var(--tp-cyan,#19F0FF)"><span class="label">${EX.games.length} game${EX.games.length===1?"":"s"}</span><h3>Study Arcade</h3><p>Every mini-game for ${esc(EX.name)} in one terminal: ${EX.games.map(k=>esc(GAMES[k].n)).join(", ")}.</p><span class="best">${EX.games.length} terminal${EX.games.length===1?"":"s"} ready</span></a>`:""}
       </div>
     </section>
     <section class="tp outpost" id="outpost">
@@ -6836,7 +6859,7 @@ function runBlitz(){
       <span class="label">Time</span><div class="big">${score}</div>
       <p class="muted" style="margin:0">${best?"New personal best.":"Best: "+P.best.ports}</p>
       ${uniq.length?`<div class="tbl-wrap" style="max-width:420px;margin:0 auto;text-align:left"><table><thead><tr><th>Missed</th><th>Port</th></tr></thead><tbody>${uniq.map(n=>{const p=PORTS.find(x=>x[0]===n);return `<tr><td>${esc(n)} <span class="muted small">(${esc(p[3])})</span></td><td class="p">${p[1]}</td></tr>`;}).join("")}</tbody></table></div>`:"<p>No misses.</p>"}
-      <div class="row" style="justify-content:center"><button class="btn primary" id="again">Run it again</button><a class="btn" href="#home">Home</a></div>
+      <div class="row" style="justify-content:center"><button class="btn primary" id="again">Run it again</button><a class="btn" href="#arcade">Study Arcade</a></div>
     </div>`);
     document.getElementById("again").onclick=runBlitz;
   }
@@ -6885,7 +6908,7 @@ function viewOsi(){
     $app.innerHTML=crtWrap(crtBar("OSI Stack")+`<div class="panel result stack"><span class="label">OSI Stack complete</span><div class="big">${score}<span class="muted" style="font-size:32px"> / 12</span></div>
       <p class="muted" style="margin:0">${best?"New personal best.":"Best: "+P.best.osi+"/12"}</p>
       ${haulLine(haul)}
-      <div class="row" style="justify-content:center"><button class="btn primary" id="again">New stack</button><a class="btn" href="#home">Home</a></div></div>`);
+      <div class="row" style="justify-content:center"><button class="btn primary" id="again">New stack</button><a class="btn" href="#arcade">Study Arcade</a></div></div>`);
     document.getElementById("again").onclick=viewOsi;
   }
   const onKey=e=>{if(/^[1-7]$/.test(e.key)){const b=$app.querySelector(`.layer[data-l="${e.key}"]`);if(b&&!b.disabled)b.click();}else if(e.key==="Enter"){const n=document.getElementById("next");if(n){e.preventDefault();n.click();}}};
@@ -7564,7 +7587,7 @@ function viewControl(){
     $app.innerHTML=crtWrap(crtBar("Control Sort")+`<div class="panel result stack"><span class="label">Control Sort complete</span><div class="big">${score}<span class="muted" style="font-size:32px"> / ${max}</span></div>
       <p class="muted" style="margin:0">${best?"New personal best.":"Best: "+P.best.control+"/"+max}</p>
       ${haulLine(haul)}
-      <div class="row" style="justify-content:center"><button class="btn primary" id="again">New controls</button><a class="btn" href="#home">Home</a></div></div>`);
+      <div class="row" style="justify-content:center"><button class="btn primary" id="again">New controls</button><a class="btn" href="#arcade">Study Arcade</a></div></div>`);
     document.getElementById("again").onclick=viewControl;
   }
   const onKey=e=>{if(e.key==="Enter"){const b=document.getElementById("next")||document.getElementById("check");if(b&&!b.disabled){e.preventDefault();b.click();}}};
@@ -7663,7 +7686,7 @@ function runMatch(k){
       <div class="crt-line" style="text-align:center">${best?"&gt;&gt; New personal best":"&gt;&gt; Best: "+P.best[k]}</div>
       <div class="crt-rule">${"=".repeat(60)}</div>
       ${uniq.length?`<div class="crt-line">&gt; Review these:</div><div class="tbl-wrap" style="text-align:left"><table><thead><tr><th>${M.col[0]}</th><th>${M.col[1]}</th></tr></thead><tbody>${uniq.map(m=>`<tr><td>${esc(M.raw?m[0]:expand(m[0]))}</td><td><b>${esc(m[1])}</b></td></tr>`).join("")}</tbody></table></div>`:`<div class="crt-line">&gt; No misses.</div>`}
-      <div class="row" style="justify-content:center;margin-top:16px"><button class="btn" id="again">&gt; Run it again</button><a class="btn" href="#home">&gt; Home</a></div>`);
+      <div class="row" style="justify-content:center;margin-top:16px"><button class="btn" id="again">&gt; Run it again</button><a class="btn" href="#arcade">&gt; Study Arcade</a></div>`);
     document.getElementById("again").onclick=()=>runMatch(k);
   }
   next();
@@ -7764,7 +7787,7 @@ function viewSteps(){
     const pctv=Math.round(100*score/Math.max(1,max)),best=pctv>(P.best.steps||0);if(best)P.best.steps=pctv;save();
     $app.innerHTML=crtWrap(crtBar("Step Order")+`<div class="panel result stack"><span class="label">Step Order complete</span><div class="big">${score}<span class="muted" style="font-size:32px"> / ${max}</span></div>
       <p class="muted" style="margin:0">${best?"New personal best: "+pctv+"%.":"Best: "+P.best.steps+"%"}</p>${haulLine(haul)}
-      <div class="row" style="justify-content:center"><button class="btn primary" id="again">New sequences</button><a class="btn" href="#home">Home</a></div></div>`);
+      <div class="row" style="justify-content:center"><button class="btn primary" id="again">New sequences</button><a class="btn" href="#arcade">Study Arcade</a></div></div>`);
     document.getElementById("again").onclick=viewSteps;}
   const onKey=e=>{if(/^[1-9]$/.test(e.key)){const b=$app.querySelectorAll("[data-pick]")[+e.key-1];if(b){e.preventDefault();b.click();}}
     else if(e.key==="Enter"){const b=document.getElementById("next")||document.getElementById("check");if(b&&!b.disabled){e.preventDefault();b.click();}}
@@ -7823,7 +7846,7 @@ function viewFw(){
     const best=score>(P.best.fw||0);if(best)P.best.fw=score;save();
     $app.innerHTML=crtWrap(crtBar("Firewall Rules")+`<div class="panel result stack"><span class="label">Firewall Rules complete</span><div class="big">${score}<span class="muted" style="font-size:32px"> / ${N}</span></div>
       <p class="muted" style="margin:0">${best?"New personal best.":"Best: "+P.best.fw+"/"+N}</p>${haulLine(haul)}
-      <div class="row" style="justify-content:center"><button class="btn primary" id="again">New packets</button><a class="btn" href="#home">Home</a></div></div>`);
+      <div class="row" style="justify-content:center"><button class="btn primary" id="again">New packets</button><a class="btn" href="#arcade">Study Arcade</a></div></div>`);
     document.getElementById("again").onclick=viewFw;}
   const onKey=e=>{const k=e.key.toLowerCase();if((k==="a"||k==="1")&&pickd===null){const b=$app.querySelector('[data-fw="ALLOW"]');if(b){e.preventDefault();b.click();}}
     else if((k==="d"||k==="2")&&pickd===null){const b=$app.querySelector('[data-fw="DENY"]');if(b){e.preventDefault();b.click();}}
