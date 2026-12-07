@@ -122,6 +122,10 @@ Seven exams, each with its own progress, outpost night and upgrades:
 - **Every pass** pays 150 scrap and 200 rounds of ammo, stockpiled for your next night.
 - **Achievements** pay a one-time bonus: passing each exam's mock (250 scrap, 300 ammo), passing with distinction at 85% or better (150 scrap, 150 ammo), and Clean sweep for passing every exam's mock (500 scrap, 500 ammo).
 - High Scores lists every achievement, and the score card shows how many you've unlocked. Mocks you passed before achievements existed unlock their achievement without the bonus.
+
+## Titles
+
+Titles show under the LVL bar in the header. You earn them by leveling up (Fresh Recruit at level 1, then Wall Watcher, Scrap Scavenger, Night Sentry, Patch Runner, Horde Breaker, Firewall Warden, Zero-Day Hunter, Undead Sysadmin, Cyber Warlord, Apocalypse Architect and Last Admin Standing at level 50) and by unlocking achievements (First Pass, Triple Threat, Outpost Veteran and Wasteland Legend at 1, 3, 6 and 10 achievements, Clean Sweeper for Clean sweep, and a Survivor and an Ace title for each exam's pass and distinction). Click or tap your title to choose another one you've earned; Automatic always shows your highest level title. New titles get a NEW tag until you open the list. The score card shows your title next to your name.
 - **Weapon transfer:** passing a mock exam also lets you send one of that exam's unique weapons to another exam: Network+'s Tank bunker, Security+'s Drone depot, EDR pulse or Honeypot mine, A+ Core 1's Toner bomb jets, A+ Core 2's Cable bot or Disk wipe stun mortar, or CISSP's Incident response team or Cryptographic mine. It replaces the other exam's weapon in the same slot, at the level it has in its home exam (at least 1), and you keep upgrading it there. A borrowed weapon has a Send back button in the Armory, which returns it home and gives the exam its own weapon back. Each exam holds one borrowed weapon, and you get one pick per pass, so a later pass can swap it.
 
 ## Outpost Defense

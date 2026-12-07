@@ -158,7 +158,11 @@ nav.tabs a:hover{color:var(--ink)}
 @keyframes crtblink{50%{opacity:0}}
 .crt-base{display:flex;align-items:center;justify-content:center;gap:16px;height:54px;position:relative}
 .crt-base::before{content:"";position:absolute;left:clamp(14px,4vw,40px);width:min(120px,22%);height:8px;border-radius:2px;background:repeating-linear-gradient(-45deg,var(--ph-amb) 0 7px,#0B0B0B 7px 14px);opacity:.85} /* hazard stripe, like the dock's */
-.crt-grille{width:min(240px,40%);height:22px;border-radius:5px;background:repeating-linear-gradient(90deg,#05080B 0 6px,#1C2E3B 6px 12px);box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+/* the speaker vent glows toxic green from inside (the owner asked): the slots show a green core, with a pulsing glow and a haze rising off it */
+.crt-grille{position:relative;width:min(240px,40%);height:22px;border-radius:5px;background:repeating-linear-gradient(90deg,transparent 0 6px,#1C2E3B 6px 12px),radial-gradient(ellipse 70% 90% at 50% 60%,#C8FF4A 0%,#5CFF2E 30%,#1E8A14 65%,#06210A 100%);box-shadow:inset 0 2px 4px rgba(0,0,0,.6),0 0 12px rgba(110,255,50,.45),0 0 28px rgba(110,255,50,.18);animation:toxglow 3.4s ease-in-out infinite}
+.crt-grille::after{content:"";position:absolute;left:6%;right:6%;bottom:55%;height:30px;border-radius:50%;background:radial-gradient(ellipse at 50% 100%,rgba(140,255,60,.32),rgba(140,255,60,0) 70%);filter:blur(5px);pointer-events:none;animation:toxhaze 4.6s ease-in-out infinite}
+@keyframes toxglow{50%{box-shadow:inset 0 2px 4px rgba(0,0,0,.6),0 0 18px rgba(110,255,50,.65),0 0 42px rgba(110,255,50,.3)}}
+@keyframes toxhaze{0%,100%{opacity:.6;transform:translateY(0) scaleX(1)}50%{opacity:1;transform:translateY(-4px) scaleX(1.08)}}
 .crt-power{position:absolute;right:clamp(14px,4vw,40px);width:24px;height:24px;border-radius:4px;background:var(--ph-amb);box-shadow:inset 0 -3px 0 rgba(0,0,0,.3),0 0 10px rgba(255,176,32,.55)}
 .crt .btn{font-family:var(--f-mono);text-transform:uppercase;background:transparent;color:var(--ph);border:1px solid var(--ph-dim);border-radius:2px;text-shadow:inherit;box-shadow:none}
 .crt .btn:hover,.crt .btn:focus-visible{background:var(--ph);color:var(--ph-bg);text-shadow:none;outline:none}
@@ -561,6 +565,28 @@ header.top .brand small{color:#FF2BD6;text-shadow:0 0 6px rgba(255,43,214,.45)}
 header.top .zlogo{color:#19F0FF;filter:drop-shadow(0 0 6px rgba(25,240,255,.6))}
 header.top .hud b{color:#E8FDFF}
 header.top .xpbar{background:#1C2E3B}
+/* titles under the LVL bar (the owner asked) */
+header.top .hud{align-items:flex-start}
+.hlv{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.htitle{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#9CFF57;text-shadow:0 0 6px rgba(156,255,87,.45);padding:1px 4px;margin-left:-4px;border-radius:3px;position:relative;z-index:1}
+.htitle:hover,.htitle:focus-visible{background:rgba(156,255,87,.1);outline:1px solid rgba(156,255,87,.5)}
+.htitle .car{color:#7A93A2;font-size:9px}
+.hnew{font-style:normal;font-size:9px;letter-spacing:.06em;color:#14030D;background:#FF2BD6;border-radius:2px;padding:0 4px;text-shadow:none;box-shadow:0 0 6px rgba(255,43,214,.6)}
+.hdr-r{position:relative}
+.ttlpop{position:absolute;top:30px;right:0;z-index:60;width:min(340px,calc(100vw - 24px));max-height:min(62vh,520px);display:flex;flex-direction:column;background:#06090D;border:1px solid rgba(25,240,255,.45);border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 16px rgba(25,240,255,.18);font-family:var(--f-mono);color:#D6F4FF}
+.ttlh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 12px;border-bottom:1px solid #1C2E3B;text-transform:uppercase;letter-spacing:.06em;font-size:12px}
+.ttlh b{color:#19F0FF}.ttlh small{color:#7A93A2;font-size:11px}
+.ttll{overflow:auto;padding:4px 6px 8px}
+.ttlg{color:#FFB020;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;padding:9px 6px 3px}
+.ttll button,.ttll .lk{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:1px;width:100%;padding:5px 8px;border-radius:3px;border:1px solid transparent}
+.ttll button{cursor:pointer}
+.ttll b{font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:#E8FDFF}
+.ttll small{font-size:11px;color:#7A93A2;font-family:var(--f-body)}
+.ttll button:hover,.ttll button:focus-visible{background:rgba(25,240,255,.08);border-color:rgba(25,240,255,.4)}
+.ttll button[aria-pressed="true"]{border-color:#9CFF57;background:rgba(156,255,87,.08)}
+.ttll button[aria-pressed="true"] b{color:#9CFF57}
+.ttll button[aria-pressed="true"] b::before{content:"▸ "}
+.ttll .lk{opacity:.5}
 header.top .xpbar i{background:#19F0FF;box-shadow:0 0 8px rgba(25,240,255,.7)}
 header.top .hdr-links a{color:#7A93A2;font-family:var(--f-mono);text-transform:uppercase;font-size:12px;letter-spacing:.06em}
 header.top .hdr-links a:hover{color:#19F0FF;text-decoration:none;text-shadow:0 0 6px rgba(25,240,255,.6)}
@@ -1800,7 +1826,7 @@ const EXAM_IDS=["net","sec","a1","a2","cissp","crisc","wd","wdx","xl","xlx","pp"
 const perExam=f=>Object.fromEntries(EXAM_IDS.map(id=>[id,f(id)]));
 const EX_FIELDS=["qs","dom","review","reviewHits","missedEver","mock","mockLast","mockHistory","best","missedPorts","answered","night","bestNight","rounds","labs","labHist","gobj","gread"];
 function exFresh(){return {qs:{},dom:{},review:[],reviewHits:{},missedEver:[],mock:null,mockLast:null,mockHistory:[],best:{ports:0,osi:0,subnet:0,quick:0,control:0,attack:0,hardware:0,command:0,wintool:0,concept:0,risk:0,acro:0,steps:0,fw:0,ribbon:0,keys:0,lab:0,mock:null},missedPorts:{},answered:0,night:1,bestNight:0,rounds:[],labs:{},labHist:[],gobj:{},gread:{}};} // gobj: mini-game and practice window results per objective {c,w,m:[[prompt,answer,game]]}; gread: guide sections marked studied {obj:date} // labs: best tasks done per practice project; labHist: timed practice exam scores // rounds: each finished quick exam {t,c,n}, for the home chart // night: each exam has its own night counter (the owner asked)
-function freshState(){return {xp:0,streak:0,lastDay:null,exam:null,settings:{expandChoices:true,playerName:"",music:true,musicVol:0.5,sfx:true,sfxVol:0.5,cb:"off"},ach:{},borrow:{},seen:{},endless:{best:0,bestKills:0,runs:0,run:null,spd:1},maze:{best:0,bestKills:0,runs:0,run:null,spd:1,auto:false,multi:false,aup:false,intel:0,res:{}},ex:perExam(()=>exFresh()),
+function freshState(){return {xp:0,streak:0,lastDay:null,exam:null,settings:{expandChoices:true,playerName:"",music:true,musicVol:0.5,sfx:true,sfxVol:0.5,cb:"off"},ach:{},title:"",tseen:null,borrow:{},seen:{},endless:{best:0,bestKills:0,runs:0,run:null,spd:1},maze:{best:0,bestKills:0,runs:0,run:null,spd:1,auto:false,multi:false,aup:false,intel:0,res:{}},ex:perExam(()=>exFresh()),
   base:{scrap:0,up:perExam(()=>({})),night:1,bestNight:0,xpSpent:0,stock:0,kills:0,bestKills:0}};}
 function mergeEx(src){
   const e=exFresh();if(!src||typeof src!=="object")return e;
@@ -1820,7 +1846,7 @@ function load(src){const d=freshState();try{const r=src!==undefined?src:JSON.par
   const up=(r.base&&r.base.up)||{};
   const perEx=EXAM_IDS.some(id=>up[id]); // older saves kept Network+ upgrade levels flat in base.up
   d.base.up=perExam(id=>perEx?Object.assign({},up[id]):(id==="net"?Object.assign({},up):{}));
-  d.ach=Object.assign({},r.ach||{});d.borrow=Object.assign({},r.borrow||{});d.seen=Object.assign({},r.seen||{});d.endless=Object.assign(d.endless,r.endless||{});d.maze=Object.assign(d.maze,r.maze||{});
+  d.ach=Object.assign({},r.ach||{});d.title=typeof r.title==="string"?r.title:"";d.tseen=Array.isArray(r.tseen)?r.tseen.slice():null;d.borrow=Object.assign({},r.borrow||{});d.seen=Object.assign({},r.seen||{});d.endless=Object.assign(d.endless,r.endless||{});d.maze=Object.assign(d.maze,r.maze||{});
   // Saves from before each exam had its own night counter: the shared night goes to the exam played last.
   if(!d.base.perNight){const last=EXAM_IDS.includes(d.exam)?d.exam:"net";d.ex[last].night=Math.max(d.ex[last].night||1,d.base.night||1);d.ex[last].bestNight=Math.max(d.ex[last].bestNight||0,d.base.bestNight||0);d.base.perNight=1;}
   // Mocks passed before achievements existed unlock their achievement (without the bonus).
@@ -1947,9 +1973,10 @@ function applyCB(){const v=S.settings.cb;if(v&&v!=="off")document.documentElemen
 function renderHud(){
   const into = S.xp%250;
   document.getElementById("hud").innerHTML =
-    `<div><span>LVL</span> <b>${level()}</b><span class="xpbar" title="${into}/250 XP to next level"><i style="width:${into/2.5}%"></i></span></div>
+    `<div class="hlv"><div><span>LVL</span> <b>${level()}</b><span class="xpbar" title="${into}/250 XP to next level"><i style="width:${into/2.5}%"></i></span></div>${titleBtn()}</div>
      <div><b>${xpTxt()}</b> <span>XP to spend</span></div>
      <div><b>${S.streak}</b> <span>day streak</span></div>`;
+  const tb=document.getElementById("hTitle");if(tb)tb.onclick=()=>titlePick();
 }
 
 /* ---------------- Outpost economy ---------------- */
@@ -5118,9 +5145,11 @@ function drawScoreCard(){
   // heading
   g.textBaseline="alphabetic";g.fillStyle=CY;g.font=mono(18);g.fillText("OUTPOST REPORT · "+new Date().toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}).toUpperCase(),56,64);
   g.font=disp(700,50);g.fillStyle=MG;g.fillText("CYBER ZOMBIE ATTACK",59,125);g.fillStyle=INK;g.fillText("CYBER ZOMBIE ATTACK",56,122);
-  if(name){g.font=disp(600,28);g.fillStyle=AM;g.fillText(fit(g,name.toUpperCase(),560),56,170);}
+  {const tt=curTitle().n.toUpperCase();let x=56;
+   if(name){g.font=disp(600,28);g.fillStyle=AM;const nm=fit(g,name.toUpperCase(),420);g.fillText(nm,x,170);x+=g.measureText(nm).width+16;}
+   g.font=mono(18);g.fillStyle="#9CFF57";g.fillText(fit(g,(name?"· ":"")+tt,600-x),x,170);}
   // outpost stats
-  const top=name?212:190;
+  const top=212;
   g.fillStyle=MU;g.font=mono(16);g.fillText("HIGHEST NIGHT SURVIVED",56,top);
   g.fillStyle=CY;g.font=disp(700,120);g.fillText(String(B.bestNight||0),52,top+112);
   const stat=(x,y,lbl,v)=>{g.fillStyle=MU;g.font=mono(14);g.fillText(lbl,x,y);g.fillStyle=INK;g.font=disp(700,38);g.fillText(String(v),x,y+42);};
@@ -6210,6 +6239,49 @@ function achievementList(){
            {id:"dist_"+id,n:`${n} with distinction`,d:`Score 85% or better on a ${n} mock exam.`,scrap:150,ammo:150});});
   L.push({id:"sweep",n:"Clean sweep",d:"Pass a mock exam for every exam in the game.",scrap:500,ammo:500});
   return L;
+}
+/* Titles (the owner asked): earned by leveling up and by unlocking achievements, shown under the header's LVL bar.
+   The player picks one in the popover the title button opens (S.title; "" means the highest level title so far).
+   S.tseen lists the titles already shown, so new ones get a NEW tag. */
+const LVL_TITLES=[[1,"Fresh Recruit"],[2,"Wall Watcher"],[3,"Scrap Scavenger"],[5,"Night Sentry"],[8,"Patch Runner"],[12,"Horde Breaker"],[16,"Firewall Warden"],[20,"Zero-Day Hunter"],[25,"Undead Sysadmin"],[30,"Cyber Warlord"],[40,"Apocalypse Architect"],[50,"Last Admin Standing"]];
+const ACH_TITLES=[[1,"First Pass"],[3,"Triple Threat"],[6,"Outpost Veteran"],[10,"Wasteland Legend"]];
+const TITLE_GROUPS=[["lv","Level titles"],["ac","Achievement titles"],["ex","Exam titles"]];
+function titleList(){
+  const lv=level(),AL=achievementList(),n=AL.filter(a=>S.ach[a.id]).length,L=[];
+  LVL_TITLES.forEach(([l,t])=>L.push({id:"lv"+l,n:t,how:`Reach level ${l}.`,ok:lv>=l,g:"lv"}));
+  ACH_TITLES.forEach(([k,t])=>L.push({id:"ac"+k,n:t,how:`Unlock ${k} achievement${k>1?"s":""}.`,ok:n>=k,g:"ac"}));
+  L.push({id:"tsweep",n:"Clean Sweeper",how:"Unlock Clean sweep: pass a mock exam for every exam.",ok:!!S.ach.sweep,g:"ac"});
+  EXAM_IDS.filter(id=>EXAMS[id].ready).forEach(id=>{const x=EXAMS[id].name;
+    L.push({id:"tp_"+id,n:`${x} Survivor`,how:`Pass a ${x} mock exam.`,ok:!!S.ach["pass_"+id],g:"ex"},
+           {id:"td_"+id,n:`${x} Ace`,how:`Score 85% or better on a ${x} mock exam.`,ok:!!S.ach["dist_"+id],g:"ex"});});
+  return L;
+}
+function curTitle(){const L=titleList();return (S.title&&L.find(t=>t.id===S.title&&t.ok))||L.filter(t=>t.ok&&t.g==="lv").pop();}
+function newTitles(){const L=titleList().filter(t=>t.ok);if(!Array.isArray(S.tseen)){S.tseen=L.map(t=>t.id);save();}return L.filter(t=>!S.tseen.includes(t.id));}
+function titleBtn(){const t=curTitle(),nw=newTitles().length;
+  return `<button type="button" class="htitle" id="hTitle" aria-haspopup="dialog" aria-expanded="${!!document.getElementById("ttlPop")}" title="Choose your title">${esc(t.n)}${nw?`<i class="hnew">${nw} NEW</i>`:""}<span class="car" aria-hidden="true">▾</span></button>`;}
+let ttlOff=null;
+function closeTitles(focus){const p=document.getElementById("ttlPop");if(p)p.remove();if(ttlOff){ttlOff();ttlOff=null;}
+  const b=document.getElementById("hTitle");if(b){b.setAttribute("aria-expanded","false");if(focus)b.focus();}}
+function titlePick(){
+  if(document.getElementById("ttlPop"))return closeTitles();
+  const host=document.querySelector("header.top .hdr-r"),btn=document.getElementById("hTitle");if(!host||!btn)return;
+  const L=titleList(),cur=curTitle(),nw=new Set(newTitles().map(t=>t.id)),got=L.filter(t=>t.ok).length;
+  const row=t=>t.ok?`<button type="button" data-tt="${t.id}" aria-pressed="${t===cur&&!!S.title}"${nw.has(t.id)?' class="nw"':""}><b>${esc(t.n)}${nw.has(t.id)?' <i class="hnew">NEW</i>':""}</b><small>${esc(t.how)}</small></button>`
+    :`<div class="lk"><b><span aria-hidden="true">🔒 </span>${esc(t.n)}</b><small>${esc(t.how)}</small></div>`;
+  const pop=document.createElement("div");pop.id="ttlPop";pop.className="ttlpop";pop.setAttribute("role","dialog");pop.setAttribute("aria-label","Choose a title");
+  pop.innerHTML=`<div class="ttlh"><b>Choose a title</b><small>${got} of ${L.length} earned</small></div>
+    <div class="ttll"><button type="button" data-tt="" aria-pressed="${!S.title}"><b>Automatic</b><small>Always show your highest level title (${esc(L.filter(t=>t.ok&&t.g==="lv").pop().n)}).</small></button>
+    ${TITLE_GROUPS.map(([g,n])=>`<div class="ttlg">${n}</div>`+L.filter(t=>t.g===g).sort((a,b)=>b.ok-a.ok).map(row).join("")).join("")}</div>`;
+  host.appendChild(pop);btn.setAttribute("aria-expanded","true");
+  {const hr=host.getBoundingClientRect(),br=btn.getBoundingClientRect(),w=pop.offsetWidth; // just below the button, kept inside the window
+   pop.style.top=Math.round(br.bottom-hr.top+6)+"px";const L0=Math.min(Math.max(8,br.left),innerWidth-8-w);pop.style.left=Math.round(L0-hr.left)+"px";pop.style.right="auto";}
+  S.tseen=L.filter(t=>t.ok).map(t=>t.id);save();const h=btn.querySelector(".hnew");if(h)h.remove();
+  pop.querySelectorAll("[data-tt]").forEach(b=>b.onclick=()=>{S.title=b.dataset.tt;save();closeTitles();renderHud();const nb=document.getElementById("hTitle");if(nb)nb.focus();});
+  const out=e=>{if(!pop.contains(e.target)&&!btn.contains(e.target))closeTitles();},key=e=>{if(e.key==="Escape"){e.stopPropagation();closeTitles(true);}};
+  setTimeout(()=>document.addEventListener("pointerdown",out),0);document.addEventListener("keydown",key,true);
+  ttlOff=()=>{document.removeEventListener("pointerdown",out);document.removeEventListener("keydown",key,true);};
+  (pop.querySelector('[aria-pressed="true"]')||pop.querySelector("[data-tt]")).focus({preventScroll:true});
 }
 function mockRewards(pass,pct){
   if(!pass)return null;
