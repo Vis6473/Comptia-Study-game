@@ -335,6 +335,10 @@ python3 -m http.server 8000
 
 To publish it, enable GitHub Pages (Settings → Pages → deploy from the `main` branch, root folder).
 
+## Desktop apps (Windows and Mac)
+
+The same game also ships as a Windows and Mac app, built with Electron from `index.html` and `music/`. Download it from the repository's [Releases](https://github.com/Vis6473/Comptia-Study-game/releases) page. In the app, **Settings › App updates › Check for updates** looks for a newer release on GitHub; on Windows it downloads and installs it (Restart and update), and on a Mac it opens the download page until the Mac app is signed. The app keeps its own progress, so use **Save file** to move progress between the browser and the app. Run it from the source with `npm install` and `npm start`. Publishing a release, installing the unsigned builds, signing and the iPhone and iPad plans are in [desktop/README.md](desktop/README.md).
+
 ## Notes
 
 - Progress is stored in your browser's `localStorage`, so it stays on the device and browser you use.

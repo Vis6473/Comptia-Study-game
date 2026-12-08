@@ -5312,7 +5312,30 @@ function viewSettings(){
     ...EXAM_IDS.filter(id=>EXAMS[id].ready).map(id=>{const n=EXAMS[id].name;return [id,n+" progress",`Stats, review queue, miss history, mock exams and high scores for ${n}.`,n+" progress"];}),
     ["outpost","Outpost","Nights, scrap, stockpiled ammo, base upgrades and weapons for every exam. XP you spent on weapons is refunded.","the outpost"],
     ["all","Everything","All progress, XP, level, streak, outpost and settings. The game starts over from the main menu.","everything"]];
-  let svMsg="",svPend=null,dl=null;try{if(window.claude&&window.claude.use)window.claude.use("downloads").then(n=>{dl=n;},()=>{});}catch(e){}
+  let svMsg="",svPend=null,dl=null;
+  // Desktop app (Windows and Mac): window.desktopApp comes from desktop/preload.js. The App updates panel shows only there.
+  const DA=window.desktopApp||null;let daInfo=null,daUp={state:"idle"},daOff=null;
+  if(DA){DA.info().then(i=>{daInfo=i;daUp=i.state||daUp;if(document.getElementById("daPanel"))draw();},()=>{});daOff=DA.onUpdate(s=>{daUp=s;if(document.getElementById("daPanel"))draw();});cleanup=()=>{if(daOff)daOff();};}
+  function daHTML(){const u=daUp||{},v=daInfo?daInfo.version:"",mac=daInfo&&daInfo.platform==="darwin",btn=(id,t,c)=>`<button class="btn${c?" "+c:""}" id="${id}">${t}</button>`;
+    let msg="",acts=btn("daCheck","Check for updates");
+    if(u.state==="checking"){msg="Checking GitHub for a new version…";acts=btn("daCheck","Checking…").replace("<button","<button disabled");}
+    else if(u.state==="current")msg=`You have the latest version${v?" ("+esc(v)+")":""}.`;
+    else if(u.state==="available"){msg=`Version ${esc(u.version||"")} is available.`+(u.notes?` <span class="muted">${esc(u.notes)}</span>`:"");
+      acts=u.canInstall?btn("daGet","Download and install","primary"):btn("daGet","Download from GitHub","primary");
+      if(!u.canInstall)msg+=` <span class="muted">On a Mac, download the new version and drag it into Applications to replace this one. Your progress stays.</span>`;}
+    else if(u.state==="downloading")msg=`Downloading version ${esc(u.version||"")}… ${u.percent||0}%`,acts="";
+    else if(u.state==="ready"){msg=`Version ${esc(u.version||"")} is downloaded. Restart to finish updating. Your progress is kept.`;acts=btn("daInstall","Restart and update","primary");}
+    else if(u.state==="error")msg=esc(u.message||"The update check failed.")+" "+`<a href="#" id="daRel">Open the download page</a>`;
+    return `<div class="panel stack" id="daPanel">
+        <div><span class="label">App updates</span><h3 style="font-size:20px;margin:4px 0 0">App updates</h3></div>
+        <p class="muted small" style="margin:0">Cyber Zombie Attack ${v?"version "+esc(v):""} for ${mac?"Mac":daInfo&&daInfo.platform==="win32"?"Windows":"desktop"}. New versions are published on the game's GitHub page.</p>
+        ${msg?`<p class="set-done" role="status" style="margin:0">${msg}</p>`:""}
+        ${acts?`<div class="row" style="gap:8px;flex-wrap:wrap">${acts}</div>`:""}</div>`;}
+  function bindDA(){if(!DA)return;const g=id=>document.getElementById(id);
+    if(g("daCheck"))g("daCheck").onclick=()=>{daUp={state:"checking"};draw();DA.check();};
+    if(g("daGet"))g("daGet").onclick=()=>DA.download();
+    if(g("daInstall"))g("daInstall").onclick=()=>DA.install();
+    if(g("daRel"))g("daRel").onclick=e=>{e.preventDefault();DA.openReleases();};}try{if(window.claude&&window.claude.use)window.claude.use("downloads").then(n=>{dl=n;},()=>{});}catch(e){}
   let armed=null,done="",admEx=EXAM_IDS.includes(S.exam)&&EXAMS[S.exam].ready!==false?S.exam:"net",admMsg="";
   // Admin test tools (preview build only): pick an exam, then jump to any night, max out or reset its armory, or set
   // the ammo stockpile.
@@ -5360,6 +5383,7 @@ function viewSettings(){
         ${svMsg?`<p class="set-done" role="status" style="margin:0">${esc(svMsg)}</p>`:""}
         ${svPend?`<div class="confirm"><b>Load this save file?</b><span class="muted">${esc(svPend.info)} It replaces all progress on this device. Download a save file first if you want to keep it.</span><div class="row"><button class="btn danger" id="svYes">Load save file</button><button class="btn" id="svNo">Cancel</button></div></div>`:""}
       </div>
+      ${DA?daHTML():""}
       <div class="panel">
         <span class="label">Reset</span><h3 style="font-size:20px;margin:4px 0 6px">Start fresh</h3>
         ${done?`<p class="set-done" role="status">${esc(done)}</p>`:""}
@@ -5385,6 +5409,7 @@ function viewSettings(){
       file.text().then(t=>{const r=readSaveFile(t);if(r.err){svMsg=r.err;svPend=null;}else{svPend=r;svMsg="";}draw();},()=>{svMsg="That file couldn't be read.";draw();});};
     if(svPend){document.getElementById("svNo").onclick=()=>{svPend=null;draw();};
       document.getElementById("svYes").onclick=()=>{const st=svPend.state;svPend=null;svMsg=applySaveFile(st)?"Save file loaded. Your progress and high scores are restored.":"That save file couldn't be loaded.";draw();};}
+    bindDA();
     if(armed){document.getElementById("no").onclick=()=>{armed=null;draw();};document.getElementById("yes").onclick=()=>{done=resetPart(armed);armed=null;draw();};}
   }
   draw();
@@ -5614,7 +5639,7 @@ const Music=(()=>{
   function fileGet(m){if(fx[m])return fx[m];const a=new Audio(),f=fx[m]={a,g:null,lv:0,iv:null,bad:false};a.loop=true;a.preload="auto";
     a.addEventListener("error",()=>{f.bad=true;clearInterval(f.iv);if(cur===m&&ac){step=0;nextT=ac.currentTime+0.05;}}); // fall back to the synthesized loop
     a.src=FILES[m];
-    if(/^https?:$/.test(location.protocol)&&location.origin!=="null"&&ac&&ac.createMediaElementSource){try{const src=ac.createMediaElementSource(a);f.g=ac.createGain();f.g.gain.value=0;src.connect(f.g);f.g.connect(ac.destination);}catch(e){f.g=null;}}
+    if(/^(https?|app):$/.test(location.protocol)&&location.origin!=="null"&&ac&&ac.createMediaElementSource){try{const src=ac.createMediaElementSource(a);f.g=ac.createGain();f.g.gain.value=0;src.connect(f.g);f.g.connect(ac.destination);}catch(e){f.g=null;}}
     if(!f.g)a.volume=0;return f;}
   function fileSet(f,v){f.lv=v;if(f.g)f.g.gain.value=v;else f.a.volume=Math.max(0,Math.min(1,v));}
   function fileFade(m,to,ms,stop){const f=fileGet(m);clearInterval(f.iv);const from=f.lv,t0=performance.now();
