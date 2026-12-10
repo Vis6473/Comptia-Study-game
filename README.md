@@ -76,7 +76,7 @@ The game covers the current Security+, SY0-801 (CompTIA calls it Security+ V8), 
 
 ## CRISC modes (ISACA)
 
-- **Quick Exams + Outpost Defense:** 10-question rounds from 241 original questions covering all 48 subtopics in the four CRISC domains (Governance 26%, Risk Assessment 22%, Risk Response and Reporting 32%, Technology and Security 20%), with at least 5 per subtopic.
+- **Quick Exams + Outpost Defense:** 10-question rounds from 250 original questions covering all 44 subtopics of ISACA's 2025 exam content outline in the four CRISC domains (Governance 26%, Risk Assessment 22%, Risk Response and Reporting 32%, Technology and Security 20%), with at least 5 per subtopic.
 - **Mock Exam:** 150 multiple-choice questions in 4 hours, split by the domain weights (39/33/48/30), like the real exam. Scores are estimated on ISACA's 200–800 scale with 450 to pass. ISACA doesn't publish its scaling, so the estimate puts 450 at 65% correct and scales evenly below and above it.
 - **Risk Match:** 60 seconds to name risk terms from their descriptions: appetite, tolerance and capacity, the four responses, key risk, control and performance indicators, the three lines, recovery objectives and more.
 - **Acronym Decoder** and **Step Order** (the IT risk management cycle, building a business continuity plan, and the NIST Risk Management Framework).
@@ -110,7 +110,7 @@ Seven exams, each with its own progress, outpost night and upgrades:
 | Excel | MO-210 | 82 | 5 |
 | Excel Expert | MO-211 | 73 | 4 |
 | PowerPoint | MO-310 | 84 | 5 |
-| Outlook (Office 2019) | MO-400 | 58 | 5 |
+| Outlook (Office 2019) | MO-400 | 66 | 5 |
 | Access Expert (Office 2019) | MO-500 | 58 | 5 |
 
 - **Mock Exam (the practice window):** the real MOS exams are taken inside the app itself: a project file opens with a task pane underneath, and you complete each task with the ribbon. The practice window works the same way in a simulated Word, Excel, PowerPoint, Outlook or Access (its title bar uses stand-in names close to the real ones: Writer, Excelerate, PowerSlide, Outbox and Gateway), with a working ribbon (tabs, groups, menus and dialog boxes), the File backstage view, a status bar and Ctrl+Z. Excel recalculates real formulas (SUM, IF, XLOOKUP, COUNTIFS, structured table references and more), Word has styles, sections, tables, references and mail merge, PowerPoint has slides, sections, layouts, transitions and animations, Outlook has mail, calendar, people and tasks, and Access has tables, relationships, queries, forms and reports. Every project has six tasks. Right answers can be reached more than one way, as in the real app.
@@ -124,7 +124,7 @@ Seven exams, each with its own progress, outpost night and upgrades:
 
 ## Apple modes
 
-Four exams in their own Apple category on the menu. The two IT exams follow Apple's own free courses on it-training.apple.com (one objective per course article), and the two Swift exams follow the objective domains in Certiport's exam objective PDFs. Apple publishes no domain weights for its IT exams, so their weights follow each course's study time; Certiport publishes weights for the Swift exams. Apple's professional app certifications (Final Cut Pro, Logic Pro) aren't included, since Apple no longer appears to offer them as exams.
+Four exams in their own Apple category on the menu. The two IT exams follow Apple's own free courses on it-training.apple.com (one objective per course article), and the two Swift exams follow the objective domains in Certiport's exam objective PDFs. Apple publishes no domain weights for its IT exams, so their weights follow each course's study time; Certiport publishes no weights for the Swift exams either, so those are estimates too. Apple's professional app certifications (Final Cut Pro, Logic Pro) aren't included, since Apple no longer appears to offer them as exams.
 
 - **Apple Device Support** (Apple Certified Support Professional): 190 original questions over the course's 19 articles in seven domains (device management, Managed Apple Accounts and iCloud 9%; iPhone and iPad setup, backup and recovery 14%; Mac setup, backup and recovery 13%; software updates, storage and Continuity 10%; network configurations and connections 19%; privacy and security 25%; diagnostic tools 10%), at least 10 per objective. **Mac Tool Match** asks for the right Mac tool for each support job (Activity Monitor, Console, Disk Utility, System Information, Migration Assistant, Time Machine, Keychain Access, Apple Diagnostics and more).
 - **Apple Deployment and Management** (Apple Certified IT Professional): 278 questions over the course's 27 articles in twelve domains (device management, enrollment and deployment, Apple Business, Apple Configurator, network preparation, identity services, federation and Managed Apple Accounts, device configuration, software updates, content, integration with networks, and device security). **MDM Match** names enrollment types, Apple Business features and device management services from their descriptions.
