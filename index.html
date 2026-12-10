@@ -1436,6 +1436,31 @@ body.maze-mode{padding:0!important;overflow:hidden}
 .arc-d{font-family:"IBM Plex Sans",sans-serif;font-size:13px;color:var(--ink);opacity:.85;line-height:1.4}
 .arc-s{font-size:12px;color:var(--tp-amb,#FFB020);white-space:nowrap}
 @media (max-width:520px){.arc-g{grid-template-columns:auto 1fr}.arc-s{grid-column:2}}
+/* Weak-area drill (Review tab, study guide, mock results): a terminal readout of the drill's target objectives */
+.drill{font-family:"IBM Plex Mono",monospace;display:flex;flex-direction:column;gap:10px}
+.drill-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.drill-p{color:var(--tp-cyan,#19F0FF);font-size:15px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 0 6px rgba(25,240,255,.45)}
+.drill-p::before{content:"> "}
+.drill-m{color:var(--tp-amb,#FFB020);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.drill-d{font-family:"IBM Plex Sans",sans-serif;font-size:13px;color:var(--muted);margin:0;max-width:66ch}
+.drill-l{display:flex;flex-direction:column;gap:6px}
+.drill-o{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:start;padding:8px 12px;border:1px solid rgba(25,240,255,.2);border-left:3px solid var(--tc);background:repeating-linear-gradient(0deg,rgba(25,240,255,.03) 0 1px,transparent 1px 3px),rgba(25,240,255,.03)}
+.drill-c{color:var(--tc);font-weight:700;font-size:14px}
+.drill-n{display:flex;flex-direction:column;gap:2px;min-width:0}
+.drill-n b{font-family:"IBM Plex Sans",sans-serif;font-size:14px;font-weight:600;color:var(--ink)}
+.drill-n i{font-style:normal;font-size:11px;color:var(--muted);letter-spacing:.04em}
+.drill-s{color:var(--tc);font-size:12px;white-space:nowrap}
+@media (max-width:520px){.drill-o{grid-template-columns:auto 1fr}.drill-s{grid-column:2}}
+/* Mock exam: the real exam's numbers as a stat board, the exam conditions switch and the LIVE tag on the clock */
+.mspec b{font-size:18px}
+.mcond{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid rgba(255,176,32,.35);border-left:3px solid var(--tp-amb,#FFB020);background:rgba(255,176,32,.05);cursor:pointer;max-width:66ch}
+.mcond input{margin-top:3px;accent-color:var(--tp-amb,#FFB020);width:16px;height:16px;flex:none}
+.mcond span{display:flex;flex-direction:column;gap:2px}
+.mcond b{font-family:"IBM Plex Mono",monospace;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--tp-amb,#FFB020)}
+.mcond small{color:var(--muted);font-size:13px}
+.mlive{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--tp-mag,#FF2BD6);border:1px solid var(--tp-mag,#FF2BD6);padding:3px 8px;animation:mlive 1.6s steps(2) infinite}
+@keyframes mlive{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.mlive{animation:none}}
 </style>
 </head>
 <body>
@@ -1915,7 +1940,7 @@ const RETIRED={sec:"sec8"};
 // new ones, and load() moves the per-objective progress (gobj, gread) along. Question progress is by index, so it's untouched.
 const OBJ_V={a1:2};
 const OBJ_MOVE={a1:{2:{"2.2":"2.5","2.3":"2.2","2.4":"2.3","2.5":"2.6","2.6":"2.4","3.1":"3.2","3.2":"3.3","3.3":"3.4","3.4":"3.5","3.5":"3.6","3.6":"3.7","3.7":"3.8","5.1":"5.0","5.2":"5.1","5.3":"5.2","5.4":"5.3","5.5":"5.4","5.7":"5.5"}}}; // a1 v2: the 220-1201 V15 objectives (3.1 displays added, troubleshooting method no longer 5.1)
-function freshState(){return {xp:0,retired:{},bankV:Object.assign({},BANK_V),objV:Object.assign({},OBJ_V),streak:0,lastDay:null,exam:null,settings:{expandChoices:true,playerName:"",music:true,musicVol:0.5,sfx:true,sfxVol:0.5,cb:"off"},ach:{},title:"",tseen:null,borrow:{},seen:{},endless:{best:0,bestKills:0,runs:0,run:null,spd:1},maze:{best:0,bestKills:0,runs:0,run:null,spd:1,auto:false,multi:false,aup:false,intel:0,res:{}},ex:perExam(()=>exFresh()),
+function freshState(){return {xp:0,retired:{},bankV:Object.assign({},BANK_V),objV:Object.assign({},OBJ_V),streak:0,lastDay:null,exam:null,settings:{expandChoices:true,playerName:"",music:true,musicVol:0.5,sfx:true,sfxVol:0.5,cb:"off",mockStrict:false},ach:{},title:"",tseen:null,borrow:{},seen:{},endless:{best:0,bestKills:0,runs:0,run:null,spd:1},maze:{best:0,bestKills:0,runs:0,run:null,spd:1,auto:false,multi:false,aup:false,intel:0,res:{}},ex:perExam(()=>exFresh()),
   base:{scrap:0,up:perExam(()=>({})),night:1,bestNight:0,xpSpent:0,stock:0,kills:0,bestKills:0}};}
 function mergeEx(src){
   const e=exFresh();if(!src||typeof src!=="object")return e;
@@ -6160,6 +6185,43 @@ function startObjective(o){
   const ids=Q.map((_,i)=>i).filter(i=>Q[i][5]===o);
   const go=()=>startQuiz(shuffle(ids).slice(0,10),"Practice "+o,go);go();
 }
+/* Weak-area drill: a 10-question round aimed at the objectives you miss most. The targets are the DRILL_T objectives with
+   the lowest objStat score that aren't strong yet (objStat blends bank answers from every mode with mini-game and practice
+   window results). The weakest target gets the most questions (DRILL_W shares), and inside each target the questions in the
+   review queue come first, then ones missed more often than answered right, then unseen ones, then the rest. The plan is
+   worked out again for every round, so the drill follows you as objectives improve. */
+const DRILL_N=10,DRILL_T=4,DRILL_W=[4,3,2,1];
+function drillPlan(){
+  return Object.keys(OBJ).map(objStat).filter(s=>s.ids.length&&s.score!==null&&s.status!=="strong")
+    .sort((a,b)=>a.score-b.score||b.queue-a.queue).slice(0,DRILL_T);
+}
+function drillPool(plan){
+  const rk=i=>{const r=P.qs[i];return P.review.includes(i)?0:r&&r.w>r.c?1:!r?2:r.w?3:4;};
+  const lists=plan.map(s=>shuffle(s.ids).sort((a,b)=>rk(a)-rk(b)));
+  const w=DRILL_W.slice(0,plan.length),tot=w.reduce((a,b)=>a+b,0),pool=[];
+  lists.forEach((l,k)=>pool.push(...l.splice(0,Math.round(DRILL_N*w[k]/tot))));
+  for(let k=0;pool.length<DRILL_N&&lists.some(l=>l.length);k=(k+1)%lists.length)if(lists[k].length)pool.push(lists[k].shift());
+  return shuffle(pool.slice(0,DRILL_N));
+}
+function startDrill(){
+  const pl=drillPlan();
+  if(!pl.length){if(location.hash!=="#review")location.hash="review";else viewReview();return;}
+  startQuiz(drillPool(pl),"Weak-area drill",startDrill);
+}
+// The drill panel (Review tab, study guide, mock results), drawn as a terminal readout.
+function drillHTML(note){
+  const pl=drillPlan(),col=s=>s.status==="weak"?"var(--tp-mag,#FF2BD6)":"var(--tp-amb,#FFB020)";
+  return `<div class="drill">
+    <div class="drill-h"><span class="drill-p">Weak-area drill</span><span class="drill-m">${pl.length?`${DRILL_N} questions · ${pl.length} target${pl.length>1?"s":""}`:"no targets yet"}</span></div>
+    ${note?`<p class="drill-d">${note}</p>`:""}
+    ${pl.length?`<div class="drill-l">${pl.map(s=>`<div class="drill-o" style="--tc:${col(s)}"><span class="drill-c">${s.o}</span><span class="drill-n"><b>${esc(OBJ[s.o][0])}</b><i>${esc(s.why.join(" · "))}</i></span><span class="drill-s"><span aria-hidden="true">${asciiBar(s.score/100,10)}</span> ${s.score}%</span></div>`).join("")}</div>
+    <p class="drill-d">The weakest objective gets the most questions. Your review queue comes first, then questions you've missed more than you've hit, then ones you haven't seen. The targets update after every round, from ${listAnd(["quick exams","mocks","review"].concat(EX.games.length?["the mini-games"]:[],EX.LAB?["the practice window"]:[]))}.</p>
+    <div><button class="btn primary" data-drill>Start drill</button></div>`
+    :`<p class="drill-d">Nothing to drill yet. Answer questions in quick exams, mocks${EX.games.length?" or the mini-games":""}, and any objective under 85% becomes a target.</p>`}
+  </div>`;
+}
+const listAnd=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+function bindDrill(root){root.querySelectorAll("[data-drill]").forEach(b=>b.onclick=startDrill);}
 function viewReview(){
   if(cleanup){cleanup();cleanup=null;}
   D.unmount();
@@ -6174,6 +6236,7 @@ function viewReview(){
       <button class="rv" id="rvAll"${m?"":" disabled"}><b>Everything you've missed · ${m}</b><span>${m?"Practice any question you've missed before, even ones you've cleared.":"Your miss history is empty so far."}</span></button>
     </div>
   </div>
+  <div class="panel">${drillHTML()}</div>
   <div class="panel">
     <span class="label">Study plan</span>
     <h3 style="font-size:22px;margin:4px 0 6px">What to go over next</h3>
@@ -6205,6 +6268,7 @@ function viewReview(){
   </div>`;
   document.getElementById("rvQueue").onclick=startReview;
   document.getElementById("rvAll").onclick=startMissed;
+  bindDrill($app);
   $app.querySelectorAll("[data-po]").forEach(b=>b.onclick=()=>startObjective(b.dataset.po));
   $app.querySelectorAll("[data-pg]").forEach(b=>b.onclick=()=>openGuide(b.dataset.pg));
 }
@@ -6341,6 +6405,7 @@ function viewGuide(){
       <div class="sg-focus">${focus.map(o=>{const st=stats[o];return `<div class="sg-fc"><div><span class="oc">${o}</span> ${chip(st)}</div><div class="sg-ft">${esc(OBJ[o][0])}</div><div class="muted small">${esc(st.why.join(" · "))}</div>
         <div class="row" style="gap:6px;margin-top:6px"><button class="btn primary sm0" data-sgo="${o}">Read</button>${st.ids.length?`<button class="btn sm0" data-sgp="${o}">Practice</button>`:""}</div></div>`;}).join("")}</div>
     </div>
+    ${prac.length?`<div class="panel">${drillHTML()}</div>`:""}
     <div class="panel sg-tools"><input type="search" id="sgFind" placeholder="Search the guide (a term, port, command…)" value="${esc(guideQ)}" aria-label="Search the guide">
       <div class="row" style="gap:6px"><button class="btn${sortWeak?"":" primary"}" data-sgs="exam" aria-pressed="${!sortWeak}">Exam order</button><button class="btn${sortWeak?" primary":""}" data-sgs="weak" aria-pressed="${sortWeak}">Weakest first</button></div></div>
     ${doms.map(domHTML).join("")}
@@ -6349,6 +6414,7 @@ function viewGuide(){
     $app.querySelectorAll(".sg-dom").forEach(d=>{d.style.display=[...d.querySelectorAll(".sg-sec")].some(e=>e.style.display!=="none")?"":"none";});};
   const fi=document.getElementById("sgFind");fi.oninput=()=>{guideQ=fi.value;find();};if(guideQ)find();
   $app.querySelectorAll("[data-sgp]").forEach(b=>b.onclick=()=>startObjective(b.dataset.sgp));
+  bindDrill($app);
   $app.querySelectorAll("[data-sgr]").forEach(b=>b.onclick=()=>{const o=b.dataset.sgr;P.gread=P.gread||{};if(P.gread[o])delete P.gread[o];else P.gread[o]=new Date().toISOString().slice(0,10);save();guideOpen=o;viewGuide();});
   $app.querySelectorAll("[data-sgs]").forEach(b=>b.onclick=()=>{S.settings.guideSort=b.dataset.sgs;save();viewGuide();});
   const jump=o=>{const el=document.getElementById("sg-"+o.replace(".","-"));if(!el)return;if(guideQ){guideQ="";fi.value="";find();}el.open=true;el.scrollIntoView({behavior:"smooth",block:"start"});};
@@ -6509,22 +6575,30 @@ function mockIntro(){
   $app.innerHTML=`<div class="stack">
     <div class="panel stack">
       <div><span class="label">Mock exam</span><h2 style="font-size:28px;margin-top:4px">${mockCount()} questions. ${mins>=120&&mins%60===0?mins/60+" hours":mins+" minutes"}.</h2></div>
+      <div class="board board-4 mspec">
+        <div style="--tc:var(--tp-cyan,#19F0FF)"><small>Questions</small><b>${mockCount()}</b><small>${EX.CAT?"adaptive, ends when your result is clear":np?`${np} performance-based, the rest multiple choice`:isApple()&&!EX.cert?"single and multiple select":"multiple choice"}</small></div>
+        <div style="--tc:var(--tp-amb,#FFB020)"><small>Time limit</small><b>${mins} min</b><small>${mins>=120&&mins%60===0?mins/60+" hours, ":""}the real exam's limit</small></div>
+        <div style="--tc:var(--tp-cyan,#19F0FF)"><small>Score scale</small><b>${scaleTxt()}</b><small>${esc(EX.cert||EX.ORG||"CompTIA")}'s scale</small></div>
+        <div style="--tc:var(--ph-ok,#5CFF9D)"><small>Pass mark</small><b>${PASS}${SCALE()[1]===100?"%":""}</b><small>${SCALE()[1]===100?"not rounded":"about "+passPct()+"% correct"}${EX.cert?" (estimated)":""}</small></div>
+      </div>
       <p class="muted" style="margin:0;max-width:66ch">${rules} The exam opens full screen. Quitting or leaving the exam ends it and erases your answers. The pass mark is ${PASS} on the ${scaleTxt()} scale.</p>
       <div class="domains">${Object.entries(DOMAINS).map(([k,d])=>`<div class="dom"><span class="num">${k}.0</span><span class="name">${d.name}</span><span class="w">${d.w}%</span><span class="acc">${EX.CAT?"":MOCK_SPLIT[k]+" Qs"}</span></div>`).join("")}</div>
       <p class="small" style="margin:0"><b>Pass to earn ${MOCK_REWARD.scrap} scrap and ${MOCK_REWARD.ammo} rounds of ammo</b> for your next night, plus achievement bonuses the first time you pass and when you score 85% or better.</p>
       <p class="muted small" style="margin:0">Keys: 1–4 to answer, ${EX.CAT?"Enter to submit each answer":"← and → to move, F to flag"}, P or Esc to pause.</p>
+      <label class="mcond"><input type="checkbox" id="mstrict"${S.settings.mockStrict?" checked":""}><span><b>Exam conditions</b><small>No pause, and the clock keeps running if you close or reload the page, the way the real test works.</small></span></label>
       <div><button class="btn primary" id="mstart">Start mock exam</button></div>
     </div>
-    ${hist.length?`<div class="panel"><h3 style="font-size:18px;margin-bottom:10px">Recent attempts</h3><div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Score</th><th>Correct</th><th>Result</th></tr></thead><tbody>${hist.map(h=>`<tr><td>${esc(h.date)}</td><td class="p">${h.scaled}</td><td class="p">${h.correct}/${h.n}</td><td><span class="passchip ${h.pass?"pass":"fail"}">${h.pass?"PASS":"FAIL"}</span></td></tr>`).join("")}</tbody></table></div></div>`:""}
+    ${hist.length?`<div class="panel"><h3 style="font-size:18px;margin-bottom:10px">Recent attempts</h3><div class="tbl-wrap"><table><thead><tr><th>Date</th><th>Score</th><th>Correct</th><th>Mode</th><th>Result</th></tr></thead><tbody>${hist.map(h=>`<tr><td>${esc(h.date)}</td><td class="p">${h.scaled}</td><td class="p">${h.correct}/${h.n}</td><td>${h.strict?"Exam conditions":"Practice"}</td><td><span class="passchip ${h.pass?"pass":"fail"}">${h.pass?"PASS":"FAIL"}</span></td></tr>`).join("")}</tbody></table></div></div>`:""}
   </div>`;
-  document.getElementById("mstart").onclick=()=>{P.mock=buildMock();P.mockLast=null;save();enterFullscreen();runMock();};
+  const sx=document.getElementById("mstrict");sx.onchange=()=>{S.settings.mockStrict=sx.checked;save();};
+  document.getElementById("mstart").onclick=()=>{P.mock=buildMock();if(S.settings.mockStrict)P.mock.strict=1;P.mockLast=null;save();enterFullscreen();runMock();};
 }
 // Real browser full screen is optional: some browsers and embedded views refuse it.
 function enterFullscreen(){try{const el=document.documentElement;if(!document.fullscreenElement&&el.requestFullscreen)el.requestFullscreen().catch(()=>{});}catch(e){}}
 function exitFullscreen(){try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});}catch(e){}}
 function runMock(){
   if(cleanup){cleanup();cleanup=null;}
-  const M=P.mock,CAT=!!M.cat,NP=(M.pbq||[]).length,N=NP+M.ids.length;
+  const M=P.mock,CAT=!!M.cat,NP=(M.pbq||[]).length,N=NP+M.ids.length,STRICT=!!M.strict; // exam conditions: no pause, the clock never stops
   if(!M.flag||M.flag.length<N)M.flag=Array.from({length:N},(_,k)=>(M.flag&&M.flag[k])||0);
   let confirmOpen=false,overlay=null,mode=null,quitBack=null,pendingTo=null;
   document.body.classList.add("focus-mode");
@@ -6547,7 +6621,7 @@ function runMock(){
     const prog=CAT?Math.min(100,100*M.done/EX.CAT.min):100*answered/N;
     $app.innerHTML=`<div class="stack">
       <div class="panel">
-        <div class="mock-top"><span class="label">${esc(EX.code)} mock exam · ${title}</span><span class="row" style="gap:8px"><span class="mock-timer" id="mt" aria-label="Time remaining">${fmtTime(left())}</span><button class="btn" id="mpauseBtn">Pause</button></span></div>
+        <div class="mock-top"><span class="label">${esc(EX.code)} mock exam · ${title}</span><span class="row" style="gap:8px"><span class="mock-timer" id="mt" aria-label="Time remaining">${fmtTime(left())}</span>${STRICT?`<span class="mlive" title="Exam conditions: the clock can't be paused">LIVE</span>`:`<button class="btn" id="mpauseBtn">Pause</button>`}</span></div>
         <div class="progress"><i style="width:${prog}%"></i></div>
         ${isP?pbqHtml(M.pbq[i]):mcqHtml(i-NP)}
         ${CAT?`<div class="mock-nav"><span class="muted small">You can't go back or skip on this exam.</span><span></span><button class="btn primary" id="mnext"${M.ans[i]<0?" disabled":""}>Submit answer</button></div>`
@@ -6567,7 +6641,7 @@ function runMock(){
     $app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{M.ans[M.cur-NP]=+b.dataset.k;save();draw();});
     $app.querySelectorAll(".pbq select").forEach(s=>s.onchange=()=>{M.pbq[M.cur].sel[+s.dataset.r]=+s.value;save();draw(+s.dataset.r);});
     if(focusRow!==undefined){const s=$app.querySelector(`.pbq select[data-r="${focusRow}"]`);if(s)s.focus({preventScroll:true});}
-    document.getElementById("mpauseBtn").onclick=()=>pause();
+    if(!STRICT)document.getElementById("mpauseBtn").onclick=()=>pause();
     if(CAT){document.getElementById("mnext").onclick=catNext;tick();return;}
     $app.querySelectorAll(".mg").forEach(b=>b.onclick=()=>go(+b.dataset.g));
     document.getElementById("mprev").onclick=()=>go(M.cur-1);
@@ -6630,7 +6704,7 @@ function runMock(){
   }
   function askQuit(from){
     quitBack=from;
-    if(!M.pausedAt){M.pausedAt=Date.now();save();} // the clock stops while you decide
+    if(!STRICT&&!M.pausedAt){M.pausedAt=Date.now();save();} // the clock stops while you decide (not under exam conditions)
     showOverlay("quit");
   }
   function quitExam(){
@@ -6653,7 +6727,7 @@ function runMock(){
       return;
     }
     const isP=M.cur<NP;
-    if(e.key==="p"||e.key==="P"||e.key==="Escape"){e.preventDefault();pause();}
+    if(e.key==="p"||e.key==="P"||e.key==="Escape"){e.preventDefault();if(!STRICT)pause();}
     else if(/^[1-4]$/.test(e.key)&&!isP){M.ans[M.cur-NP]=+e.key-1;save();draw();}
     else if(CAT){if(e.key==="Enter"&&M.ans[M.cur]>=0){e.preventDefault();catNext();}}
     else if(e.key==="ArrowRight"&&M.cur<N-1)go(M.cur+1);
@@ -6661,7 +6735,7 @@ function runMock(){
     else if(e.key==="f"||e.key==="F"){M.flag[M.cur]=M.flag[M.cur]?0:1;save();draw();}
   };
   // Closing or reloading the page pauses the exam, so it waits, paused, when you come back.
-  const onHide=()=>{if(P.mock===M&&!M.pausedAt){M.pausedAt=Date.now();save();}};
+  const onHide=()=>{if(P.mock===M&&!M.pausedAt){if(!STRICT)M.pausedAt=Date.now();save();}};
   document.addEventListener("keydown",onKey);
   window.addEventListener("pagehide",onHide);
   leaveGuard=to=>{pendingTo=to;askQuit(mode==="pause"?"pause":null);return false;};
@@ -6756,8 +6830,8 @@ function submitMock(timedOut){
   }
   const rewards=mockRewards(pass,pct);
   const used=Math.min(MOCK_MS(),Date.now()-M.start-(M.pausedTotal||0));
-  P.mockLast={ids:M.ids.slice(0,n),opts:M.opts.slice(0,n),ans:M.ans.slice(0,n),correct,n,scaled:sc,pass,dom,used,timedOut,pbq,pct,catNote,rewards};
-  P.mockHistory.push({date:new Date().toLocaleDateString(),scaled:sc,correct,n,pass});
+  P.mockLast={ids:M.ids.slice(0,n),opts:M.opts.slice(0,n),ans:M.ans.slice(0,n),correct,n,scaled:sc,pass,dom,used,timedOut,pbq,pct,catNote,rewards,strict:!!M.strict};
+  P.mockHistory.push({date:new Date().toLocaleDateString(),scaled:sc,correct,n,pass,strict:!!M.strict});
   if(!P.best.mock||sc>P.best.mock.scaled)P.best.mock={scaled:sc,correct,n,pass,date:new Date().toLocaleDateString()};
   if(P.mockHistory.length>20)P.mockHistory.shift();
   P.mock=null;S.base.scrap+=3*correct;award(5*correct);
@@ -6784,12 +6858,14 @@ function mockResults(){
         ${pbq.length?`<div><span class="label">Performance-based</span><b>${pr}/${po}</b></div>`:""}
         <div><span class="label">Percent</span><b>${pct}%</b></div>
         <div><span class="label">Time used</span><b>${fmtTime(L.used)}</b></div>
+        <div><span class="label">Mode</span><b>${L.strict?"Exam conditions":"Practice"}</b></div>
         <div><span class="label">Earned</span><b>${5*L.correct} XP</b></div>
       </div>
       <div class="domains">${Object.entries(DOMAINS).map(([k,d])=>{const r=L.dom[k]||{c:0,t:0},a=r.t?Math.round(100*r.c/r.t):0;
         return `<div class="dom"><span class="num">${k}.0</span><span class="name">${d.name}</span><span class="w">${r.c}/${r.t}</span><span class="acc">${r.t?a+"%":"—"}</span><span class="meter" style="grid-column:2/3"><i style="width:${a}%;background:${d.c}"></i></span></div>`;}).join("")}</div>
       <div class="row"><button class="btn primary" id="mnew">Start a new mock exam</button>${missed.length?`<a class="btn" href="#review">Go to review</a>`:""}</div>
     </div>
+    <div class="panel">${drillHTML("Your next step: this mock's answers are already counted, so the drill targets what it showed you're weakest on.")}</div>
     ${pbq.length?`<div class="panel"><h3 style="font-size:18px">Performance-based questions · ${pr}/${po}</h3><p class="muted small" style="margin:4px 0 6px">Each is worth ${PBQ_W} multiple-choice questions, with partial credit for each row.</p>
       ${pbq.map(x=>`<details class="miss"${x.right<x.of?" open":""}><summary><span>${x.right}/${x.of}</span>${esc(x.t)}</summary><div class="body"><div class="tbl-wrap"><table><thead><tr><th>Item</th><th>Your answer</th><th>Correct</th></tr></thead><tbody>${x.rows.map((r,k)=>{const y=x.sel[k]>=0?x.opts[x.sel[k]]:null,ok=y===r[1];
         return `<tr><td>${esc(expand(r[0]))}</td><td class="${ok?"ok-t":"bad-t"}">${y===null?"—":esc(y)}</td><td><b>${esc(r[1])}</b></td></tr>`;}).join("")}</tbody></table></div></div></details>`).join("")}</div>`:""}
@@ -6800,7 +6876,8 @@ function mockResults(){
           <div><span class="label">Correct answer</span><br><b>${esc(expand(a))}</b></div>
           <div class="muted">${esc(expand(ex))}</div></div></details>`;}).join("")}</div>`:""}
   </div>`;
-  document.getElementById("mnew").onclick=()=>{P.mockLast=null;P.mock=buildMock();save();enterFullscreen();runMock();};
+  document.getElementById("mnew").onclick=()=>{P.mockLast=null;P.mock=buildMock();if(S.settings.mockStrict)P.mock.strict=1;save();enterFullscreen();runMock();};
+  bindDrill($app);
   bindBorrow(L);
 }
 function borrowHTML(L){
