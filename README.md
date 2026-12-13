@@ -340,6 +340,16 @@ To publish it, enable GitHub Pages (Settings → Pages → deploy from the `main
 
 The same game also ships as a Windows and Mac app, built with Electron from `index.html` and `music/`. Download it from the repository's [Releases](https://github.com/Vis6473/Comptia-Study-game/releases) page. In the app, **Settings › App updates › Check for updates** looks for a newer release on GitHub; on Windows it downloads and installs it (Restart and update), and on a Mac it opens the download page until the Mac app is signed. The app keeps its own progress, so use **Save file** to move progress between the browser and the app. Run it from the source with `npm install` and `npm start`. Publishing a release, installing the unsigned builds, signing and the iPhone and iPad plans are in [desktop/README.md](desktop/README.md).
 
+## iPhone and iPad (home-screen app)
+
+The game is hosted on GitHub Pages at https://vis6473.github.io/Comptia-Study-game/ and can be installed like an app:
+
+1. Open that link in **Safari** on the iPhone.
+2. Tap the **Share** button (the square with an arrow), scroll down and tap **Add to Home Screen**, then **Add**.
+3. Open **Zombie Study** from the home screen. It runs full screen, and after the first launch it works offline, music included.
+
+Updates arrive by themselves: the app checks for a new build each time it opens with a connection. Progress in the home-screen app is stored separately from Safari's, so use Settings › Download save file and Load save file to move it between them.
+
 ## Notes
 
 - Progress is stored in your browser's `localStorage`, so it stays on the device and browser you use.

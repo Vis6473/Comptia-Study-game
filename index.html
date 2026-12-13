@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cyber Zombie Attack</title>
+<!-- Home-screen web app (PWA): the GitHub Pages copy installs on iPhone through Share > Add to Home Screen. -->
+<meta name="theme-color" content="#06090D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Zombie Study">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
@@ -1461,6 +1471,12 @@ body.maze-mode{padding:0!important;overflow:hidden}
 .mlive{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--tp-mag,#FF2BD6);border:1px solid var(--tp-mag,#FF2BD6);padding:3px 8px;animation:mlive 1.6s steps(2) infinite}
 @keyframes mlive{50%{opacity:.45}}
 @media (prefers-reduced-motion:reduce){.mlive{animation:none}}
+/* Home-screen web app on phones: no text inflation, no gray tap flash, no double-tap zoom on fast taps, and no
+   rubber-band bounce in the installed app. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent}
+button,a,.btn,input[type=range]{touch-action:manipulation}
+@media (display-mode:standalone){html,body{overscroll-behavior-y:none}}
 </style>
 </head>
 <body>
@@ -16934,6 +16950,18 @@ let EX=null,P=null,DOMAINS=NET_DOMAINS,Q=NET_Q,OBJ=NET_OBJ,GUIDE=NET_GUIDE,TIER=
 /* ---------------- Boot ---------------- */
 applyCB();renderHud();route();
 })();
+</script>
+<script>
+// Offline support for the home-screen version (sw.js). Only on a real https page (or localhost) that isn't framed,
+// so the Electron app (app://) and the Artifact preview (an iframe) skip it.
+(function(){try{
+  var ok=("serviceWorker" in navigator)&&window.top===window&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1");
+  if(!ok)return;
+  window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").then(function(r){
+    var w=function(){if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage("warm");};
+    if(navigator.serviceWorker.controller)w();else navigator.serviceWorker.addEventListener("controllerchange",w);
+  }).catch(function(){});});
+}catch(e){}})();
 </script>
 </body>
 </html>
