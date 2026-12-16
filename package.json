@@ -28,6 +28,8 @@
     "directories": { "output": "dist", "buildResources": "desktop/build" },
     "files": [
       "index.html",
+      "manifest.webmanifest",
+      "icons/**/*",
       "music/**/*",
       "desktop/main.js",
       "desktop/preload.js",
