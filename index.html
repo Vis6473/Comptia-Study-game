@@ -655,8 +655,10 @@ footer{color:#5F7884}
 
 /* Phones turned sideways (short landscape screens): during a quick exam the outpost sits on the right half of the
    screen, beside the question, instead of under it, so both keep usable room (the owner asked for rotation to work).
-   The Endless Horde keeps its own full-screen layout. */
-@media (orientation:landscape) and (max-height:600px) and (min-aspect-ratio:4/3){
+   The Endless Horde keeps its own full-screen layout. Touch screens up to 700 px tall count too, so the iPhone Duo's
+   open inner screen held sideways (about 890 x 626) gets the side-by-side layout instead of a thin strip of field. */
+@media (orientation:landscape) and (max-height:600px) and (min-aspect-ratio:4/3),
+       (orientation:landscape) and (max-height:700px) and (min-aspect-ratio:4/3) and (pointer:coarse){
   body.has-dock:not(.endless-mode){--dock-h:0px;padding-bottom:16px;padding-right:calc(48vw + env(safe-area-inset-right,0px))}
   body.has-dock:not(.endless-mode) .dock{top:0;left:auto;width:calc(48vw + env(safe-area-inset-right,0px));height:auto;border-top:0;border-left:1px solid var(--tp-cyan);padding-bottom:env(safe-area-inset-bottom,0px);padding-right:env(safe-area-inset-right,0px);box-shadow:-10px 0 40px rgba(25,240,255,.15)}
   body.has-dock:not(.endless-mode) .dock::before{top:0;bottom:0;left:-7px;right:auto;width:6px;height:auto;background:repeating-linear-gradient(45deg,var(--tp-amb) 0 9px,#0B0B0B 9px 18px)}
@@ -746,6 +748,7 @@ body.crt-scroll>.wrap>footer{display:none}
 .sghost{position:fixed;z-index:9999;pointer-events:none;margin:0;opacity:.92;cursor:grabbing;box-shadow:0 0 18px rgba(0,229,255,.45);background:#0b1a22;color:#7CF7FF;border:1px solid #7CF7FF}
 .crt .sslot.sover,.spool.sover .cs-g{outline:2px solid var(--ph-amb,#FFB000);outline-offset:2px}
 .fwt td,.fwt th{font-family:var(--f-mono);font-size:13px;white-space:nowrap}
+@media (max-width:520px){.crt .fwt td,.crt .fwt th{font-size:11.5px;padding:5px 4px}}
 .fwt td.fwa{color:var(--ph-ok,#4DD9A0)}.fwt td.fwd{color:var(--ph-bad,#FF5C8A)}
 .fwt tr.fwhit td{background:rgba(255,176,32,.16);box-shadow:inset 0 0 0 1px rgba(255,176,32,.5)}
 .fwpk{font-family:var(--f-mono);font-size:clamp(15px,2.4vw,20px)}
