@@ -666,6 +666,13 @@ footer{color:#5F7884}
   .crt-quiz .opt{padding:6px 10px;font-size:14px}
   .crt-quiz .progress{margin-block:4px 8px}
 }
+/* Taller sideways touch screens (the open iPhone Duo, about 951 x 669 with the camera inset on the right): the outpost
+   starts at the middle of the screen, where the Duo's hinge is, so the question gets the whole left half (the owner
+   asked). Shorter phones keep the 48% dock. */
+@media (orientation:landscape) and (min-height:601px) and (max-height:700px) and (min-aspect-ratio:4/3) and (pointer:coarse){
+  body.has-dock:not(.endless-mode){padding-right:50vw}
+  body.has-dock:not(.endless-mode) .dock{width:50vw}
+}
 
 /* Title screen on the terminal: the menu's own art and styles, on the scanlined screen inside the bezel */
 .crt.crt-menu{margin-top:16px}
@@ -2315,8 +2322,8 @@ const D=(function(){
   const rnd=(a,b)=>a+Math.random()*(b-a);
   // Outpost scale: set by the field's height; in the Endless Horde, whose dock fills a tall portrait phone, also capped by
   // the width so the field stays about 60 m wide there instead of zooming in.
-  const U=()=>Math.max(0.8,G&&G.end?Math.min(H/300,W/340):H/300);
-  const wallX=()=>G&&G.end?Math.max(110,Math.round(W*0.3)):Math.max(70,Math.round(W*0.19)); // the Endless Horde's yard is wider, for the build pads
+  const U=()=>Math.max(0.8,G&&G.end?Math.min(H/300,W/340):rot?H/350:H/300); // turned (side by side), the wall, towers and horde are drawn a little smaller (the owner asked)
+  const wallX=()=>G&&G.end?Math.max(110,Math.round(W*0.3)):rot?Math.max(64,Math.round(W*0.16)):Math.max(70,Math.round(W*0.19)); // the Endless Horde's yard is wider, for the build pads
   // The field's drawing transform: sc is dpr for field units or 1 for the background's own pixels. Turned, field x runs
   // down the screen from under the HUD and field y runs from the right edge to the left.
   function rotTf(sc,ox,oy){if(rot)ctx.setTransform(0,sc,-sc,0,(H+ox)*dpr,(rotOff+oy)*dpr);else ctx.setTransform(sc,0,0,sc,ox*dpr,oy*dpr);}
