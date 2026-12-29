@@ -57,6 +57,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Reuse a draft left by an earlier run that didn't finish, so a retry doesn't make a second one.
+          ID=$(gh api "repos/${{ github.repository }}/releases?per_page=30" --jq '[.[] | select(.draft and .tag_name == "v${{ steps.v.outputs.version }}")][0].id // ""')
+          if [ -n "$ID" ]; then echo "id=$ID" >> "$GITHUB_OUTPUT"; exit 0; fi
           ID=$(gh api -X POST "repos/${{ github.repository }}/releases" \
             -f tag_name="v${{ steps.v.outputs.version }}" -f target_commitish="${{ github.sha }}" \
             -f name="Cyber Zombie Attack ${{ steps.v.outputs.version }}" -F draft=true -F generate_release_notes=true --jq .id)
@@ -71,7 +74,9 @@ jobs:
         include:
           - os: windows-latest
             target: --win
-          - os: macos-latest
+          # An Intel Mac runner builds both the Apple silicon and Intel apps. GitHub's Apple silicon runners
+          # (macos-latest) were too short on capacity to start the job (December 2026).
+          - os: macos-15-intel
             target: --mac
     runs-on: ${{ matrix.os }}
     env:
